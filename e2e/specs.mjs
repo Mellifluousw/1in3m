@@ -63,6 +63,27 @@ export const specs = {
     expect(!errors.length, `console errors: ${errors.join(' | ')}`)
   },
 
+  async 'colour theme applies everywhere and survives a reload'(browser, base) {
+    const errors = []
+    const p = await page(browser, 1440, 900, errors)
+    await p.goto(base, { waitUntil: 'networkidle' })
+    const bg = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor)
+    const dark = await bg()
+    for (const [name, label] of [['light', 'Цайвар'], ['midnight', 'Шөнө дунд'], ['steppe', 'Тал нутаг']]) {
+      await p.click('button[aria-haspopup]')
+      await p.click(`button:has-text("${label}")`)
+      expect((await p.evaluate(() => document.documentElement.dataset.theme)) === name, `${name} not applied`)
+      expect((await bg()) !== dark, `${name} did not change the page colour`)
+    }
+    await p.click('button[aria-haspopup]'); await p.click('button:has-text("Цайвар")')
+    await p.reload({ waitUntil: 'networkidle' })
+    expect((await p.evaluate(() => document.documentElement.dataset.theme)) === 'light', 'theme lost after reload')
+    await p.goto(base + '#start', { waitUntil: 'networkidle' })
+    expect((await p.evaluate(() => document.documentElement.dataset.theme)) === 'light', 'theme lost on another page')
+    await p.evaluate(() => localStorage.removeItem('1in3m.theme.v1'))
+    expect(!errors.length, `console errors: ${errors.join(' | ')}`)
+  },
+
   async 'phone layout has no sideways scroll and shows the pixel scene'(browser, base) {
     const errors = []
     const p = await page(browser, 375, 812, errors)
@@ -85,6 +106,12 @@ export const specs = {
       await bar.locator('button:has-text("+5 жил")').click().catch(() => {}); await p.waitForTimeout(150)
     }
     if (!(await p.locator('#keep-h').count())) {
+      // On the phone the life screen is split into tabs; the timeline is under Story.
+      for (const [tab, heading] of [['Санхүү', '#moneycard-h'], ['Гэр бүл', '#fam-h'], ['Одоо', '#status-h'], ['Түүх', '#tl-h']]) {
+        while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
+        await p.click(`[role=tab]:has-text("${tab}")`)
+        expect(await p.locator(heading).isVisible(), `${tab} tab does not show ${heading}`)
+      }
       expect((await p.locator('section[aria-labelledby=tl-h] > ol > li').count()) >= 2, 'timeline is not split into chapters')
       const barBox = await bar.boundingBox()
       expect(barBox.y + barBox.height <= 812 + 1, 'phone bar is off screen')

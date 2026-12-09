@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { alpha, usePalette } from '../../app/theme'
 
 /**
  * The hero picture: Earth rising over the horizon, drawn as thousands of points — people.
@@ -7,6 +8,7 @@ import { useEffect, useRef } from 'react'
  */
 export function HeroScene() {
   const ref = useRef<HTMLCanvasElement>(null)
+  const P = usePalette()
 
   useEffect(() => {
     const canvas = ref.current
@@ -57,7 +59,7 @@ export function HeroScene() {
       // Stars, very faint.
       for (let i = 0; i < stars.length; i += 3) {
         const tw = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(t * 0.6 + stars[i + 2] * 20)
-        ctx.fillStyle = `rgba(243,240,233,${0.05 + 0.18 * stars[i + 2] * tw})`
+        ctx.fillStyle = alpha(P.paper, 0.05 + 0.18 * stars[i + 2] * tw)
         ctx.fillRect(stars[i], stars[i + 1], 1, 1)
       }
 
@@ -69,15 +71,15 @@ export function HeroScene() {
       const cy = top + R
       // Atmosphere glow along the limb.
       const g = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.18)
-      g.addColorStop(0, 'rgba(215,139,85,0.16)')
-      g.addColorStop(0.35, 'rgba(215,139,85,0.07)')
-      g.addColorStop(1, 'rgba(215,139,85,0)')
+      g.addColorStop(0, alpha(P.ember, 0.16))
+      g.addColorStop(0.35, alpha(P.ember, 0.07))
+      g.addColorStop(1, alpha(P.ember, 0))
       ctx.fillStyle = g
       ctx.beginPath(); ctx.arc(cx, cy, R * 1.18, 0, Math.PI * 2); ctx.fill()
 
       // Night side body.
       const body = ctx.createRadialGradient(cx - R * 0.2, cy - R * 0.9, R * 0.1, cx, cy, R)
-      body.addColorStop(0, '#1c1d22'); body.addColorStop(1, '#0c0d10')
+      body.addColorStop(0, P.coal); body.addColorStop(1, P.ink)
       ctx.fillStyle = body
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill()
 
@@ -97,7 +99,7 @@ export function HeroScene() {
         const lit = Math.max(0, (x1 * -0.3 + -y2 * 0.9 + z2 * 0.3))
         const a = 0.1 + 0.62 * z2 * (0.4 + 0.6 * lit)
         const s = 0.6 + 1.1 * z2
-        ctx.fillStyle = `rgba(243,240,233,${a.toFixed(3)})`
+        ctx.fillStyle = alpha(P.paper, +a.toFixed(3))
         ctx.fillRect(px, py, s, s)
       }
 
@@ -106,14 +108,14 @@ export function HeroScene() {
       const yx = cx + R * k
       const yy = cy - R * Math.sqrt(1 - k * k) + (narrow ? 22 : 34)
       const pulse = reduce ? 0.5 : (t % 2.8) / 2.8
-      ctx.strokeStyle = `rgba(215,139,85,${(0.55 * (1 - pulse)).toFixed(3)})`
+      ctx.strokeStyle = alpha(P.ember, +(0.55 * (1 - pulse)).toFixed(3))
       ctx.lineWidth = 1
       ctx.beginPath(); ctx.arc(yx, yy, 4 + pulse * 22, 0, Math.PI * 2); ctx.stroke()
       const halo = ctx.createRadialGradient(yx, yy, 0, yx, yy, 14)
-      halo.addColorStop(0, 'rgba(215,139,85,0.55)'); halo.addColorStop(1, 'rgba(215,139,85,0)')
+      halo.addColorStop(0, alpha(P.ember, 0.55)); halo.addColorStop(1, alpha(P.ember, 0))
       ctx.fillStyle = halo
       ctx.beginPath(); ctx.arc(yx, yy, 14, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = '#D78B55'
+      ctx.fillStyle = P.ember
       ctx.beginPath(); ctx.arc(yx, yy, 3.2, 0, Math.PI * 2); ctx.fill()
       canvas.dataset.youX = String(Math.round(yx)); canvas.dataset.youY = String(Math.round(yy))
     }
@@ -138,7 +140,7 @@ export function HeroScene() {
       cancelAnimationFrame(raf); ro.disconnect(); io.disconnect()
       document.removeEventListener('visibilitychange', onVis)
     }
-  }, [])
+  }, [P])
 
   return <canvas ref={ref} className="absolute inset-0 h-full w-full" aria-hidden="true" />
 }

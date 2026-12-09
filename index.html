@@ -5,6 +5,10 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101114" />
+    <script>
+      // Apply the saved colour theme before first paint (same key as src/app/theme.ts).
+      try { var t = JSON.parse(localStorage.getItem('1in3m.theme.v1') || '{}').v; if (/^(light|midnight|steppe)$/.test(t)) document.documentElement.dataset.theme = t } catch (e) {}
+    </script>
     <title>1in3M — Нэг амьдрал. Сая боломж.</title>
     <meta name="claude:search" content="1in3M is an interactive life simulator for Mongolian teenagers. Visitors are born into a random life in Mongolia or one of 20 countries, then live it year by year with decisions, finances, charts, a timeline and a closing biography. Dark editorial design in Mongolian Cyrillic with an English toggle, like a documentary combined with a life simulation game." />
     <meta name="description" content="Чи хаана төрсөн бол амьдрал чинь ямар байх байсан бэ? Бодит статистикт тулгуурласан амьдралын симулятор." />

@@ -2,6 +2,7 @@ import { useI18n } from '../../app/i18n'
 import { ROLE, type Kin } from '../../engine/family/kin'
 import type { Bilingual, Life } from '../../engine/types'
 import { kinStatus } from './status'
+import { Card } from '../dashboard/Cards'
 
 const b = (mn: string, en: string): Bilingual => ({ mn, en })
 
@@ -20,13 +21,14 @@ function roleOf(k: Kin): Bilingual {
 export function FamilyPanel({ life }: { life: Life }) {
   const { pick } = useI18n()
   const K = life.state.kin
-  const rows: Kin[] = [K.mother, ...(K.father ? [K.father] : []), ...K.siblings, ...(K.partner ? [K.partner] : []), ...K.kids, ...K.grandparents]
+  // Closest first: partner and children, then parents, siblings and grandparents.
+  const rows: Kin[] = [...(K.partner ? [K.partner] : []), ...K.kids, K.mother, ...(K.father ? [K.father] : []), ...K.siblings, ...K.grandparents]
+  const living = rows.filter((k) => k.alive).length
   return (
-    <section className="rounded-3xl border border-line bg-coal p-6" aria-labelledby="fam-h">
-      <h2 id="fam-h" className="mb-4 text-label text-paper/60">{pick(b('Гэр бүл', 'Family'))}</h2>
-      <ul className="space-y-2.5">
+    <Card id="fam-h" title={pick(b('Гэр бүл ба ойр дотны хүмүүс', 'Family and people close to you'))} meta={pick(b(`${living} хүн амьд`, `${living} living`))}>
+      <ul className="space-y-2">
         {rows.map((k, i) => (
-          <li key={`${k.role}-${k.name}-${i}`} className={`flex items-baseline justify-between gap-3 text-sm ${k.alive ? '' : 'text-paper/70'}`}>
+          <li key={`${k.role}-${k.name}-${i}`} className={`flex items-baseline justify-between gap-3 text-label ${k.alive ? '' : 'text-paper/70'}`}>
             <span className="min-w-0">
               <span className="text-mist">{pick(roleOf(k))} </span>
               <span className={k.alive ? 'font-medium' : 'font-medium text-paper/70'}>{k.name}</span>
@@ -38,7 +40,7 @@ export function FamilyPanel({ life }: { life: Life }) {
           </li>
         ))}
         {K.pet && (
-          <li className="flex items-baseline justify-between gap-3 text-sm">
+          <li className="flex items-baseline justify-between gap-3 text-label">
             <span>
               <span className="text-mist">{pick(K.pet.kind === 'dog' ? b('Нохой', 'Dog') : K.pet.kind === 'cat' ? b('Муур', 'Cat') : b('Морь', 'Horse'))} </span>
               <span className="font-medium">{K.pet.name}</span>
@@ -46,7 +48,7 @@ export function FamilyPanel({ life }: { life: Life }) {
           </li>
         )}
       </ul>
-      {K.parentsSplit && <p className="mt-4 text-xs text-paper/55">{pick(b('Аав ээж чинь тусдаа амьдардаг.', 'Your parents live apart.'))}</p>}
-    </section>
+      {K.parentsSplit && <p className="mt-3 text-xs text-paper/60">{pick(b('Аав ээж чинь тусдаа амьдардаг.', 'Your parents live apart.'))}</p>}
+    </Card>
   )
 }

@@ -101,7 +101,7 @@ export function StartPage() {
             <p className="text-label text-paper/60">{s.locked}</p>
             <ul className="mt-3 space-y-2">
               {s.lockedItems.map((x) => (
-                <li key={x} className="flex items-center gap-3 text-paper/50">
+                <li key={x} className="flex items-center gap-3 text-paper/60">
                   <svg viewBox="0 0 16 16" className="h-4 w-4 flex-none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" /><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" /></svg>
                   {x}
                 </li>

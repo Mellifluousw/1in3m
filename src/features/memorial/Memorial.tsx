@@ -22,10 +22,10 @@ export function Memorial({ life, onNew, onReplay }: { life: Life; onNew: () => v
 
   return (
     <div className="relative isolate">
-      <div className="absolute inset-x-0 top-0 -z-10 h-[70vh] bg-[radial-gradient(60%_60%_at_50%_0%,rgba(215,139,85,0.16),transparent_70%)]" />
+      <div className="absolute inset-x-0 top-0 -z-10 h-[70vh] bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_oklab,var(--color-ember)_16%,transparent),transparent_70%)]" />
       <div className="wrap pt-32 pb-24 sm:pt-40">
         <motion.div {...rise(0)} className="mx-auto max-w-3xl text-center">
-          <span aria-hidden="true" className="mx-auto mb-8 block h-2.5 w-2.5 rounded-full bg-ember shadow-[0_0_40px_rgba(215,139,85,0.7)]" />
+          <span aria-hidden="true" className="mx-auto mb-8 block h-2.5 w-2.5 rounded-full bg-ember shadow-[0_0_40px_color-mix(in_oklab,var(--color-ember)_70%,transparent)]" />
           <p className="kicker">{l.ended}</p>
           <h1 className="mt-4 text-display font-semibold">{id.displayName}</h1>
           <p className="text-lead mt-5 tabular-nums text-paper/70">

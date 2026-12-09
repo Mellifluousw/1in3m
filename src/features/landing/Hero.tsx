@@ -11,7 +11,7 @@ export function Hero() {
 
   return (
     <section id="top" className="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-ink">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(120%_70%_at_70%_100%,#2a1d14_0%,#15120f_38%,#101114_70%)]" />
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(120%_70%_at_70%_100%,color-mix(in_oklab,var(--color-ember)_16%,var(--color-ink))_0%,color-mix(in_oklab,var(--color-ember)_5%,var(--color-ink))_38%,var(--color-ink)_70%)]" />
       <div className="absolute inset-0 -z-10"><HeroScene /></div>
       <div className="grain absolute inset-0 -z-10" />
 
@@ -29,7 +29,7 @@ export function Hero() {
         </motion.div>
       </div>
 
-      <div className="wrap pointer-events-none absolute inset-x-0 bottom-8 flex items-end justify-between text-label text-paper/55">
+      <div className="wrap pointer-events-none absolute inset-x-0 bottom-8 flex items-end justify-between text-label text-paper/60">
         <span>{t.hero.caption}</span>
         <span className="hidden sm:inline">{t.hero.scroll} ↓</span>
       </div>

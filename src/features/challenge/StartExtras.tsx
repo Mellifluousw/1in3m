@@ -38,7 +38,7 @@ function DailyCard({ history }: { history: HistoryEntry[] }) {
     go('life')
   }
   return (
-    <section className="mt-14 overflow-hidden rounded-3xl border border-ember/50 bg-[radial-gradient(80%_120%_at_0%_0%,rgba(215,139,85,0.16),transparent_60%)] p-7 sm:p-10" aria-labelledby="daily-h">
+    <section className="mt-14 overflow-hidden rounded-3xl border border-ember/50 bg-[radial-gradient(80%_120%_at_0%_0%,color-mix(in_oklab,var(--color-ember)_16%,transparent),transparent_60%)] p-7 sm:p-10" aria-labelledby="daily-h">
       <p className="kicker">{pick(b('Өдрийн сорил', 'Daily challenge'))} · {key}</p>
       <h2 id="daily-h" className="mt-3 text-2xl font-semibold">{pick(b('Өнөөдөр бүгд ижил хүн болж төрнө', 'Today, everyone is born as the same person'))}</h2>
       <p className="mt-3 max-w-2xl text-paper/75">
@@ -102,7 +102,7 @@ function LifeMap({ life }: { life: Life }) {
   return (
     <div className="grid grid-cols-[repeat(20,minmax(0,1fr))] gap-1" aria-hidden="true">
       {life.records.map((r) => (
-        <span key={r.age} className="aspect-square rounded-[3px]" style={{ background: `rgba(215,139,85,${0.12 + (r.happiness / 100) * 0.88})` }} />
+        <span key={r.age} className="aspect-square rounded-[3px]" style={{ background: `color-mix(in oklab, var(--color-ember) ${Math.round(12 + (r.happiness / 100) * 88)}%, transparent)` }} />
       ))}
     </div>
   )

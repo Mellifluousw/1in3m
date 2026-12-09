@@ -26,7 +26,7 @@ export function Timeline({ life, compact = false }: { life: Life; compact?: bool
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="tl-h" className="text-lg font-semibold">{l.timeline}</h2>
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-label text-paper/70">
-          <input type="checkbox" checked={onlyImportant} onChange={(e) => setOnlyImportant(e.target.checked)} className="h-4 w-4 accent-[#d78b55]" />
+          <input type="checkbox" checked={onlyImportant} onChange={(e) => setOnlyImportant(e.target.checked)} className="h-4 w-4 accent-ember" />
           {l.importantEvents}
         </label>
       </div>
@@ -128,7 +128,7 @@ const YearRow = memo(function YearRow({ r, isOpen, onToggle, money }: { r: YearR
           <span className="flex items-baseline gap-x-4">
             <span className="w-16 flex-none text-label tabular-nums text-ember">{l.age} {r.age}</span>
             <span className="w-12 flex-none text-label tabular-nums text-mist">{r.year}</span>
-            {r.events.length === 0 && <span className="min-w-0 flex-1 text-paper/55">{pick(r.activity)}</span>}
+            {r.events.length === 0 && <span className="min-w-0 flex-1 text-paper/60">{pick(r.activity)}</span>}
           </span>
           {r.events.length > 0 && (
             <span className="mt-1.5 block space-y-2.5">

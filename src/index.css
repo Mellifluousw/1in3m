@@ -9,6 +9,13 @@
   --color-ember: #d78b55;      /* muted orange: the one accent */
   --color-ember-deep: #b8703f;
   --color-mist: #909095;       /* muted grey: secondary text */
+  /* Semantic colours: money up/down and the four life meters. Every theme sets its own. */
+  --color-good: #7cc795;
+  --color-bad: #e8836f;
+  --color-health: #6fbf8a;
+  --color-happy: #d9b45b;
+  --color-mind: #5fb8b0;
+  --color-bond: #d9748f;
 
   --font-sans: "Onest", "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
 
@@ -27,8 +34,33 @@
   --ease-cine: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/*
+ * Themes (Phase A). The tokens above are the Dark theme; the others override them on <html data-theme>.
+ * Names stay semantic: ink = page ground, coal = raised surface, paper = main text, ember = accent.
+ */
+:root { color-scheme: dark; }
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-ink: #f6f2ea; --color-coal: #fffdf8; --color-line: #e2dacb; --color-paper: #12110f;
+  --color-ember: #a4521c; --color-ember-deep: #86410f; --color-mist: #665f55;
+  --color-good: #2c7a47; --color-bad: #b03f2c;
+  --color-health: #3f9a5e; --color-happy: #b98a1c; --color-mind: #2b8f88; --color-bond: #c0506e;
+}
+:root[data-theme='midnight'] {
+  --color-ink: #070a12; --color-coal: #0e1220; --color-line: #1c2236; --color-paper: #e6eaf3;
+  --color-ember: #8fb0ff; --color-ember-deep: #6d8fe0; --color-mist: #8b94aa;
+  --color-good: #6fd39a; --color-bad: #ef8a7a;
+  --color-health: #63c98f; --color-happy: #e2c26a; --color-mind: #5cc4d6; --color-bond: #e07fa6;
+}
+:root[data-theme='steppe'] {
+  --color-ink: #0e1412; --color-coal: #151d1a; --color-line: #24302b; --color-paper: #eef0e5;
+  --color-ember: #d8b46a; --color-ember-deep: #b8954d; --color-mist: #8f9b92;
+  --color-good: #8fd19a; --color-bad: #e8907a;
+  --color-health: #7cc58c; --color-happy: #e0bd63; --color-mind: #6cbfae; --color-bond: #d98a8a;
+}
+
 @layer base {
-  html { scroll-behavior: smooth; scroll-padding-top: 80px; background: var(--color-ink); }
+  html { transition: background-color .3s; scroll-behavior: smooth; scroll-padding-top: 80px; background: var(--color-ink); }
   body {
     @apply bg-ink text-paper font-sans antialiased;
     font-size: var(--text-body);
@@ -50,6 +82,7 @@
 
 @layer components {
   .wrap { @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8; }
+  .wrap-wide { @apply mx-auto w-full max-w-[1480px] px-4 sm:px-6 lg:px-8; }
   .band { @apply py-24 sm:py-32; }
   .kicker { @apply text-label text-ember font-medium; }
   .hairline { @apply border-t border-line; }

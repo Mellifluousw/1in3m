@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useI18n } from '../../app/i18n'
 import { Logo } from '../ui/Logo'
 import { LinkButton } from '../ui/Button'
+import { ThemePicker } from './ThemePicker'
 
 const SECTIONS = ['intro', 'worlds', 'how', 'stats', 'compare'] as const
 
@@ -48,7 +49,8 @@ export function Nav() {
             </li>
           ))}
         </ul>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
+          <ThemePicker />
           <button
             type="button"
             onClick={toggle}

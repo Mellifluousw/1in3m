@@ -1,6 +1,6 @@
 /** All interface copy. Mongolian is the primary language; English mirrors it key for key (tested). */
 export const mn = {
-  nav: { intro: 'Санаа', worlds: 'Хоёр ертөнц', how: 'Хэрхэн', stats: 'Статистик', compare: 'Харьцуулалт', start: 'Эхлэх', menu: 'Цэс', close: 'Хаах', lang: 'English', langShort: 'EN' },
+  nav: { intro: 'Санаа', worlds: 'Хоёр ертөнц', how: 'Хэрхэн', stats: 'Статистик', compare: 'Харьцуулалт', start: 'Эхлэх', menu: 'Цэс', close: 'Хаах', lang: 'English', langShort: 'EN', theme: 'Өнгөний загвар', themes: { dark: 'Харанхуй', light: 'Цайвар', midnight: 'Шөнө дунд', steppe: 'Тал нутаг' } },
   hero: {
     slogan: 'Нэг амьдрал. Сая боломж.',
     title: 'Чи хаана төрсөн бол амьдрал чинь ямар байх байсан бэ?',
@@ -130,6 +130,17 @@ export const mn = {
       'Симуляцийн үр дүн нь эрүүл мэнд, санхүүгийн бодит таамаг биш.',
     ],
   },
+  dash: {
+    record: 'Амьдралын бүртгэл', sex: 'Хүйс', born: 'Төрсөн', livesIn: 'Амьдардаг', background: 'Гэр бүлийн амьжиргаа', temperament: 'Зан төлөв', doing: 'Одоо',
+    status: 'Байдал', thisYear: 'Сүүлийн жил', quietYear: 'Энэ жил онцгой зүйлгүй тайван өнгөрлөө.',
+    monthly: 'Сарын орлого', annual: 'Жилийн орлого', expenses: 'Сарын зарлага', savings: 'Хуримтлал', perMonthSaved: 'Сард үлдэж буй',
+    home: 'Орон байр', homes: { parents: 'Аав ээжийнхээ гэрт', student: 'Оюутны байр эсвэл хамаатны гэрт', own: 'Өөрийн орон сууц', rent: 'Түрээсийн байр' },
+    car: 'Машин', business: 'Бизнес', homeValue: 'Үнэлгээ', none: 'Байхгүй',
+    lifeMap: 'Амьдралын зураглал', mapCell: 'Нэг нүд = нэг жил', mapLess: 'бага', mapMore: 'их аз жаргал', mapExpected: 'Хүрээтэй нүд = дундаж наслалт', mapNow: 'одоо',
+    tabs: { now: 'Одоо', money: 'Санхүү', family: 'Гэр бүл', story: 'Түүх' },
+    workingYears: 'Ажилласан жил', pet: 'Тэжээвэр амьтан', more: 'Дэлгэрэнгүй', householdPays: 'Гэр бүлийнхээ хамт амьдардаг тул зардлыг гэр бүл нь даана.',
+    sections: 'Хэсгүүд',
+  },
   life: {
     born: 'Шинэ амьдрал',
     identity: 'Хувийн мэдээлэл',
@@ -189,7 +200,7 @@ export const mn = {
 export type Copy = typeof mn
 
 export const en: Copy = {
-  nav: { intro: 'Idea', worlds: 'Two worlds', how: 'How it works', stats: 'Statistics', compare: 'Compare', start: 'Start', menu: 'Menu', close: 'Close', lang: 'Монгол', langShort: 'МН' },
+  nav: { intro: 'Idea', worlds: 'Two worlds', how: 'How it works', stats: 'Statistics', compare: 'Compare', start: 'Start', menu: 'Menu', close: 'Close', lang: 'Монгол', langShort: 'МН', theme: 'Colour theme', themes: { dark: 'Dark', light: 'Light', midnight: 'Midnight', steppe: 'Steppe' } },
   hero: {
     slogan: 'One life. Millions of possibilities.',
     title: 'Where would your life have taken you if you were born somewhere else?',
@@ -318,6 +329,17 @@ export const en: Copy = {
       'No gambling-like mechanics or paid loot boxes.',
       'Simulation results are not real medical or financial predictions.',
     ],
+  },
+  dash: {
+    record: 'Life record', sex: 'Sex', born: 'Born', livesIn: 'Lives in', background: 'Family means', temperament: 'Temperament', doing: 'Now',
+    status: 'Status', thisYear: 'The year just lived', quietYear: 'A quiet year with nothing out of the ordinary.',
+    monthly: 'Monthly income', annual: 'Annual income', expenses: 'Monthly spending', savings: 'Savings', perMonthSaved: 'Left each month',
+    home: 'Home', homes: { parents: 'At the family home', student: 'In a dorm or with relatives', own: 'Own home', rent: 'Rented home' },
+    car: 'Car', business: 'Business', homeValue: 'Value', none: 'None',
+    lifeMap: 'Life map', mapCell: 'One square = one year', mapLess: 'less', mapMore: 'more happiness', mapExpected: 'Outlined square = average life expectancy', mapNow: 'now',
+    tabs: { now: 'Now', money: 'Money', family: 'Family', story: 'Story' },
+    workingYears: 'Working years', pet: 'Pet', more: 'More', householdPays: 'Living with family: the household pays the bills.',
+    sections: 'Sections',
   },
   life: {
     born: 'A new life',

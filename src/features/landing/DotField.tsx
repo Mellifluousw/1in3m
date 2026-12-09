@@ -1,8 +1,10 @@
 import { useEffect, useRef } from 'react'
+import { alpha, usePalette } from '../../app/theme'
 
 /** Draws `count` small dots in a grid with exactly one lit: a literal "one in N". */
 export function DotField({ count, label }: { count: number; label: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const P = usePalette()
   useEffect(() => {
     const c = ref.current
     const ctx = c?.getContext('2d')
@@ -20,7 +22,7 @@ export function DotField({ count, label }: { count: number; label: string }) {
       const step = Math.min(W / cols, H / rows)
       const r = Math.max(0.6, step * 0.22)
       const lit = Math.floor(count * 0.618)
-      ctx.fillStyle = 'rgba(243,240,233,0.28)'
+      ctx.fillStyle = alpha(P.paper, 0.28)
       for (let i = 0; i < count; i++) {
         if (i === lit) continue
         ctx.beginPath()
@@ -28,15 +30,15 @@ export function DotField({ count, label }: { count: number; label: string }) {
         ctx.fill()
       }
       const lx = (lit % cols) * step + step / 2, ly = Math.floor(lit / cols) * step + step / 2
-      ctx.fillStyle = 'rgba(215,139,85,0.25)'
+      ctx.fillStyle = alpha(P.ember, 0.25)
       ctx.beginPath(); ctx.arc(lx, ly, r * 5, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = '#D78B55'
+      ctx.fillStyle = P.ember
       ctx.beginPath(); ctx.arc(lx, ly, r * 2, 0, Math.PI * 2); ctx.fill()
     }
     draw()
     const ro = new ResizeObserver(draw)
     ro.observe(c)
     return () => ro.disconnect()
-  }, [count])
+  }, [count, P])
   return <canvas ref={ref} role="img" aria-label={label} className="h-full w-full" />
 }
