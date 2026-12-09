@@ -206,22 +206,26 @@ export const PLACE_LABEL: Record<PlaceKind, Bilingual> = {
   kindergarten: { mn: 'Цэцэрлэг', en: 'Kindergarten' }, classroom: { mn: 'Сургууль', en: 'School' }, campus: { mn: 'Их сургууль', en: 'University' },
   office: { mn: 'Оффис', en: 'Office' }, hospital: { mn: 'Эмнэлэг', en: 'Hospital' }, shop: { mn: 'Дэлгүүр', en: 'Shop' }, cafe: { mn: 'Кафе', en: 'Café' },
   workshop: { mn: 'Цех', en: 'Workshop' }, studio: { mn: 'Студи', en: 'Studio' }, mine: { mn: 'Уурхай', en: 'Mine' }, construction: { mn: 'Барилгын талбай', en: 'Building site' },
+  playground: { mn: 'Хашааны тоглоомын талбай', en: 'The playground' }, schoolyard: { mn: 'Сургуулийн хашаа', en: 'The schoolyard' },
+  'summer-camp': { mn: 'Хөдөө зуслан', en: 'Summer in the countryside' }, 'ger-inside': { mn: 'Гэрийн дотор', en: 'Inside the ger' }, 'flat-inside': { mn: 'Гэртээ', en: 'At home' },
 }
 const SECTOR_PLACE: Record<Sector, PlaceKind | null> = { agri: null, mining: 'mine', education: 'classroom', health: 'hospital', tech: 'office', business: 'office', public: 'office', trade: 'shop', service: 'shop', industry: 'workshop', creative: 'studio' }
 const OCC_PLACE: Record<string, PlaceKind> = { construction: 'construction', cook: 'cafe', driver: 'construction', researcher: 'campus', coach: 'campus', police: 'office' }
 /** Hard health events that take the year's scene to the hospital. */
 const HOSPITAL = ['child-hospital', 'child-serious', 'health-challenge', 'child-arm', 'broken-arm', 'kin-ill']
 
-export type YearScene = { at: 'home'; moment: MomentKind | null } | { at: 'place'; place: PlaceKind; why: 'work' | 'study' | 'hospital' }
+export type YearScene = { at: 'home'; moment: MomentKind | null } | { at: 'place'; place: PlaceKind; why: 'work' | 'study' | 'hospital' | 'child'; opts?: PlaceOpts }
+export type PlaceOpts = { ger?: boolean; rug?: boolean; first?: boolean; mn?: boolean }
 
 /**
  * Which scene a year gets: a hospital visit first, then a big moment at home, then (most years) the place
  * where the character spends the day: kindergarten, school, university, or work by occupation. Fixed per
  * life and year, so a replay looks the same.
  */
-export function sceneForYear(seed: string, rec: Pick<EventRecord, 'id'>[] | undefined, age: number, activityEn: string, occupationEn?: string, businessKind?: string): YearScene {
+export function sceneForYear(seed: string, rec: Pick<EventRecord, 'id'>[] | undefined, age: number, activityEn: string, occupationEn?: string, businessKind?: string, kid?: KidCtx): YearScene {
   const events = rec ?? []
   if (events.some((e) => HOSPITAL.includes(e.id))) return { at: 'place', place: 'hospital', why: 'hospital' }
+  if (kid && age < 13) return childScene(seed, events, age, kid)
   const moment = momentOf(events)
   if (moment) return { at: 'home', moment }
   if (age < 3 || ART.hash(`${seed}|where|${age}`) % 5 >= 3) return { at: 'home', moment: null }
@@ -255,6 +259,9 @@ export function placePeople(ch: Character, place: PlaceKind, age: number, occupa
     if (kid) { const k = kinAt(kid, now, age); if (k) { const seed = ART.hash(`${ch.seed}|${k.role}|${k.name}`); return [me, { ...ART.lookFor(iso, seed), stage: stageOf(k.age), gender: k.role === 'daughter' ? 'female' : 'male', seed }] } }
     return [me, other(1, 'adult')]
   }
+  if (place === 'ger-inside' || place === 'flat-inside') return familyAt(ch, kin, now, age).members
+  if (place === 'summer-camp') return familyAt(ch, kin, now, age).members.filter((m) => m.role === 'me' || m.role === 'brother' || m.role === 'sister' || m.kind === 'pet')
+  if (place === 'playground' || place === 'schoolyard') return [other(1, stageOf(age)), me, other(2, stageOf(age))]
   const teacher = place === 'classroom' && age >= 18
   if (teacher || (place === 'campus' && occupationEn)) return [me, other(1, place === 'campus' ? 'adult' : 'kid'), other(2, 'kid'), other(3, 'kid')].slice(0, teacher ? 4 : 3)
   if (place === 'kindergarten' || place === 'classroom') return [other(1, stageOf(age)), me, other(2, stageOf(age))]
@@ -262,12 +269,14 @@ export function placePeople(ch: Character, place: PlaceKind, age: number, occupa
 }
 
 const placeCache = new Map<string, Buf>()
-export function drawPlace(place: PlaceKind, seed: number, night: boolean, winter: boolean, members: Member[], w = SCENE.w, h = SCENE.h): Buf {
-  const key = `${place}|${seed}|${night}|${winter}`
+export function drawPlace(place: PlaceKind, seed: number, night: boolean, winter: boolean, members: Member[], w = SCENE.w, h = SCENE.h, opts: PlaceOpts = {}): Buf {
+  if (place === 'summer-camp') winter = false
+  const outdoor = place === 'campus' || place === 'mine' || place === 'construction' || place === 'playground' || place === 'schoolyard' || place === 'summer-camp'
+  const key = `${place}|${seed}|${night}|${winter}|${JSON.stringify(opts)}`
   let bg = placeCache.get(key)
-  let ground = place === 'campus' || place === 'mine' || place === 'construction' ? h - 13 : h - 11
+  let ground = outdoor ? h - 13 : h - 11
   if (!bg) {
-    const p = ART.place({ kind: place, seed, night, winter, w, h })
+    const p = ART.place({ kind: place, seed, night, winter, w, h, ...opts })
     bg = p.buf
     ground = p.ground
     if (placeCache.size > 40) placeCache.clear()
@@ -276,6 +285,63 @@ export function drawPlace(place: PlaceKind, seed: number, night: boolean, winter
   const out = new P.Buf(w, h)
   out.px.set(bg.px)
   const width = members.reduce((a, m) => a + memberWidth(m), 0)
-  ART.family(out, ground, Math.min(Math.round(w * 0.5), w - width - 8), members)
+  const start = place === 'ger-inside' || place === 'flat-inside' ? 104 : place === 'summer-camp' ? 82 : Math.round(w * 0.5)
+  ART.family(out, ground, Math.min(start, w - width - 8), members)
   return out
+}
+
+
+// ——— Roadmap Phase 2: childhood (0–12) moves between several places instead of one home backdrop ———
+
+/** What a child's year scene depends on: the kind of home, the country and whether they go to kindergarten or school. */
+export interface KidCtx { home: SceneKind; mn: boolean; atSchool: boolean }
+
+type Spot = { at: 'home' } | { at: 'place'; place: PlaceKind; opts?: PlaceOpts }
+const spotKey = (s: Spot) => (s.at === 'home' ? 'home' : s.place)
+
+function inside(k: KidCtx): Spot {
+  return k.home === 'ger-steppe' || k.home === 'ger-district' ? { at: 'place', place: 'ger-inside' } : { at: 'place', place: 'flat-inside', opts: { rug: k.mn } }
+}
+
+/** The places a child can be seen in at this age, given the home and circumstances. */
+export function childPool(age: number, k: KidCtx): Spot[] {
+  const home: Spot = { at: 'home' }
+  const play: Spot = { at: 'place', place: 'playground', opts: { ger: k.home === 'ger-district' } }
+  const summer: Spot = { at: 'place', place: 'summer-camp' }
+  const out: Spot[] = [home, inside(k)]
+  if (age < 3) return out
+  if (k.home !== 'ger-steppe') out.push(play)
+  if (k.mn) out.push(summer)
+  if (k.atSchool) {
+    if (age < 6) out.push({ at: 'place', place: 'kindergarten' })
+    else out.push({ at: 'place', place: 'classroom' }, { at: 'place', place: 'schoolyard', opts: { mn: k.mn } })
+  }
+  return out
+}
+
+function poolPick(seed: string, age: number, k: KidCtx): Spot {
+  const pool = childPool(age, k)
+  const prev = age > 0 ? spotKey(poolPick(seed, age - 1, k)) : ''
+  const opts = pool.filter((s) => spotKey(s) !== prev)
+  return opts[ART.hash(`${seed}|kid|${age}`) % opts.length]
+}
+
+/** A child's scene for one year: a big event picks its place, otherwise a seeded pick that never repeats last year's. */
+export function childScene(seed: string, events: Pick<EventRecord, 'id'>[], age: number, k: KidCtx): YearScene {
+  const has = (...ids: string[]) => events.some((e) => ids.includes(e.id))
+  const place = (p: PlaceKind, opts?: PlaceOpts): YearScene => ({ at: 'place', place: p, why: 'child', opts })
+  if (has('school-start') && age >= 5) return place('schoolyard', { first: true, mn: k.mn })
+  if (k.mn && has('grandparents-summer', 'naadam-race')) return place('summer-camp')
+  if (has('best-friend') && k.home !== 'ger-steppe') return place('playground', { ger: k.home === 'ger-district' })
+  if (has('sibling-born', 'pet', 'early-memory')) { const s = inside(k); return s.at === 'place' ? place(s.place, s.opts) : { at: 'home', moment: null } }
+  const s = poolPick(seed, age, k)
+  return s.at === 'home' ? { at: 'home', moment: null } : place(s.place, s.opts)
+}
+
+/** The child context for a life at an age (home kind from where they lived that year). */
+export function kidCtxOf(life: Life, age: number, activityEn: string): KidCtx {
+  const ch = life.character
+  const iso = ch.identity.birthplace.countryIso
+  const { settlement, housing } = settlementAt(life, age)
+  return { home: homeKind(iso, settlement, housing), mn: iso === 'MNG', atSchool: activityEn === 'At school' || (activityEn === 'Early childhood' && age >= 3) }
 }

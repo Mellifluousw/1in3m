@@ -256,6 +256,8 @@ function make(P) {
   // Outdoors (reuse the sky and ground of scene()): campus | mine | construction
   function place(o) {
     const W = o.w || 192, H = o.h || 64, r = R(o.seed), night = !!o.night, winter = !!o.winter
+    if (o.kind === 'playground' || o.kind === 'schoolyard' || o.kind === 'summer-camp') return kidOutdoor(o, W, H, night, winter, r)
+    if (o.kind === 'ger-inside' || o.kind === 'flat-inside') return kidInside(o, W, H, night, winter, r)
     if (o.kind === 'campus' || o.kind === 'mine' || o.kind === 'construction') {
       const s = scene({ kind: 'none', seed: o.seed, night, winter, w: W, h: H, horse: false })
       const b = s.buf, g = s.ground, x = Math.round(W * 0.03)
@@ -361,6 +363,95 @@ function make(P) {
       b.line(60, floorY, 70, floorY - 30, '#7a5a3a'); b.line(80, floorY, 70, floorY - 30, '#7a5a3a'); b.rect(58, floorY - 28, 82, floorY - 12, '#f3f0e9')
       b.blob(66, floorY - 22, 3, '#4f8fd6'); b.blob(74, floorY - 18, 4, '#e3c04f'); b.line(60, floorY - 14, 80, floorY - 24, '#d6574f')
       for (let i = 0; i < 3; i++) { b.rect(100 + i * 22, 8, 116 + i * 22, 22, '#3a3a40'); b.rect(101 + i * 22, 9, 115 + i * 22, 21, ['#c56fd0', '#5f9a5a', '#d78b55'][i]) }
+    }
+    return { buf: b, ground: floorY + 1 }
+  }
+
+  // ---------- childhood places (Phase 2): playground, schoolyard, summer in the countryside, inside the home ----------
+  function kidOutdoor(o, W, H, night, winter, r) {
+    const base = o.kind === 'summer-camp' ? 'ger-steppe' : o.kind === 'playground' && o.ger ? 'ger-district' : 'none'
+    const s = scene({ kind: base, seed: o.seed, night, winter, w: W, h: H, horse: o.kind === 'summer-camp', homeX: 0.05 })
+    const b = s.buf, g = s.ground
+    if (o.kind === 'playground') {
+      if (!o.ger) {
+        // two khrushchyovka blocks behind the yard
+        for (const [bx, bw] of [[2, 36], [154, 36]]) {
+          const st = ramp(3, 30, 0.12, night ? 0.25 : 0.5, night ? 0.38 : 0.74, 10)
+          b.rect(bx, g - 34, bx + bw, g, st[1]); b.rect(bx, g - 34, bx + 2, g, st[0])
+          for (let fy = g - 31; fy < g - 4; fy += 6) for (let fx = bx + 4; fx < bx + bw - 4; fx += 7) b.rect(fx, fy, fx + 3, fy + 3, night ? (r() < 0.5 ? '#e9c46a' : '#2a2c3a') : '#6f8fb0')
+        }
+      }
+      // swings
+      const sx = 40
+      b.line(sx, g, sx + 6, g - 20, '#c8642c'); b.line(sx + 12, g, sx + 6, g - 20, '#c8642c'); b.line(sx + 34, g, sx + 40, g - 20, '#c8642c'); b.line(sx + 46, g, sx + 40, g - 20, '#c8642c')
+      b.rect(sx + 6, g - 21, sx + 40, g - 20, '#4f8fd6')
+      for (const cx of [sx + 16, sx + 28]) { b.line(cx, g - 20, cx, g - 7, '#8b8d96'); b.line(cx + 4, g - 20, cx + 4, g - 7, '#8b8d96'); b.rect(cx, g - 7, cx + 4, g - 6, '#d6574f') }
+      // slide
+      const lx = 138
+      b.rect(lx, g - 16, lx + 2, g, '#8b8d96'); b.rect(lx + 6, g - 16, lx + 8, g, '#8b8d96'); b.rect(lx, g - 17, lx + 8, g - 16, '#e3c04f')
+      for (let k = 0; k < 4; k++) b.rect(lx + 1, g - 14 + k * 4, lx + 7, g - 13 + k * 4, '#6b6b75')
+      b.line(lx + 8, g - 16, lx + 24, g - 1, '#e3c04f'); b.line(lx + 8, g - 15, lx + 24, g, '#cf8f20')
+      // sandbox
+      b.rect(166, g - 3, 186, g, '#a07850'); b.rect(167, g - 2, 185, g, winter ? '#eef2f6' : '#e3d39a')
+    } else if (o.kind === 'schoolyard') {
+      const st = ramp(4, 15, 0.3, night ? 0.22 : 0.42, night ? 0.36 : 0.7, 12), x = 4
+      b.rect(x, g - 40, x + 76, g, st[1]); b.rect(x, g - 40, x + 3, g, st[0]); b.rect(x, g - 42, x + 76, g - 40, st[0])
+      for (let f = 0; f < 3; f++) for (let c = 0; c < 8; c++) { const wx = x + 6 + c * 9, wy = g - 36 + f * 11; b.rect(wx, wy, wx + 5, wy + 6, night ? (r() < 0.3 ? '#f0c35a' : '#2a2c3a') : '#8fc0e8'); b.rect(wx + 2, wy, wx + 3, wy + 6, '#f3f0e9') }
+      b.rect(x + 32, g - 10, x + 44, g, '#5a3a26'); b.rect(x + 30, g - 12, x + 46, g - 10, st[3])
+      // flagpole with a flag in red-blue-red bands (no emblem)
+      const fx = x + 92
+      b.rect(fx, g - 40, fx + 1, g, '#b8bcc6')
+      if (o.mn) { b.rect(fx + 2, g - 39, fx + 6, g - 32, '#c4272f'); b.rect(fx + 6, g - 39, fx + 10, g - 32, '#0f5fb0'); b.rect(fx + 10, g - 39, fx + 14, g - 32, '#c4272f') } else b.rect(fx + 2, g - 39, fx + 14, g - 32, ['#4f8fd6', '#5f9a5a', '#e3c04f'][o.seed % 3])
+      // fence
+      for (let fx2 = 0; fx2 < W; fx2 += 4) b.rect(fx2, g - 6, fx2 + 1, g, '#6b6b75'); b.rect(0, g - 5, W, g - 4, '#6b6b75')
+      if (o.first) for (let k = 0; k < 5; k++) { const bx = 150 + k * 6; b.line(bx, g - 8, bx + (k % 2 ? 1 : -1), g - 24, '#f3f0e9'); b.blob(bx + (k % 2 ? 1 : -1), g - 27, 2.6, ['#d6574f', '#e3c04f', '#4f8fd6', '#5f9a5a', '#c56fd0'][k]) }
+    } else {
+      // summer in the countryside: a flock beside the ger, a herding pole leaning on it
+      const wool = winter ? '#f3f0e9' : '#ece5d3'
+      for (let k = 0; k < 9; k++) {
+        const fx = 140 + ((r() * 34) | 0) + (k % 3) * 4, fy = g - 4 - ((r() * 8) | 0)
+        b.blob(fx, fy, 3.2, k % 4 === 3 ? '#5a4632' : wool); b.rect(fx + 2, fy - 2, fx + 4, fy, k % 4 === 3 ? '#3a2a1e' : '#2a2c3a'); b.rect(fx - 1, fy + 2, fx, fy + 4, '#3a2a1e'); b.rect(fx + 1, fy + 2, fx + 2, fy + 4, '#3a2a1e')
+      }
+      b.line(48, g, 66, g - 26, '#8a5a3a'); b.line(66, g - 26, 72, g - 28, '#8a5a3a')
+      if (!night) b.blob(W * 0.6, H * 0.1, 3, '#f3f0e9', 0.4)
+    }
+    return { buf: b, ground: g }
+  }
+
+  function kidInside(o, W, H, night, winter, r) {
+    const b = new P.Buf(W, H), floorY = H - 12
+    if (o.kind === 'ger-inside') {
+      // felt walls over a lattice (khana), roof poles to the crown (toono), stove in the middle, painted chests at the back
+      const felt = ramp(4, 38, 0.25, night ? 0.25 : 0.55, night ? 0.4 : 0.85, 10)
+      for (let y = 0; y < floorY; y++) for (let x = 0; x < W; x++) b.pset(x, y, felt[P.band(0.3 + y / floorY * 0.6, 4, x, y)])
+      for (let x = -40; x < W + 40; x += 8) { b.line(x, 22, x + 16, floorY, '#a0703a'); b.line(x + 16, 22, x, floorY, '#a0703a') }
+      b.rect(0, 20, W, 22, '#c8642c')
+      for (let k = -6; k <= 6; k++) b.line(W / 2 + k * 3, 0, W / 2 + k * 18, 20, '#c8642c')
+      b.rect(W / 2 - 8, 0, W / 2 + 8, 3, night ? '#1f2440' : '#8fc0e8')
+      // stove and chimney
+      const sx = 66
+      b.rect(sx - 1, 4, sx + 1, floorY - 12, '#3a3a40'); b.line(sx, 4, W / 2, 1, '#3a3a40'); b.rect(sx - 7, floorY - 12, sx + 7, floorY - 2, '#2a2a30'); b.rect(sx - 4, floorY - 9, sx + 4, floorY - 5, night ? '#f0a040' : '#c8642c')
+      if (night) b.blob(sx, floorY - 7, 10, '#fff1b8', 0.15)
+      // painted chests (orange with blue knots)
+      for (const cx of [10, 160]) { b.rect(cx, floorY - 12, cx + 26, floorY, '#d9822b'); b.rect(cx + 1, floorY - 11, cx + 25, floorY - 1, '#e8a03c'); for (let k = 0; k < 3; k++) { b.ring(cx + 5 + k * 8, floorY - 6, 2, 1, '#2f5a9a') } }
+      // carpet on the floor
+      b.rect(0, floorY, W, H, '#7a4a2a'); for (let x = 0; x < W; x += 6) b.rect(x, floorY + 3, x + 3, floorY + 4, '#c4272f')
+    } else {
+      // a room in a flat: wallpaper, a rug on the wall (MNG), a window with radiator, a TV and a sofa
+      const wp = ramp(4, o.rug ? 35 : 200, 0.18, night ? 0.3 : 0.62, night ? 0.45 : 0.88, 12)
+      for (let y = 0; y < floorY; y++) for (let x = 0; x < W; x++) b.pset(x, y, wp[((x >> 2) + (y >> 3)) % 3 ? 2 : 1])
+      b.rect(0, floorY - 3, W, floorY, wp[0])
+      for (let y = floorY; y < H; y++) for (let x = 0; x < W; x++) b.pset(x, y, ((x >> 4) + (y >> 2)) % 2 ? '#8a5a3a' : '#7a4a2a')
+      const wx = 150
+      b.rect(wx - 1, 5, wx + 31, 31, '#f3f0e9'); b.rect(wx, 6, wx + 30, 30, night ? '#1f2440' : winter ? '#b8cde0' : '#8fc0e8')
+      for (let k = 0; k < 4; k++) { const bh = 6 + ((r() * 12) | 0); b.rect(wx + 2 + k * 7, 30 - bh, wx + 7 + k * 7, 30, night ? '#2a2c3a' : '#9aa6b8'); if (night) b.pset(wx + 4 + k * 7, 30 - bh + 2, '#e9c46a') }
+      b.rect(wx + 15, 6, wx + 16, 30, '#f3f0e9')
+      b.rect(wx, 34, wx + 30, 40, '#e8e2c8'); for (let k = 0; k < 7; k++) b.rect(wx + 2 + k * 4, 34, wx + 3 + k * 4, 40, '#c8c2a8')
+      if (o.rug) { b.rect(10, 4, 70, 30, '#8a1f2a'); b.rect(12, 6, 68, 28, '#b8323a'); b.rect(20, 10, 60, 24, '#e3c04f'); b.rect(24, 13, 56, 21, '#2f5a9a'); for (let k = 0; k < 6; k++) b.pset(26 + k * 6, 17, '#e3c04f') }
+      else { b.rect(20, 8, 44, 24, '#f3f0e9'); b.rect(22, 10, 42, 22, '#5f9a5a'); b.blob(32, 16, 4, '#e3c04f') }
+      // sofa under the rug, TV on a stand
+      b.rect(8, floorY - 12, 72, floorY - 2, '#5a6e8a'); b.rect(8, floorY - 16, 72, floorY - 12, '#4a5e7a'); b.rect(6, floorY - 14, 10, floorY - 2, '#4a5e7a'); b.rect(70, floorY - 14, 74, floorY - 2, '#4a5e7a')
+      b.rect(76, floorY - 8, 98, floorY, '#7a5a3a'); b.rect(77, floorY - 22, 97, floorY - 9, '#1e1d29'); b.rect(79, floorY - 20, 95, floorY - 11, night ? '#8fb0ff' : '#4f6f90')
     }
     return { buf: b, ground: floorY + 1 }
   }

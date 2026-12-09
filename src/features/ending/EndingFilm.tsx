@@ -4,7 +4,7 @@ import { useI18n } from '../../app/i18n'
 import { Button } from '../../components/ui/Button'
 import type { Life } from '../../engine/types'
 import { PixelCanvas } from '../pixel/PixelArt'
-import { ART, drawPlace, lifeSceneAt, momentOf, placePeople, sceneForYear, skyFor } from '../pixel/pixel'
+import { ART, drawPlace, kidCtxOf, lifeSceneAt, momentOf, placePeople, sceneForYear, skyFor } from '../pixel/pixel'
 import { buildFilm, type Slide } from './film'
 
 /** The scene for one slide: drawn for that age of the life, from the same pixel kit as the life screen. */
@@ -13,10 +13,10 @@ function slideScene(life: Life, s: Slide) {
   const rec = life.records.find((r) => r.age === s.age)
   const homeKinds = ['birth', 'love', 'children', 'happiest', 'reflect', 'farewell', 'elder']
   if (!homeKinds.includes(s.kind) && rec) {
-    const where = sceneForYear(`${ch.seed}|film`, rec.events, s.age, rec.activity.en, rec.occupation?.en, life.state.businessKind)
+    const where = sceneForYear(`${ch.seed}|film`, rec.events, s.age, rec.activity.en, rec.occupation?.en, life.state.businessKind, kidCtxOf(life, s.age, rec.activity.en))
     if (where.at === 'place') {
       const { night, winter } = skyFor(ch.seed, ch.identity.birthYear + s.age)
-      return drawPlace(where.place, ART.hash(`${ch.seed}|${where.place}`), night, winter, placePeople(ch, where.place, s.age, rec.occupation?.en, life.state.kin, life.state.age))
+      return drawPlace(where.place, ART.hash(`${ch.seed}|${where.place}`), night, winter, placePeople(ch, where.place, s.age, rec.occupation?.en, life.state.kin, life.state.age), undefined, undefined, where.opts)
     }
   }
   const moment = s.kind === 'farewell' || s.kind === 'reflect' ? null : rec ? momentOf(rec.events) : null

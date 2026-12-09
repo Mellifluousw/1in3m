@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createLife, runToEnd } from '../../engine/simulation/simulation'
 import type { BirthSetup } from '../../engine/types'
-import { PLACE_LABEL, ROW_BUDGET, SCENE, drawPlace, familyAt, fitRow, homeKind, memberWidth, placePeople, sceneForYear, type PlaceKind } from './pixel'
+import { PLACE_LABEL, ROW_BUDGET, SCENE, childPool, childScene, kidCtxOf, drawPlace, familyAt, fitRow, homeKind, memberWidth, placePeople, sceneForYear, type KidCtx, type PlaceKind } from './pixel'
 import { initialKin } from '../../engine/family/kin'
 
 const MN: BirthSetup = { version: 1, mode: 'mongolia', gender: 'random', decade: 'random', realism: 'balanced' }
@@ -126,5 +126,51 @@ describe('year scenes (Phase D)', () => {
       expect(buf.w).toBe(SCENE.w)
       expect(new Set(buf.px).size, place).toBeGreaterThan(12)
     }
+  })
+})
+
+describe('childhood scenes (roadmap phase 2)', () => {
+  const kinds = (k: KidCtx, seed = 'c') => Array.from({ length: 13 }, (_, a) => { const s = childScene(seed, [], a, { ...k, atSchool: k.atSchool && a >= 3 }); return s.at === 'home' ? 'home' : s.place })
+  const CASES: [string, KidCtx][] = [
+    ['UB flat', { home: 'apartment', mn: true, atSchool: true }],
+    ['ger district', { home: 'ger-district', mn: true, atSchool: true }],
+    ['steppe ger', { home: 'ger-steppe', mn: true, atSchool: true }],
+    ['abroad city', { home: 'city', mn: false, atSchool: true }],
+    ['rural, not in school', { home: 'rural-house', mn: false, atSchool: false }],
+  ]
+  it('shows at least 4 different environments from 0 to 12 and never the same one two years running', () => {
+    for (const [name, k] of CASES)
+      for (let s = 0; s < 40; s++) {
+        const ks = kinds(k, `${name}-${s}`)
+        expect(new Set(ks).size, `${name}: ${ks.join(',')}`).toBeGreaterThanOrEqual(k.atSchool ? 4 : 3)
+        for (let a = 1; a < ks.length; a++) expect(ks[a], `${name} age ${a}`).not.toBe(ks[a - 1])
+      }
+  })
+  it('fits the circumstances: ger inside for ger homes, no school for children out of school, summers only in Mongolia', () => {
+    expect(childPool(5, CASES[2][1]).some((s) => s.at === 'place' && s.place === 'ger-inside')).toBe(true)
+    expect(childPool(5, CASES[0][1]).some((s) => s.at === 'place' && s.place === 'flat-inside')).toBe(true)
+    expect(childPool(9, CASES[4][1]).some((s) => s.at === 'place' && (s.place === 'classroom' || s.place === 'schoolyard'))).toBe(false)
+    expect(childPool(9, CASES[3][1]).some((s) => s.at === 'place' && s.place === 'summer-camp')).toBe(false)
+    expect(childPool(1, CASES[0][1]).every((s) => s.at === 'home' || s.place === 'flat-inside')).toBe(true)
+  })
+  it('big events choose their place', () => {
+    const k = CASES[0][1]
+    expect(childScene('x', [{ id: 'school-start' }], 6, k)).toMatchObject({ place: 'schoolyard', opts: { first: true } })
+    expect(childScene('x', [{ id: 'grandparents-summer' }], 8, k)).toMatchObject({ place: 'summer-camp' })
+    expect(childScene('x', [{ id: 'sibling-born' }], 4, k)).toMatchObject({ place: 'flat-inside' })
+    expect(sceneForYear('x', [{ id: 'broken-arm' }], 8, 'At school', undefined, undefined, k)).toMatchObject({ place: 'hospital' })
+  })
+  it('is the same for the same seed, and real lives vary', () => {
+    expect(kinds(CASES[1][1], 'same')).toEqual(kinds(CASES[1][1], 'same'))
+    for (let i = 0; i < 20; i++) {
+      const l = runToEnd(createLife(`kid-${i}`, MN))
+      const ks = l.records.filter((r) => r.age <= 12).map((r) => { const s = sceneForYear(l.character.seed, r.events, r.age, r.activity.en, r.occupation?.en, undefined, kidCtxOf(l, r.age, r.activity.en)); return s.at === 'home' ? 'home' : s.place })
+      if (ks.length >= 13) expect(new Set(ks).size, ks.join(',')).toBeGreaterThanOrEqual(4)
+    }
+  })
+  it('childhood scenes draw no grandparents', () => {
+    const l = createLife('kid-family', MN)
+    for (const p of ['ger-inside', 'flat-inside', 'summer-camp'] as PlaceKind[])
+      expect(placePeople(l.character, p, 6, undefined, l.state.kin, 0).some((m) => /grand/.test((m as { role?: string }).role ?? '')), p).toBe(false)
   })
 })

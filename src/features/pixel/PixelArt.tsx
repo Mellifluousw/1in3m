@@ -3,7 +3,7 @@ import { useI18n } from '../../app/i18n'
 import { who } from '../../engine/family/kin'
 import type { Character, Life } from '../../engine/types'
 import { initialKin } from '../../engine/family/kin'
-import { drawPlace, drawScene, familyAt, homeKind, lifeSceneAt, paint, placePeople, portraitOf, sceneForYear, skyFor, ART, PLACE_LABEL, type FamilyAt } from './pixel'
+import { drawPlace, drawScene, familyAt, homeKind, kidCtxOf, lifeSceneAt, paint, placePeople, portraitOf, sceneForYear, skyFor, ART, PLACE_LABEL, type FamilyAt } from './pixel'
 import type { Buf } from './art.js'
 
 const crisp = { imageRendering: 'pixelated' as const }
@@ -74,9 +74,12 @@ export function LifeScene({ life }: { life: Life }) {
   const ch = life.character
   const last = life.records[life.records.length - 1]
   const kinKey = [life.state.kin.mother, life.state.kin.father, ...life.state.kin.siblings, life.state.kin.partner, ...life.state.kin.kids].map((k) => (k ? `${k.name}${k.alive ? 1 : 0}` : '')).join()
+  const kid = useMemo(() => kidCtxOf(life, last?.age ?? 0, last?.activity.en ?? ''), [life, last])
+  const kidKey = `${kid.home}|${kid.mn}|${kid.atSchool}`
   const where = useMemo(
-    () => sceneForYear(ch.seed, last?.events, last?.age ?? 0, last?.activity.en ?? '', last?.occupation?.en, life.state.businessKind),
-    [ch.seed, last, life.state.businessKind],
+    () => sceneForYear(ch.seed, last?.events, last?.age ?? 0, last?.activity.en ?? '', last?.occupation?.en, life.state.businessKind, kid),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ch.seed, last, life.state.businessKind, kidKey],
   )
   const moment = where.at === 'home' ? where.moment : null
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,7 +88,7 @@ export function LifeScene({ life }: { life: Life }) {
     if (where.at !== 'place') return null
     const { night, winter } = skyFor(ch.seed, ch.identity.birthYear + age)
     const members = placePeople(ch, where.place, age, last?.occupation?.en, life.state.kin, life.state.age)
-    return drawPlace(where.place, ART.hash(`${ch.seed}|${where.place}`), night, winter, members)
+    return drawPlace(where.place, ART.hash(`${ch.seed}|${where.place}`), night, winter, members, undefined, undefined, where.opts)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ch, where, age, kinKey])
   const top = last ? [...last.events].sort((a, b) => Number(!!b.important) - Number(!!a.important))[0] : undefined
