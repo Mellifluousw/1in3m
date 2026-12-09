@@ -10,6 +10,7 @@ import { DecisionModal } from '../decisions/DecisionModal'
 import { FamilyPanel } from '../family/FamilyPanel'
 import { MoneyPanel } from '../finance/MoneyPanel'
 import { Memorial } from '../memorial/Memorial'
+import { EndingFilm } from '../ending/EndingFilm'
 import { HomeCard, LifeMapCard, MoneyCard, ProfileCard, StatusCard, ThisYearCard } from '../dashboard/Cards'
 import { hasCareer, roleOf } from '../dashboard/summary'
 import { ActionsPanel } from '../dashboard/ActionsPanel'
@@ -30,6 +31,8 @@ export default function LifePage() {
   const l = t.life
   const wide = useMedia('(min-width: 1024px)')
   const xl = useMedia('(min-width: 1280px)')
+  const [filmFor, setFilmForRaw] = useState(() => { try { return sessionStorage.getItem('1in3m.film.v1') ?? '' } catch { return '' } })
+  const setFilmFor = (v: string) => { setFilmForRaw(v); try { sessionStorage.setItem('1in3m.film.v1', v) } catch { /* private mode */ } }
   const [tab, setTab] = useState<(typeof TABS)[number]>('now')
   const { life, error, stale, playing, setPlaying, speed, setSpeed, step, choose, start, act, ask, setAsk } = useLife()
   const [begun, setBegun] = useState(() => !!life && life.records.length > 0)
@@ -84,9 +87,15 @@ export default function LifePage() {
   }
 
   if (!life.state.alive) {
+    if (filmFor !== life.character.seed + life.records.length)
+      return (
+        <main className="min-h-screen bg-ink">
+          <EndingFilm life={life} onDone={() => { setFilmFor(life.character.seed + life.records.length); window.scrollTo(0, 0) }} />
+        </main>
+      )
     return (
       <main className="min-h-screen bg-ink">
-        <Memorial life={life} onNew={fresh} onReplay={(setup) => { start(createLife(life.character.seed, setup)); setBegun(false); window.scrollTo(0, 0) }} />
+        <Memorial life={life} onWatch={() => setFilmFor('')} onNew={fresh} onReplay={(setup) => { start(createLife(life.character.seed, setup)); setBegun(false); window.scrollTo(0, 0) }} />
       </main>
     )
   }

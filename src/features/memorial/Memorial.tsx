@@ -7,16 +7,19 @@ import { Timeline } from '../timeline/Timeline'
 import { ALL_ACHIEVEMENTS, lifeAchievements } from '../../engine/achievements/achievements'
 import { ShareCard } from '../share/ShareCard'
 import { lazy, Suspense, useMemo } from 'react'
+import { happiestYear, lookingBack } from '../../engine/simulation/reflection'
 
 const Keepsakes = lazy(() => import('../keepsake/Keepsakes'))
 
 /** The end of a life: calm, respectful, no imagery of death. */
-export function Memorial({ life, onNew, onReplay }: { life: Life; onNew: () => void; onReplay: (setup: BirthSetup) => void }) {
+export function Memorial({ life, onNew, onReplay, onWatch }: { life: Life; onNew: () => void; onReplay: (setup: BirthSetup) => void; onWatch?: () => void }) {
   const { t, pick } = useI18n()
   const l = t.life
   const reduce = useReducedMotion()
   const s = useMemo(() => summarize(life), [life])
   const badges = useMemo(() => lifeAchievements(life), [life])
+  const happy = useMemo(() => happiestYear(life), [life])
+  const back = useMemo(() => lookingBack(life), [life])
   const id = life.character.identity
   const rise = (d: number) => (reduce ? {} : { initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 }, transition: { duration: 1.2, delay: d, ease: [0.22, 1, 0.36, 1] as const } })
 
@@ -56,6 +59,23 @@ export function Memorial({ life, onNew, onReplay }: { life: Life; onNew: () => v
           <div className="space-y-5 text-lead text-paper/85">
             {s.biography.map((p, i) => <p key={i}>{pick(p)}</p>)}
           </div>
+          {happy && (
+            <div className="mt-10 rounded-3xl border border-line bg-coal p-6">
+              <h2 className="kicker">{pick({ mn: 'Хамгийн аз жаргалтай жил', en: 'The happiest year' })} · {pick({ mn: `${happy.age} нас`, en: `age ${happy.age}` })}</h2>
+              <p className="mt-3 text-paper/85">{pick(happy.reason)}</p>
+            </div>
+          )}
+          {back.length > 0 && (
+            <>
+              <h2 className="kicker mt-10 mb-4">{pick({ mn: 'Эргэн харахад', en: 'Looking back' })}</h2>
+              <ul className="space-y-3 text-paper/85">{back.map((x, i) => <li key={i}>{pick(x)}</li>)}</ul>
+            </>
+          )}
+          {onWatch && (
+            <button type="button" onClick={onWatch} className="mt-8 min-h-11 cursor-pointer text-label text-ember underline underline-offset-4">
+              {pick({ mn: 'Амьдралын киног дахин үзэх', en: 'Watch the film of this life again' })}
+            </button>
+          )}
           {badges.length > 0 && (
             <>
               <h2 className="kicker mt-12 mb-4">{pick({ mn: 'Нээсэн тэмдэг', en: 'Badges unlocked' })}</h2>

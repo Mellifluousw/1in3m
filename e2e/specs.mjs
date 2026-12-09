@@ -31,7 +31,52 @@ async function playToEnd(p, pick = 'first') {
 }
 const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 
+async function playToFilm(p) {
+  await p.click('button:has-text("Амьдралаа эхлүүлэх")')
+  for (let i = 0; i < 160; i++) {
+    if (await p.locator('[data-film]').count()) return true
+    if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(100); continue }
+    await p.click('button:has-text("+10 жил")').catch(() => {})
+    await p.waitForTimeout(150)
+  }
+  return false
+}
+
 export const specs = {
+  async 'the ending film steps with Next and Back, then opens the record; skip and watch again work (desktop + phone)'(browser, base) {
+    const errors = []
+    const p = await page(browser, 1440, 900, errors)
+    await born(p, base)
+    expect(await playToFilm(p), 'ending film did not open')
+    const total = Number((await p.locator('[data-film] [aria-live]').innerText()).split('/').pop().trim())
+    expect(total >= 4, `film too short: ${total}`)
+    expect((await p.locator('[data-film] canvas[role=img]').count()) === 1, 'film slide has no scene')
+    const back = p.locator('[data-film] button:has-text("Өмнөх")')
+    expect(await back.isDisabled(), 'Back enabled on the first slide')
+    const first = await p.locator('[data-film] h2').innerText()
+    await p.locator('[data-film] button:has-text("Дараах")').click(); await p.waitForTimeout(800)
+    expect((await p.locator('[data-film] h2').innerText()) !== first, 'Next did not change the slide')
+    await back.click(); await p.waitForTimeout(800)
+    expect((await p.locator('[data-film] h2').innerText()) === first, 'Back did not return')
+    await shot(p, 'film-desktop')
+    for (let i = 0; i < total - 1; i++) { await p.locator('[data-film] button:has-text("Дараах")').click(); await p.waitForTimeout(700) }
+    expect(await p.locator('[data-film] h2').count(), 'film closed early')
+    await shot(p, 'film-farewell-desktop')
+    await p.locator('[data-film] button:has-text("Амьдралын тэмдэглэл үзэх")').click()
+    await p.waitForSelector('#keep-h')
+    // Reload keeps the record (the film is not forced again).
+    await p.reload(); await p.waitForSelector('#keep-h')
+    await p.locator('button:has-text("Амьдралын киног дахин үзэх")').click()
+    await p.waitForSelector('[data-film]')
+    await p.setViewportSize({ width: 375, height: 760 })
+    await p.waitForTimeout(500)
+    expect((await overflow(p)) <= 0, 'film scrolls sideways on the phone')
+    await shot(p, 'film-phone')
+    await p.locator('[data-film] button:has-text("Алгасах")').click()
+    await p.waitForSelector('#keep-h')
+    expect(!errors.length, `console errors: ${errors.join(' | ')}`)
+  },
+
   async 'a full life plays, survives a reload and reaches the memorial (desktop)'(browser, base) {
     const errors = []
     const p = await page(browser, 1440, 900, errors)
