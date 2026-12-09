@@ -66,8 +66,8 @@ describe('careers (engine v7)', () => {
     let careful = 0, spender = 0, n = 0
     for (let i = 0; i < 40; i++) {
       const seed = `habit-${i}`
-      const a = playWith(seed, MN, (l) => (l.state.age === 22 ? [['lifestyle', 'thrifty'], ['focus', 'work']] : []))
-      const b = playWith(seed, MN, (l) => (l.state.age === 22 ? [['lifestyle', 'comfortable'], ['focus', 'hobby']] : l.state.age % 3 === 0 ? [['loan', 'take'], ['travel', 'abroad'], ['phone', 'buy']] : []))
+      const a = playWith(seed, MN, (l) => (l.state.age === 22 ? [['save', 'high'], ['fun', 'low'], ['focus', 'work']] : []))
+      const b = playWith(seed, MN, (l) => (l.state.age === 22 ? [['fun', 'high'], ['save', 'low'], ['focus', 'hobby']] : l.state.age % 3 === 0 ? [['loan', 'take'], ['travel', 'abroad'], ['phone', 'buy']] : []))
       const ra = a.records.find((r) => r.age === 50), rb = b.records.find((r) => r.age === 50)
       if (!ra || !rb) continue
       n++
@@ -99,7 +99,7 @@ describe('player actions (engine v7)', () => {
   })
 
   it('a life with actions replays to the same fingerprint from its record', () => {
-    const l = playWith('actions-replay', MN, (x) => (x.state.age === 20 ? [['focus', 'growth']] : x.state.age === 26 ? [['course', 'tech'], ['lifestyle', 'thrifty']] : x.state.age === 30 ? [['invest', 'half']] : []))
+    const l = playWith('actions-replay', MN, (x) => (x.state.age === 20 ? [['focus', 'growth']] : x.state.age === 26 ? [['course', 'tech'], ['save', 'high']] : x.state.age === 30 ? [['invest', 'half']] : []))
     const again = replay('actions-replay', MN, l.decisions, l.character.engineVersion)
     expect(fingerprint(again)).toBe(fingerprint(l))
   })

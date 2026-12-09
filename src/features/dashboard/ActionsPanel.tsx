@@ -20,14 +20,14 @@ export function ActionsPanel({ life, onAct }: { life: Life; onAct: Act }) {
   const f = (v: number) => formatMoney(v, life.character.money, lang)
   const v7 = life.character.engineVersion >= 7
   const ctx = useMemo(() => makeCtx(life.character, life.state, life.decisions), [life])
-  const list = useMemo(() => ACTIONS.filter((a) => (a.since ?? 7) <= life.character.engineVersion).map((a) => ({ a, closed: v7 ? a.closed(s, ctx) : null, options: v7 ? a.options(s, ctx) : [] })), [v7, s, ctx, life.character.engineVersion])
+  const list = useMemo(() => ACTIONS.filter((a) => (a.since ?? 7) <= life.character.engineVersion && (a.until === undefined || life.character.engineVersion <= a.until)).map((a) => ({ a, closed: v7 ? a.closed(s, ctx) : null, options: v7 ? a.options(s, ctx) : [] })), [v7, s, ctx, life.character.engineVersion])
   const by = (id: string) => list.find((x) => x.a.id === id)!
   const done = life.carry
 
   const note = !v7 ? d.actsOld : s.age < 16 ? d.actsKid : life.pending ? d.actsPaused : null
   const locked = !!note
 
-  const chips = (id: 'focus' | 'lifestyle', title: string) => {
+  const chips = (id: 'focus' | 'lifestyle' | 'food' | 'fun' | 'housing' | 'save', title: string) => {
     const { closed, options } = by(id)
     return (
       <fieldset className="mb-4">
@@ -91,7 +91,12 @@ export function ActionsPanel({ life, onAct }: { life: Life; onAct: Act }) {
         <>
           <p className="mb-3 text-[0.8rem] text-mist">{d.actsNote}</p>
           {chips('focus', d.focus)}
-          {chips('lifestyle', d.lifestyle)}
+          {life.character.engineVersion >= 9 ? (
+            <>
+              <h3 className="mb-2 mt-1 text-label font-semibold text-paper/85">{d.budget}</h3>
+              {(['food', 'fun', 'housing', 'save'] as const).map((id) => <div key={id}>{chips(id, pick(by(id).a.title))}</div>)}
+            </>
+          ) : chips('lifestyle', d.lifestyle)}
           {GROUPS.map((g) => {
             const items = list.filter((x) => x.a.group === g)
             return (

@@ -1,3 +1,4 @@
+import { budgetOf, coverOf, FOOD, FUN, HOUSING, INSURANCE, MIXES, mixReturn, RECURRING, SAVE, type Flow } from '../finance/budget'
 import { PERSONALITY_EFFECTS as PE, tz } from '../character/personality'
 import { countryByIso } from '../../data/countries/countries'
 import { OCCUPATIONS, occupationById, type Occupation } from '../../data/occupations/occupations'
@@ -12,7 +13,7 @@ import { MAX_AGE, calibrate, individualQ } from '../mortality/mortality'
 import { clamp } from '../probability/math'
 import { Rng } from '../rng/rng'
 import { ENGINE_VERSION, isSupportedVersion, type BirthSetup, type Character, type EventRecord, type Life, type LifeState, type RecordedDecision, type SkillId, type Stage } from '../types'
-import { b, isMongolia, makeCtx, rulesV7, rulesV8, type Ctx } from './context'
+import { b, isMongolia, makeCtx, rulesV7, rulesV8, rulesV9, type Ctx } from './context'
 import { childBudget, childrenYear, dependants, partnerYear } from '../family/children'
 import { careerYear, grossPay, reconcile } from '../career/career'
 import { businessType } from '../career/business'
@@ -258,6 +259,7 @@ function money(s: LifeState, ctx: Ctx, r: Rng) {
     s.expenses = 0
     for (const k of Object.keys(s.breakdown) as (keyof LifeState['breakdown'])[]) s.breakdown[k] = 0
     s.netWorth = s.cash + s.investments + s.property + s.car + (s.business?.value ?? 0) - s.debt
+    if (rulesV9(ctx)) s.flows = []
     return
   }
   // Income (monthly, real). Wages are taxed where the character works, by that country's rules.
@@ -312,15 +314,29 @@ function money(s: LifeState, ctx: Ctx, r: Rng) {
     bk.transport = W * (0.05 + (s.car > 0 ? 0.05 : 0))
     bk.family = kids ? kids.cost + W * (s.supportingParents ? 0.08 : 0) : W * (0.1 * s.children + (s.supportingParents ? 0.08 : 0))
   }
+  const v9 = rulesV9(ctx)
+  const bud = budgetOf(s)
+  if (v9 && !s.livingWithParents) {
+    // v9: the player's own budget. Rent scales with the size of the place (only when renting outside a dorm).
+    if (s.property <= 0 && !(s.studying && s.studying !== 'abroad')) bk.housing *= HOUSING[bud.housing].rent
+    bk.food *= FOOD[bud.food].cost
+  }
   if (s.studying === 'university' || s.studying === 'masters' || s.studying === 'vocational') bk.education = s.scholarship ? 0 : W * (s.studying === 'vocational' ? 0.06 : 0.12)
   if (s.studying === 'abroad') bk.education = s.scholarship ? 0 : W * 0.5
   if (kids) bk.education += kids.fees
   bk.health = W * (0.02 + ((100 - s.health) / 100) * 0.06 * (1 - ctx.ch.environment.healthcareAccess / 200) + (v7 && s.yearFocus === 'health' ? 0.04 : 0))
+  const cover = coverOf(s)
+  const bkx = bk as LifeState['breakdown']
+  if (v9 && s.age >= 18) {
+    if (cover !== 'none') { bk.health *= INSURANCE.health.careShare; bkx.insurance = W * (INSURANCE.health.premium + (cover === 'full' ? INSURANCE.life.premium : 0)) }
+    const rec = (s.recurring ?? []).reduce((a, id) => a + RECURRING[id].cost, 0)
+    if (rec > 0) bkx.recurring = (W * rec) / 12
+  }
   const essentials = Object.values(bk).reduce((a, x) => a + x, 0)
   const disposable = s.income - essentials
   let saved: number
   if (disposable > 0) {
-    saved = disposable * (v7 ? clamp(s.saveRate + LIFESTYLE[s.lifestyle ?? 'normal'].save, 0, 0.6) : s.saveRate)
+    saved = disposable * (v9 ? clamp(s.saveRate + FUN[bud.fun].save + SAVE[bud.save].save, 0, 0.65) : v7 ? clamp(s.saveRate + LIFESTYLE[s.lifestyle ?? 'normal'].save, 0, 0.6) : s.saveRate)
     bk.other = disposable - saved
   } else saved = disposable
   s.breakdown = bk
@@ -328,6 +344,7 @@ function money(s: LifeState, ctx: Ctx, r: Rng) {
 
   // Annual balance sheet (real terms). Scheduled repayments come out of essentials above.
   const annual = saved * 12
+  const debtBefore = s.debt
   if (s.debt > 0 && consumer > 0) {
     // v7: the consumer loan is repaid on its own, faster schedule at a higher rate.
     const c = Math.max(0, consumer * (1 + cRate) - consumer * (cRate + CONSUMER_RATE.repay))
@@ -337,9 +354,11 @@ function money(s: LifeState, ctx: Ctx, r: Rng) {
     s.debt = Math.max(0, rest * (1 + debtRate) - restPay) + s.consumerDebt
   } else if (s.debt > 0) s.debt = Math.max(0, s.debt * (1 + debtRate) - bk.debt * 12)
   if (v7 && s.debt <= 0) s.consumerDebt = 0
+  const interest = Math.max(0, s.debt - debtBefore + bk.debt * 12)
+  const risk = v9 && s.mix ? MIXES[s.mix].risk : s.riskShare
   if (annual > 0) {
-    s.investments += annual * s.riskShare
-    s.cash += annual * (1 - s.riskShare)
+    s.investments += annual * risk
+    s.cash += annual * (1 - risk)
   } else s.cash += annual
   if (s.cash < 0) {
     s.debt += -s.cash
@@ -347,11 +366,38 @@ function money(s: LifeState, ctx: Ctx, r: Rng) {
   }
   // Returns are uncertain and can be negative. Never guaranteed.
   const cashReal = ctx.home === 'MNG' ? r.normal(0.02, 0.04) : r.normal(-0.005, 0.015)
+  const before = { cash: s.cash, inv: s.investments, prop: s.property, car: s.car }
   s.cash *= 1 + cashReal
-  s.investments *= Math.max(0.4, 1 + r.normal(ctx.econ.recession ? -0.08 : 0.045, 0.16))
+  if (v9 && s.mix) s.investments *= 1 + mixReturn(s.mix, ctx.home === 'MNG', ctx.econ.recession, (mu, sd) => r.normal(mu, sd))
+  else s.investments *= Math.max(0.4, 1 + r.normal(ctx.econ.recession ? -0.08 : 0.045, 0.16))
   s.property *= 1 + r.normal(0.01, 0.06)
   s.car *= 0.88
   if (s.car < W) s.car = 0
+  if (v9) {
+    const y = (x: number) => x * 12
+    const flows: Flow[] = [
+      { id: 'earned', amount: y(s.income) },
+      { id: 'housing', amount: -y(bk.housing) }, { id: 'food', amount: -y(bk.food) }, { id: 'transport', amount: -y(bk.transport) },
+      { id: 'education', amount: -y(bk.education) }, { id: 'health', amount: -y(bk.health) }, { id: 'family', amount: -y(bk.family) },
+      { id: 'fun', amount: -y(bk.other) }, { id: 'insurance', amount: -y(bkx.insurance ?? 0) }, { id: 'recurring', amount: -y(bkx.recurring ?? 0) },
+      { id: 'interest', amount: -interest },
+      { id: 'deposit', amount: s.cash - before.cash }, { id: 'invest', amount: s.investments - before.inv },
+      { id: 'property', amount: s.property - before.prop }, { id: 'car', amount: s.car - before.car },
+    ]
+    s.flows = flows.filter((f) => Math.abs(f.amount) >= 0.5)
+    // The budget's effect on body and mood (small, every year): diet, going out, space at home, yearly habits.
+    if (s.age >= 18 && !s.livingWithParents) {
+      s.health = clamp(s.health + FOOD[bud.food].health)
+      s.happiness = clamp(s.happiness + FUN[bud.fun].happy + (s.property <= 0 ? HOUSING[bud.housing].happy : 0))
+      s.relationships = clamp(s.relationships + FUN[bud.fun].rel)
+    }
+    if (s.age >= 18) for (const id of s.recurring ?? []) {
+      const e = RECURRING[id]
+      if (e.health) s.health = clamp(s.health + e.health)
+      if (e.happy) s.happiness = clamp(s.happiness + e.happy)
+      if (e.rel) s.relationships = clamp(s.relationships + e.rel)
+    }
+  }
   s.netWorth = s.cash + s.investments + s.property + s.car + (s.business?.value ?? 0) - s.debt
   if (s.debt > W * 24 && disposable < 0) s.happiness = clamp(s.happiness - 3)
 }
@@ -446,11 +492,26 @@ function runYearOn(life: Life, s: LifeState): Life {
       : s.age < 18 ? b('Гэртээ', 'At home')
       : b('Ажил хайж байна', 'Looking for work')
 
+  if (dies && rulesV9(ctx) && coverOf(s) === 'full' && s.age < 70) {
+    // v9 life cover: the family receives a lump sum (assumption: 3 years of the average wage).
+    s.cash += ctx.W * 12 * INSURANCE.life.payoutYears
+    out.push({ id: 'life-cover', category: 'finance', title: b('Амь насны даатгал', 'Life cover paid out'), text: b('Даатгалын компани гэр бүлд нь гурван жилийн цалинтай тэнцэх мөнгө олгов. Энэ нь тэдэнд хүнд үеийг даван туулахад тусалсан.', 'The insurer paid the family about three years of average pay. It helped them through the hardest time.'), why: [b('Амь насны даатгалын нөхөн төлбөр (загварын таамаг).', 'Life insurance payout (model assumption).')] })
+  }
   if (dies) {
     s.alive = false
     out.push({ id: 'death', category: 'milestone', important: true, title: b('Амьдралын төгсгөл', 'The end of a life'), text: deathText(s, Rng.from(ch.seed, 'death-text')), why: [b('Нас баралтын эрсдэл нь нас, эрүүл мэнд, амьдарч буй улсын дундаж наслалтаар тохируулсан загвараас гарсан.', 'Mortality risk comes from a model calibrated to age, health and the life expectancy where they lived.')] })
   }
 
+  let flows: Flow[] | undefined
+  if (rulesV9(ctx)) {
+    // v9: net worth is counted after the year's events too, and the change is explained flow by flow.
+    s.netWorth = s.cash + s.investments + s.property + s.car + (s.business?.value ?? 0) - s.debt
+    const prev = life.records.length ? life.records[life.records.length - 1].netWorth : 0
+    const rounded = (s.flows ?? []).map((f) => ({ id: f.id, amount: Math.round(f.amount) })).filter((f) => f.amount !== 0)
+    const rest = Math.round(s.netWorth) - prev - rounded.reduce((a, f) => a + f.amount, 0)
+    flows = rest !== 0 ? [...rounded, { id: 'other', amount: rest }] : rounded
+    s.flows = undefined
+  }
   const record = {
     age: s.age,
     year: s.year,
@@ -469,6 +530,7 @@ function runYearOn(life: Life, s: LifeState): Life {
     events: out,
     employer: s.employment?.employer,
     fin: { income: Math.round(s.income), expenses: Math.round(s.expenses), savings: Math.round(s.cash + s.investments), debt: Math.round(s.debt) },
+    ...(flows ? { flows } : {}),
   }
   if (s.alive) {
     s.age++
@@ -525,6 +587,8 @@ function applyAct(life: Life, actionId: string, optionId: string): Life {
   const ctx = makeCtx(life.character, s, life.decisions)
   if (!rulesV7(ctx)) throw new Error('Actions need engine v7')
   const a = actionById(actionId)
+  const v = life.character.engineVersion
+  if ((a.since ?? 7) > v || (a.until !== undefined && v > a.until)) throw new Error(`Action ${actionId} is not in engine v${v}`)
   const closed = a.closed(s, ctx)
   const o = a.options(s, ctx).find((x) => x.id === optionId)
   if (closed || !o || o.blocked) throw new Error(`Action ${actionId}:${optionId} is not available now`)

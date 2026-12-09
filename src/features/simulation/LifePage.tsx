@@ -14,7 +14,7 @@ import { EndingFilm } from '../ending/EndingFilm'
 import { HomeCard, LifeMapCard, MoneyCard, ProfileCard, StatusCard, ThisYearCard } from '../dashboard/Cards'
 import { hasCareer, roleOf } from '../dashboard/summary'
 import { ActionsPanel } from '../dashboard/ActionsPanel'
-import { CareerCard, FinanceHistoryCard } from '../dashboard/CareerCards'
+import { CareerCard, FinanceHistoryCard, FlowsCard } from '../dashboard/CareerCards'
 import { useMedia } from '../../hooks/useMedia'
 import { formatMoney } from '../../utils/money'
 import { Timeline } from '../timeline/Timeline'
@@ -108,7 +108,7 @@ export default function LifePage() {
 
   const scene = <LifeScene life={life} />
   const actions = <ActionsPanel life={life} onAct={act} />
-  const career = hasCareer(life) ? <CareerCard life={life} /> : null
+  const career = <>{hasCareer(life) ? <CareerCard life={life} /> : null}<FlowsCard life={deferredLife ?? life} /></>
   const details = (
     <>
       <div className="grid gap-4 xl:grid-cols-2">
@@ -124,8 +124,8 @@ export default function LifePage() {
   return (
     <main className="min-h-screen bg-ink pt-16 pb-24">
       <div className="sticky top-16 z-40 border-b border-line bg-ink/92 backdrop-blur-md">
-        <div className="wrap-wide flex flex-wrap items-center gap-x-6 gap-y-2 py-2.5">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="wrap-wide flex flex-nowrap items-center gap-x-4 gap-y-2 py-2.5 sm:flex-wrap sm:gap-x-6">
+          <div className="flex min-w-0 flex-1 items-center gap-3 sm:flex-none">
             <p className="flex items-baseline gap-1.5" aria-label={`${l.age} ${s.age}`} data-age={s.age}>
               <span className="text-4xl font-semibold leading-none tabular-nums text-paper sm:text-5xl">{s.age}</span>
               <span className="text-label text-mist">{lang === 'mn' ? 'нас' : 'yrs'}</span>
@@ -135,7 +135,7 @@ export default function LifePage() {
               <p className="truncate text-mist"><span className="tabular-nums">{s.year}</span> · {pick(s.location.name)}{s.location.countryIso !== id.birthplace.countryIso ? `, ${pick(countryByIso(s.location.countryIso).name)}` : ''}</p>
             </div>
           </div>
-          <dl className="flex gap-5 text-label" aria-live="polite">
+          <dl className="flex shrink-0 gap-5 text-label" aria-live="polite">
             <div className="hidden sm:block"><dt className="text-mist">{t.dash.doing}</dt><dd className="max-w-48 truncate font-medium">{pick(role.title)}</dd></div>
             {!(s.age < 18 && s.livingWithParents) && <div><dt className="text-mist">{t.dash.monthly}</dt><dd className="font-medium tabular-nums">{money(s.income)}</dd></div>}
             <div><dt className="text-mist">{l.netWorth}</dt><dd className={`font-medium tabular-nums ${s.netWorth < 0 ? 'text-bad' : 'text-ember'}`}>{money(s.netWorth)}</dd></div>

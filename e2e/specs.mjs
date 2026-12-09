@@ -140,6 +140,7 @@ export const specs = {
     expect(!(await p.locator('.sticky [role=toolbar]').isVisible()), 'top controls still shown on the phone')
     await p.waitForSelector('.sticky')
     const header = await p.locator('.sticky').boundingBox()
+    if (header.height >= 110) await p.locator(".sticky").screenshot({ path: "/tmp/tallheader.png" })
     expect(header.height < 110, `phone header is ${header.height}px tall`)
     await bar.locator('select').selectOption('8')
     await bar.locator('button:has-text("+5 жил")').click(); await p.waitForTimeout(300)
@@ -290,6 +291,17 @@ export const specs = {
     while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
     if (await p.locator('#career-h').count()) expect(await p.locator('section[aria-labelledby=career-h] dd').count(), 'career card is empty')
     if (await p.locator('#finhist-h').count()) expect(await p.locator('section[aria-labelledby=finhist-h] tbody tr').count() >= 1, 'financial history is empty')
+    // Engine v9: insurance and the budget are real choices, and the year's money change is explained line by line.
+    const cover = p.locator('section[aria-labelledby=acts-h] li:has-text("Даатгал") button:has-text("Эрүүл мэндийн даатгал")')
+    await p.locator('section[aria-labelledby=acts-h] summary:has-text("Мөнгө")').click().catch(() => {})
+    if (await cover.count() && await cover.isEnabled()) { await cover.click(); expect(await p.locator('section[aria-labelledby=acts-h] li:has-text("Даатгал") button:has-text("одоогийн")').count(), 'insurance not set') }
+    const food = p.locator('section[aria-labelledby=acts-h] fieldset:has(legend:has-text("Хоол хүнс")) button:has-text("Эрүүл, чанартай")')
+    if (await food.count() && await food.isEnabled()) { await food.click(); expect((await food.getAttribute('aria-pressed')) === 'true', 'food budget did not change') }
+    await p.click('.sticky button:has-text("+1 жил")'); await p.waitForTimeout(300)
+    while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
+    expect(await p.locator('#flows-h').count(), 'no "why your net worth changed" card')
+    expect(await p.locator('section[aria-labelledby=flows-h] li').count() >= 3, 'money flows card has too few lines')
+    await eshot(p.locator('section[aria-labelledby=flows-h]'), 'flows-card')
     await shot(p, 'choices-desktop')
     expect(!errors.length, errors.join(' | '))
   },

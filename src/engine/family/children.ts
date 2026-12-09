@@ -1,3 +1,4 @@
+import { medicalBill } from '../finance/budget'
 import { OCCUPATIONS } from '../../data/occupations/occupations'
 import { TRAITS, tz, type Personality } from '../character/personality'
 import { clamp } from '../probability/math'
@@ -111,7 +112,7 @@ export function childrenYear(s: LifeState, ctx: Ctx, out: EventRecord[]) {
       if (k.age >= 5 && r.chance(0.022)) {
         hardThisYear = true
         c.lastHard = k.age
-        s.cash -= ctx.W * 0.2
+        s.cash -= medicalBill(s, ctx, ctx.W * 0.2)
         out.push(ev('child-arm', b(`${k.name} гараа хугалав`, `${k.name} broke an arm`), vary(r, [
           [`${k.name} ${mn ? 'морь унаж байгаад' : 'дугуйгаар'} унаж, гараа хугалав. Шохойн боолт дээр нь анги нийтээрээ гарын үсгээ зурлаа.`, `${k.name} fell off ${mn ? 'a horse' : 'a bike'} and broke an arm. The whole class signed the cast.`],
           [`Сургуулийн талбайд тоглож байгаад ${k.name} гараа хугалав. Зургаан долоо хоногийн дараа боолтоо авахад бахархан харуулав.`, `${k.name} broke an arm playing in the schoolyard. Six weeks later ${p.s} proudly showed off the healed arm.`],
@@ -120,7 +121,7 @@ export function childrenYear(s: LifeState, ctx: Ctx, out: EventRecord[]) {
         hardThisYear = true
         c.lastHard = k.age
         c.health = Math.round(clamp(c.health - 10))
-        s.cash -= ctx.W * 0.4
+        s.cash -= medicalBill(s, ctx, ctx.W * 0.4)
         s.happiness = clamp(s.happiness - 3)
         out.push(ev('child-hospital', b(`${k.name} эмнэлэгт хэвтэв`, `${k.name} spent days in hospital`), vary(r, [
           [`${k.name} уушгины хатгалгаа туссан тул хэдэн хоног эмнэлэгт хэвтэв. Чи ажлаасаа чөлөө авч хажууд нь хонов. Эм, эмчилгээний зардал гарсан ч ${k.name} бүрэн эдгэрэв.`, `${k.name} had pneumonia and spent a few days in hospital. You took time off to stay by ${p.p} bed. There were bills for medicine and care, and ${k.name} recovered fully.`],
@@ -130,7 +131,7 @@ export function childrenYear(s: LifeState, ctx: Ctx, out: EventRecord[]) {
         hardThisYear = true
         c.lastHard = k.age
         c.health = Math.round(clamp(c.health - 18))
-        s.cash -= ctx.W * 2
+        s.cash -= medicalBill(s, ctx, ctx.W * 2)
         s.happiness = clamp(s.happiness - 8)
         out.push(ev('child-serious', b(`${k.name} удаан эмчлүүлэв`, `${k.name}’s long treatment`), vary(r, [
           [`Эмч нар ${k.name} удаан эмчлүүлэх хэрэгтэй гэв. Гэр бүлээрээ ээлжилж, хэдэн сар эмнэлэгт явсны эцэст ${k.name} эдгэрч, дахин сургуульдаа явж эхлэв.`, `The doctors said ${k.name} needed a long treatment. The family took turns at the hospital for months, and in the end ${k.name} got better and went back to school.`],

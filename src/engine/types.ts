@@ -6,12 +6,12 @@ import type { Kinship } from './family/kin'
 export type { Bilingual, SkillId }
 
 /** Bump when rules change in a way that changes outcomes. Saved lives keep their version. */
-export const ENGINE_VERSION = 8
+export const ENGINE_VERSION = 9
 /**
  * Rule sets this build can still replay exactly. New rules are switched on by the life's own engine version
  * (`rulesV7` etc.), so a life started under v6 keeps playing by v6 rules after an update.
  */
-export const SUPPORTED_ENGINE_VERSIONS = [6, 7, 8] as const
+export const SUPPORTED_ENGINE_VERSIONS = [6, 7, 8, 9] as const
 export const isSupportedVersion = (v: number) => (SUPPORTED_ENGINE_VERSIONS as readonly number[]).includes(v)
 
 export type SimMode = 'mongolia' | 'world'
@@ -144,7 +144,7 @@ export interface LifeState {
   /** Deductions from the wage per month: personal income tax and employee social insurance. */
   tax: { income: number; social: number }
   expenses: number
-  breakdown: Record<'housing' | 'food' | 'transport' | 'education' | 'health' | 'other' | 'family' | 'debt', number>
+  breakdown: Record<'housing' | 'food' | 'transport' | 'education' | 'health' | 'other' | 'family' | 'debt', number> & { insurance?: number; recurring?: number }
   cash: number
   investments: number
   property: number
@@ -188,6 +188,13 @@ export interface LifeState {
   lastLevel?: number
   /** Business type (v7). */
   businessKind?: BusinessKind
+  // ——— engine v9: the player's own budget, savings mix, insurance and yearly spending ———
+  budget?: import('./finance/budget').Budget
+  mix?: import('./finance/budget').Mix
+  insurance?: import('./finance/budget').Cover
+  recurring?: import('./finance/budget').RecurringId[]
+  /** This year's money flows so far (filled by the year's money step; the record adds the rest). */
+  flows?: import('./finance/budget').Flow[]
 }
 
 export type BusinessKind = 'shop' | 'cafe' | 'online' | 'construction' | 'camp'
@@ -251,6 +258,8 @@ export interface YearRecord {
   employer?: Bilingual
   /** Money for the year: monthly take-home and spending, and end-of-year savings and debt. */
   fin?: { income: number; expenses: number; savings: number; debt: number }
+  /** Engine v9: why net worth changed this year, by cause. Sums exactly to the change since last year. */
+  flows?: import('./finance/budget').Flow[]
 }
 
 export interface DecisionOption {

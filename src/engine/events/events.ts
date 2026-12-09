@@ -1,3 +1,4 @@
+import { medicalBill } from '../finance/budget'
 import { PERSONALITY_EFFECTS as PE, tz } from '../character/personality'
 import { COUNTRIES } from '../../data/countries/countries'
 import { vary } from '../simulation/texts'
@@ -452,7 +453,7 @@ export const EVENTS: EventDef[] = [
   {
     id: 'health-challenge', category: 'health', severe: true, p: (s) => (s.age >= 30 ? 0.01 + Math.max(0, s.age - 40) * 0.003 + (60 - s.health) / 1500 : 0),
     apply: (s, ctx, r) => {
-      const hit = 8 + (1 - ctx.ch.environment.healthcareAccess / 100) * 10; s.health = clamp(s.health - hit); s.happiness = clamp(s.happiness - 4); s.cash -= ctx.W * 1
+      const hit = 8 + (1 - ctx.ch.environment.healthcareAccess / 100) * 10; s.health = clamp(s.health - hit); s.happiness = clamp(s.happiness - 4); s.cash -= medicalBill(s, ctx, ctx.W * 1)
       return { title: b('Эрүүл мэндийн бэрхшээл', 'A health challenge'), text: vary(r, [
         ['Эмч цусны даралт чинь хэт өндөр байгааг хэлэв. Давс, тамхиа хасаж, өдөр бүр эм уудаг боллоо.', 'The doctor said your blood pressure was far too high. You cut salt, gave up smoking and started daily pills.'],
         ['Нэг шөнө цээж чинь шаналж, түргэн тусламж дуудав. Хэдэн долоо хоног эмнэлэгт хэвтэж, амьдралаа эргэн харлаа.', 'One night your chest tightened and you called an ambulance. Weeks in hospital gave you time to rethink your life.'],

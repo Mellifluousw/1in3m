@@ -4,6 +4,7 @@ import { clamp } from '../probability/math'
 import type { Rng } from '../rng/rng'
 import { b, rulesV8, type Ctx } from '../simulation/context'
 import { TUTOR_FEE } from '../family/children'
+import { budgetOf, coverOf, COVER, FOOD, FUN, HOUSING, INSURANCE, MIXES, RECURRING, SAVE, type Budget, type Cover, type Mix, type RecurringId } from './budget'
 import { vary } from '../simulation/texts'
 import type { Bilingual, EventRecord, Lifestyle, LifeState, SkillId, YearFocus } from '../types'
 
@@ -36,6 +37,8 @@ export interface ActionDef {
   id: string
   /** First engine version that has this action (default 7). */
   since?: number
+  /** Last engine version that has this action (replaced later). */
+  until?: number
   group: 'focus' | 'lifestyle' | 'spend' | 'home' | 'money' | 'growth'
   title: Bilingual
   /** Null when the action is open; otherwise the reason it isn't. */
@@ -67,6 +70,18 @@ export const LIFESTYLE: Record<Lifestyle, { label: Bilingual; hint: Bilingual; s
 const cashCheck = (s: LifeState, cost: number) => (s.cash >= cost ? undefined : notEnough)
 const jobSkill = (s: LifeState): SkillId => (s.job ? occupationById(s.job.occupationId).skill : undefined) ?? 'study'
 
+function budgetAction<K extends string>(id: 'food' | 'fun' | 'housing' | 'save', title: Bilingual, table: Record<K, { label: Bilingual; hint: Bilingual }>): ActionDef[] {
+  return [{
+    id, since: 9, group: 'lifestyle', title,
+    closed: (s) => (s.livingWithParents && !s.job ? b('Өөрийн орлоготой болохоор', 'Once you earn your own money') : id === 'housing' && s.property > 0 ? b('Өөрийн байртай', 'You own your home') : id === 'housing' && s.livingWithParents ? b('Аав ээжтэйгээ амьдарч байна', 'Living with your parents') : null),
+    options: (s) => (Object.keys(table) as K[]).map((k) => ({ id: k, label: table[k].label, hint: table[k].hint, current: (budgetOf(s) as unknown as Record<string, string>)[id] === k })),
+    apply: (s, _ctx, o) => {
+      s.budget = { ...budgetOf(s), [id]: o } as Budget
+      return null
+    },
+  }]
+}
+
 export const ACTIONS: ActionDef[] = [
   {
     id: 'focus', group: 'focus', title: b('Энэ жилийн анхаарал', 'This year’s focus'),
@@ -78,7 +93,7 @@ export const ACTIONS: ActionDef[] = [
     },
   },
   {
-    id: 'lifestyle', group: 'lifestyle', title: b('Амьдралын хэв маяг', 'Lifestyle'),
+    id: 'lifestyle', until: 8, group: 'lifestyle', title: b('Амьдралын хэв маяг', 'Lifestyle'),
     closed: (s) => (s.livingWithParents && !s.job ? b('Өөрийн орлоготой болохоор', 'Once you earn your own money') : null),
     options: (s) => (Object.keys(LIFESTYLE) as Lifestyle[]).map((k) => ({ id: k, label: LIFESTYLE[k].label, hint: LIFESTYLE[k].hint, current: (s.lifestyle ?? 'normal') === k })),
     apply: (s, _ctx, o) => {
@@ -268,6 +283,49 @@ export const ACTIONS: ActionDef[] = [
       if (!k?.alive || k.child?.stage !== 'school') throw new Error('No such child at school')
       k.child!.tutor = true
       return ev('tutor', b(`${k.name} нэмэлт хичээлд явж эхлэв`, `${k.name} started extra lessons`), b('Долоо хоногт хоёр удаа хичээлийн дараа багштай давтлага хийдэг болов.', 'Twice a week after school, lessons with a tutor.'))
+    },
+  },
+  // ——— engine v9: the player's own budget, savings mix, insurance and yearly spending ———
+  ...budgetAction('food', b('Хоол хүнс', 'Food'), FOOD),
+  ...budgetAction('fun', b('Зугаа цэнгэл', 'Going out and fun'), FUN),
+  ...budgetAction('housing', b('Байрны хэмжээ', 'Size of home'), HOUSING),
+  ...budgetAction('save', b('Хуримтлал', 'Saving'), SAVE),
+  {
+    id: 'mix', since: 9, group: 'money', title: b('Хуримтлалаа хаана байлгах', 'Where your savings are kept'),
+    closed: (s) => adultMoney(s) ?? (s.cash + s.investments <= 0 ? b('Хуримтлал алга', 'No savings yet') : null),
+    options: (s) => (Object.keys(MIXES) as Mix[]).map((k) => ({ id: k, label: MIXES[k].label, hint: MIXES[k].hint, current: (s.mix ?? null) === k })),
+    apply: (s, _ctx, o) => {
+      const mix = o as Mix
+      const total = s.cash + s.investments
+      s.mix = mix
+      s.riskShare = MIXES[mix].risk
+      s.investments = total * MIXES[mix].risk
+      s.cash = total - s.investments
+      return ev('mix', b('Хөрөнгөө дахин хуваарилав', 'Moved your savings'), b(`Хуримтлалаа "${MIXES[mix].label.mn}" хувилбараар байршуулав. Өгөөж баталгаагүй: зарим жил өсч, зарим жил буурна.`, `You put your savings in the "${MIXES[mix].label.en}" mix. Returns are not guaranteed: some years go up, some go down.`), [b('Өгөөжийн дундаж, хэлбэлзэл нь загварын таамаг.', 'Average returns and swings are model assumptions.')])
+    },
+  },
+  {
+    id: 'insurance', since: 9, group: 'money', title: b('Даатгал', 'Insurance'),
+    closed: (s) => (s.age < 18 ? b('18 наснаас', 'From age 18') : null),
+    options: (s, ctx) => (Object.keys(COVER) as Cover[]).map((k) => ({ id: k, label: COVER[k].label, hint: COVER[k].hint, current: coverOf(s) === k, cost: k === 'none' ? undefined : ctx.W * (INSURANCE.health.premium + (k === 'full' ? INSURANCE.life.premium : 0)) * 12 })),
+    apply: (s, _ctx, o) => {
+      s.insurance = o as Cover
+      return null
+    },
+  },
+  {
+    id: 'recurring', since: 9, group: 'money', title: b('Жил бүр давтагдах зардал', 'Spending every year'),
+    closed: (s) => (s.age < 18 ? b('18 наснаас', 'From age 18') : null),
+    options: (s, ctx) => (Object.keys(RECURRING) as RecurringId[]).map((k) => {
+      const on = (s.recurring ?? []).includes(k)
+      // A toggle: pressing it again turns it off, so it is never shown as the locked "current" choice.
+      return { id: k, label: on ? b(`✓ ${RECURRING[k].label.mn} · зогсоох`, `✓ ${RECURRING[k].label.en} · stop`) : RECURRING[k].label, hint: RECURRING[k].hint, cost: on ? undefined : ctx.W * RECURRING[k].cost }
+    }),
+    apply: (s, _ctx, o) => {
+      const id = o as RecurringId
+      const cur = s.recurring ?? []
+      s.recurring = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]
+      return null
     },
   },
 ]

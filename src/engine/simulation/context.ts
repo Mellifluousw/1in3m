@@ -44,5 +44,6 @@ export const isMongolia = (ctx: Ctx) => ctx.home === 'MNG'
 export const rulesV7 = (ctx: Pick<Ctx, 'ch'>) => ctx.ch.engineVersion >= 7
 /** Family, children and partner as people (engine v8). */
 export const rulesV8 = (ctx: Pick<Ctx, 'ch'>) => ctx.ch.engineVersion >= 8
+export const rulesV9 = (ctx: Pick<Ctx, 'ch'>) => ctx.ch.engineVersion >= 9
 export const decided = (ctx: Ctx, id: string) => ctx.decisions.find((d) => d.decisionId === id)
 export type { Rng }

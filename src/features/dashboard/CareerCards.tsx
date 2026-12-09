@@ -3,6 +3,7 @@ import { businessType } from '../../engine/career/business'
 import { levelName } from '../../engine/career/career'
 import { occupationById } from '../../data/occupations/occupations'
 import type { Life } from '../../engine/types'
+import { FLOW_LABEL } from '../../engine/finance/budget'
 import { formatMoney } from '../../utils/money'
 import { Card } from './Cards'
 import { workingYears } from './summary'
@@ -103,6 +104,39 @@ export function FinanceHistoryCard({ life }: { life: Life }) {
           </tbody>
         </table>
       </div>
+    </Card>
+  )
+}
+
+/** Engine v9: why net worth changed last year, cause by cause. The lines add up exactly to the change. */
+export function FlowsCard({ life }: { life: Life }) {
+  const { t, pick, lang } = useI18n()
+  const d = t.dash
+  const f = (v: number) => formatMoney(Math.abs(v), life.character.money, lang)
+  const recs = life.records.filter((r) => r.flows && r.flows.length)
+  const last = recs[recs.length - 1]
+  if (!last) return null
+  const flows = [...last.flows!].sort((a, b) => b.amount - a.amount)
+  const total = flows.reduce((a, x) => a + x.amount, 0)
+  const max = Math.max(...flows.map((x) => Math.abs(x.amount)), 1)
+  return (
+    <Card id="flows-h" title={d.flows} meta={`${last.age} ${d.flowsYear}`}>
+      <p className="mb-3 text-[0.8rem] text-mist">{d.flowsNote}</p>
+      <ul className="space-y-1.5 text-label tabular-nums">
+        {flows.map((x) => (
+          <li key={x.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3">
+            <span className="min-w-0">
+              <span className="block truncate">{pick(FLOW_LABEL[x.id])}</span>
+              <span aria-hidden="true" className={`mt-0.5 block h-1 rounded-full ${x.amount >= 0 ? 'bg-good' : 'bg-bad'}`} style={{ width: `${Math.max(2, (Math.abs(x.amount) / max) * 100)}%` }} />
+            </span>
+            <span className={x.amount >= 0 ? 'text-good' : 'text-bad'}>{x.amount >= 0 ? '+' : '−'}{f(x.amount)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 flex justify-between border-t border-line pt-2 text-label font-semibold tabular-nums">
+        <span>{d.flowsTotal}</span>
+        <span className={total >= 0 ? 'text-good' : 'text-bad'}>{total >= 0 ? '+' : '−'}{f(total)}</span>
+      </p>
     </Card>
   )
 }
