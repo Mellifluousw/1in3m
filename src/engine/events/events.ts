@@ -2,7 +2,7 @@ import { medicalBill } from '../finance/budget'
 import { PERSONALITY_EFFECTS as PE, tz } from '../character/personality'
 import { COUNTRIES } from '../../data/countries/countries'
 import { vary } from '../simulation/texts'
-import { nameFor, type Kin } from '../family/kin'
+import { familyNames, freshName, nameFor, type Kin } from '../family/kin'
 import { economyYear } from '../finance/economy'
 import { clamp } from '../probability/math'
 import { b, isMongolia, type Ctx, rulesV7, rulesV8 } from '../simulation/context'
@@ -349,7 +349,7 @@ export const EVENTS: EventDef[] = [
     apply: (s, ctx, r) => {
       s.partner = true; s.happiness = clamp(s.happiness + 6)
       const g = ctx.ch.identity.gender === 'female' ? 'male' : 'female'
-      const name = nameFor(ctx.ch, r, g)
+      const name = freshName(ctx.ch, r, g, familyNames(s.kin))
       s.kin.partner = { name, role: 'partner', age: Math.max(18, Math.round(s.age + r.normal(1, 3))), alive: true }
       if (rulesV8(ctx)) s.kin.partner.mate = newPartner(s, ctx, Rng.from(ctx.seed, 'partner-new', s.age))
       return { title: b('Хайртай хүнтэйгээ учрав', 'Met someone special'), text: vary(r, [
@@ -393,7 +393,7 @@ export const EVENTS: EventDef[] = [
     apply: (s, ctx, r) => {
       s.children++; s.happiness = clamp(s.happiness + 7)
       const g = r.chance(0.5) ? 'female' : 'male'
-      const name = nameFor(ctx.ch, r, g)
+      const name = freshName(ctx.ch, r, g, familyNames(s.kin))
       const kid: Kin = { name, role: g === 'female' ? 'daughter' : 'son', age: 0, alive: true }
       if (rulesV8(ctx)) kid.child = newChild(ctx.ch.personality, Rng.from(ctx.seed, 'child-new', s.age), ctx.ch.environment.healthcareAccess)
       s.kin.kids.push(kid)

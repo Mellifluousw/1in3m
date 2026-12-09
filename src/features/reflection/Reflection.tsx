@@ -10,6 +10,8 @@ import { formatMoney } from '../../utils/money'
 
 const b = (mn: string, en: string): Bilingual => ({ mn, en })
 
+const EDU: Bilingual[] = [b('Сургуулиа орхисон', 'Left school'), b('Бүрэн дунд', 'Secondary'), b('Мэргэжлийн', 'Vocational'), b('Бакалавр', 'Bachelor'), b('Магистр+', 'Master+')]
+
 const TITLES: Record<number, Bilingual> = {
   5: b('Анхны таван жил', 'The first five years'),
   15: b('Хүүхэд нас ардаа үлдлээ', 'Childhood behind you'),
@@ -38,12 +40,23 @@ function PersonCard({ row, onLive }: { row: Row; onLive?: (seed: string, setup: 
   const adult = (r?.age ?? 0) >= 18
   const s = row.life.state
   const job = r?.occupation ?? (s.job ? occupationById(s.job.occupationId).name : undefined)
+  const lastEntry = s.careerHistory?.filter((c) => c.kind === 'job').slice(-1)[0]
+  const lastJob = lastEntry ? occupationById(lastEntry.occupationId).name : [...row.life.records].reverse().find((x) => x.occupation)?.occupation
   return (
     <li className={`rounded-2xl p-4 ${row.you ? 'border border-ember/50 bg-ember/5' : 'bg-ink/50'}`} data-peer={row.you ? 'you' : 'peer'}>
       <p className="font-medium">{row.name}{row.you ? <span className="text-label font-normal text-ember"> · {pick(b('Чи', 'You'))}</span> : null}</p>
       <p className="text-label text-mist">{pick(row.where)}{pick(row.life.character.identity.birthplace.name) !== pick(row.where) ? ` · ${pick(row.life.character.identity.birthplace.name)}` : ''}</p>
       {!row.life.state.alive && row.diedAt !== undefined ? (
-        <p className="mt-2 text-label text-paper/80">{pick(b(`${row.diedAt} насандаа таалал төгссөн.`, `Passed away at ${row.diedAt}.`))}</p>
+        <>
+          <p className="mt-2 text-label text-paper/80">{pick(b(`${row.diedAt} насандаа өөд болсон.`, `Passed away at ${row.diedAt}.`))}</p>
+          {row.diedAt >= 18 && (
+            <dl className="mt-2 grid grid-cols-3 gap-2 text-label [&_dt]:text-xs">
+              <div><dt className="text-mist">{pick(b('Боловсрол', 'Schooling'))}</dt><dd>{pick(EDU[s.eduLevel] ?? EDU[0])}</dd></div>
+              <div><dt className="text-mist">{pick(b('Ажил', 'Work'))}</dt><dd>{lastJob ? pick(lastJob) : '—'}</dd></div>
+              <div><dt className="text-mist">{pick(b('Хүүхэд', 'Children'))}</dt><dd className="tabular-nums">{s.kin.kids.length}</dd></div>
+            </dl>
+          )}
+        </>
       ) : r ? (
         <>
           <p className="mt-2 text-label text-paper/85">{pick(job ?? r.activity)} · {pick(r.place)}</p>
@@ -59,7 +72,7 @@ function PersonCard({ row, onLive }: { row: Row; onLive?: (seed: string, setup: 
         </>
       ) : null}
       {onLive && row.seed && row.setup && (
-        <Button variant="ghost" className="mt-3" onClick={() => onLive(row.seed!, row.setup!)} data-peer-live>{pick(b('Энэ хүний амьдралаар амьдрах', 'Live this life'))}</Button>
+        <Button variant="ghost" className="mt-3 px-4" onClick={() => onLive(row.seed!, row.setup!)} data-peer-live>{pick(b('Энэ амьдралаар амьдрах', 'Live this life'))}</Button>
       )}
     </li>
   )

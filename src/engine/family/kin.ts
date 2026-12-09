@@ -1,5 +1,5 @@
 import { countryByIso } from '../../data/countries/countries'
-import { KAZAKH_MN, MONGOLIAN, WORLD_NAMES } from '../../data/names/names'
+import { KAZAKH_MN, MONGOLIAN, MORE_GIVEN, MORE_KAZAKH_MN, WORLD_NAMES } from '../../data/names/names'
 import { calibrate, individualQ, typicalHealth } from '../mortality/mortality'
 import { clamp } from '../probability/math'
 import { Rng } from '../rng/rng'
@@ -30,6 +30,10 @@ export interface Kin {
   child?: ChildLife
   /** Engine v8: the partner's own work, health and how the relationship is going. */
   mate?: PartnerLife
+  /** Engine v11: a sibling's life milestones already told (each wedding or move abroad happens once). */
+  told?: string[]
+  /** Engine v11: how often this partner has been asked the marriage question. */
+  asked?: number
 }
 
 export type ChildStage = 'baby' | 'kindergarten' | 'school' | 'student' | 'working' | 'looking' | 'home'
@@ -57,6 +61,8 @@ export interface ChildLife {
   lastHard?: number
   /** Extra lessons paid this year. */
   tutor?: boolean
+  /** Engine v11: the child's age at the last cold shown (at most one every two years). */
+  lastCold?: number
 }
 
 export interface PartnerLife {
@@ -97,10 +103,26 @@ export const nameFor = (ch: Character, r: Rng, g: Gender) => {
   return r.pick(g === 'female' ? p.female : p.male)
 }
 
+/** Engine v11: draw a name nobody in `taken` has (a few tries), so no two siblings or children share one. */
+export function freshName(ch: Character, r: Rng, g: Gender, taken: (string | undefined)[]): string {
+  if (ch.engineVersion < 11) return nameFor(ch, r, g)
+  const p = pool(ch)
+  const iso = ch.identity.birthplace.countryIso
+  const more = iso === 'MNG' ? (p === KAZAKH_MN ? MORE_KAZAKH_MN : { male: [], female: [] }) : MORE_GIVEN[iso] ?? { male: [], female: [] }
+  const all = g === 'female' ? [...p.female, ...more.female] : [...p.male, ...more.male]
+  const t = new Set([ch.identity.givenName, ...taken])
+  const free = all.filter((n) => !t.has(n))
+  return r.pick(free.length ? free : all)
+}
+
+/** Names already in the family (v11 uniqueness). */
+export const familyNames = (K: Kinship) => [K.mother.name, K.father?.name, ...K.grandparents.map((x) => x.name), ...K.siblings.map((x) => x.name), K.partner?.name, ...K.kids.map((x) => x.name), K.friend]
+
 export function initialKin(ch: Character): Kinship {
   const r = Rng.from(ch.seed, 'kin')
   const f = ch.family
-  const name = (g: Gender) => nameFor(ch, r, g)
+  const used: string[] = ch.identity.patronymic ? [ch.identity.patronymic] : []
+  const name = (g: Gender) => { const n = freshName(ch, r, g, used); used.push(n); return n }
   const mother: Kin = { name: name('female'), role: 'mother', age: f.mother.age, alive: true }
   // In Mongolia the father's given name is the character's patronymic (овог).
   const father: Kin | null = f.father ? { name: ch.identity.patronymic ?? name('male'), role: 'father', age: f.father.age, alive: true } : null
@@ -243,7 +265,7 @@ export function kinYear(s: LifeState, ch: Character, balanced: boolean, fertilit
     const p = clamp((fertility - 1) / 12, 0.02, 0.3) * (K.siblings.length >= 4 ? 0.4 : 1)
     if (r.chance(p)) {
       const g: Gender = r.chance(0.5) ? 'female' : 'male'
-      const sib: Kin = { name: nameFor(ch, r, g), role: g === 'female' ? 'sister' : 'brother', age: 0, alive: true, older: false }
+      const sib: Kin = { name: freshName(ch, r, g, familyNames(K)), role: g === 'female' ? 'sister' : 'brother', age: 0, alive: true, older: false }
       K.siblings.push(sib)
       s.happiness = clamp(s.happiness + 3)
       const first = K.siblings.filter((x) => !x.older).length === 1
@@ -272,11 +294,17 @@ export function kinYear(s: LifeState, ch: Character, balanced: boolean, fertilit
     if (r.chance(0.025)) {
       const w = who(sib, ch)
       s.relationships = clamp(s.relationships + 2)
-      const [t, mn, en] = pick(r, [
-        [b('Ах дүүгийн хурим', 'A sibling’s wedding'), `${cap(w.mn)} хуримаа хийв. Чи найрын үеэр дуу дуулж, бүгдийг инээлгэлээ.`, `${cap(w.en.replace(/^your /, 'Your '))} got married. You sang at the party and made everyone laugh.`],
-        [b('Ах дүү холын замд', 'A sibling moves far away'), `${cap(w.mn)} ажил хайж гадагшаа явав. Онгоцны буудал дээр удаан тэвэрцгээлээ.`, `${cap(w.en.replace(/^your /, 'Your '))} moved abroad for work. You hugged for a long time at the airport.`],
-        [b('Шинэ зээ', 'A new niece or nephew'), `${cap(w.mn)} хүүхэдтэй болж, чи анх удаа нагац/авга боллоо.`, `${cap(w.en.replace(/^your /, 'Your '))} had a baby, and you became an aunt or uncle.`],
-      ] as [Bilingual, string, string][])
+      const all: [Bilingual, string, string, string][] = [
+        [b('Ах дүүгийн хурим', 'A sibling’s wedding'), `${cap(w.mn)} хуримаа хийв. Чи найрын үеэр дуу дуулж, бүгдийг инээлгэлээ.`, `${cap(w.en.replace(/^your /, 'Your '))} got married. You sang at the party and made everyone laugh.`, 'wed'],
+        [b('Ах дүү холын замд', 'A sibling moves far away'), `${cap(w.mn)} ажил хайж гадагшаа явав. Онгоцны буудал дээр удаан тэвэрцгээлээ.`, `${cap(w.en.replace(/^your /, 'Your '))} moved abroad for work. You hugged for a long time at the airport.`, 'abroad'],
+        [b('Шинэ зээ', 'A new niece or nephew'), `${cap(w.mn)} хүүхэдтэй болж, чи анх удаа нагац/авга боллоо.`, `${cap(w.en.replace(/^your /, 'Your '))} had a baby, and you became an aunt or uncle.`, 'baby'],
+      ]
+      // v11: each sibling marries and moves abroad at most once; a first niece or nephew only once.
+      const v11 = ch.engineVersion >= 11
+      const options = v11 ? all.filter((x) => !(sib.told ?? []).includes(x[3])) : all
+      if (!options.length) continue
+      const [t, mn, en, kind] = pick(r, options)
+      if (v11) sib.told = [...(sib.told ?? []), kind]
       out.push({ id: 'sibling-life', category: 'family', title: t, text: b(mn, en), why: [] })
       break
     }

@@ -42,3 +42,35 @@ export const WORLD_NAMES: Record<string, NamePool> = {
   SWE: { family: ['Andersson', 'Johansson', 'Karlsson', 'Nilsson', 'Eriksson', 'Larsson'], male: ['William', 'Liam', 'Hugo', 'Elias', 'Oscar'], female: ['Alice', 'Maja', 'Elsa', 'Astrid', 'Wilma'] },
   NOR: { family: ['Hansen', 'Johansen', 'Olsen', 'Larsen', 'Andersen', 'Pedersen'], male: ['Jakob', 'Emil', 'Noah', 'Filip', 'Aksel'], female: ['Nora', 'Emma', 'Ella', 'Sofie', 'Ingrid'] },
 }
+
+/**
+ * Engine v11: more given names per country, so big families don't run out of names and no two siblings or
+ * children share one. Added to the pools above only for lives started under v11 (older lives keep theirs).
+ */
+export const MORE_GIVEN: Record<string, { male: string[]; female: string[] }> = {
+  KOR: { male: ['Joon-young', 'Tae-yang', 'Woo-jin', 'Sung-min', 'Jae-won', 'Dong-hyun', 'Si-woo'], female: ['Ye-jin', 'Su-bin', 'Na-yeon', 'Eun-ji', 'Ji-min', 'Chae-won', 'Yu-na'] },
+  JPN: { male: ['Kaito', 'Takumi', 'Daiki', 'Kenta', 'Shota', 'Hiroshi', 'Yamato'], female: ['Mio', 'Rin', 'Akari', 'Yuna', 'Haruka', 'Nanami', 'Koharu'] },
+  CHN: { male: ['Ming', 'Lei', 'Bo', 'Tao', 'Jian', 'Qiang', 'Chen'], female: ['Li', 'Hua', 'Ying', 'Xiu', 'Lan', 'Ning', 'Yue'] },
+  USA: { male: ['Liam', 'Benjamin', 'Lucas', 'Henry', 'Jacob', 'Samuel', 'David'], female: ['Isabella', 'Charlotte', 'Amelia', 'Harper', 'Ella', 'Grace', 'Chloe'] },
+  GBR: { male: ['Noah', 'Leo', 'Arthur', 'Oscar', 'Charlie', 'Freddie', 'Alfie'], female: ['Ava', 'Lily', 'Freya', 'Poppy', 'Ella', 'Florence', 'Sophie'] },
+  DEU: { male: ['Ben', 'Elias', 'Noah', 'Felix', 'Maximilian', 'Emil', 'Anton'], female: ['Emilia', 'Lina', 'Marie', 'Clara', 'Ella', 'Lena', 'Frieda'] },
+  FRA: { male: ['Jules', 'Adam', 'Nathan', 'Raphaël', 'Léo', 'Paul', 'Tom'], female: ['Jade', 'Louise', 'Alice', 'Inès', 'Lina', 'Rose', 'Anna'] },
+  AUS: { male: ['Noah', 'Thomas', 'James', 'Leo', 'Charlie', 'Hudson', 'Lachlan'], female: ['Amelia', 'Mia', 'Grace', 'Ruby', 'Matilda', 'Zoe', 'Harper'] },
+  CAN: { male: ['Lucas', 'Jacob', 'Thomas', 'Ethan', 'Logan', 'Owen', 'Nathan'], female: ['Alice', 'Sophia', 'Emily', 'Florence', 'Rosalie', 'Ava', 'Maya'] },
+  IND: { male: ['Aditya', 'Karan', 'Sai', 'Vivaan', 'Ishaan', 'Kabir', 'Dev'], female: ['Aditi', 'Meera', 'Neha', 'Pooja', 'Sanya', 'Riya', 'Tara'] },
+  RUS: { male: ['Михаил', 'Сергей', 'Никита', 'Андрей', 'Егор', 'Кирилл', 'Павел'], female: ['Мария', 'Анна', 'Дарья', 'Елена', 'Полина', 'Виктория', 'Ксения'] },
+  KAZ: { male: ['Айбек', 'Ержан', 'Темирлан', 'Алихан', 'Бекзат', 'Даурен', 'Мади'], female: ['Аружан', 'Динара', 'Жанар', 'Камила', 'Мадина', 'Сабина', 'Томирис'] },
+  THA: { male: ['Chaiwat', 'Kittisak', 'Pongsak', 'Surasak', 'Thanakorn', 'Wichai', 'Arthit'], female: ['Pimchanok', 'Ratana', 'Sumalee', 'Wanida', 'Nok', 'Ladda', 'Orathai'] },
+  SGP: { male: ['Darren', 'Zhi Hao', 'Haziq', 'Rajesh', 'Marcus', 'Kai Xuan', 'Irfan'], female: ['Jia Hui', 'Siti', 'Kavitha', 'Rachel', 'Shu Ting', 'Farah', 'Mei Ling'] },
+  VNM: { male: ['Anh', 'Dũng', 'Hải', 'Long', 'Nam', 'Quân', 'Tuấn'], female: ['Hà', 'Hoa', 'Hương', 'Thảo', 'Vy', 'Yến', 'Nhung'] },
+  BRA: { male: ['Rafael', 'Davi', 'Bernardo', 'Heitor', 'Matheus', 'Thiago', 'João'], female: ['Beatriz', 'Manuela', 'Sofia', 'Valentina', 'Isabela', 'Luiza', 'Cecília'] },
+  NGA: { male: ['Chukwuemeka', 'Oluwaseun', 'Abubakar', 'Obinna', 'Segun', 'Kelechi', 'Yusuf'], female: ['Adaeze', 'Folake', 'Halima', 'Nkechi', 'Temitope', 'Zainab', 'Ifeoma'] },
+  SWE: { male: ['Lucas', 'Oliver', 'Alexander', 'Adam', 'Axel', 'Nils', 'Leo'], female: ['Ebba', 'Freja', 'Olivia', 'Saga', 'Selma', 'Agnes', 'Ella'] },
+  NOR: { male: ['Lukas', 'Oskar', 'Isak', 'Magnus', 'Henrik', 'Sander', 'William'], female: ['Olivia', 'Leah', 'Maja', 'Sara', 'Frida', 'Thea', 'Ida'] },
+}
+
+/** Engine v11: more Kazakh given names for Bayan-Ölgii families. */
+export const MORE_KAZAKH_MN = {
+  male: ['Бекзат', 'Ержан', 'Қайрат', 'Мейрам', 'Талғат', 'Ерболат'],
+  female: ['Гүлжан', 'Ақмарал', 'Назерке', 'Салтанат', 'Жұлдыз', 'Мейрамгүл'],
+}

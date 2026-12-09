@@ -282,7 +282,7 @@ const SCENES: Scene[] = [
     who: (s, ctx) => ({ name: bossName(ctx.ch, s.employment!.employer.en) }),
     title: () => b('Даргын өрөөнд', 'In the manager’s office'),
     lines: (s, ctx) => [
-      narr(`${s.employment!.employer.mn}-ийн дарга ${bossName(ctx.ch, s.employment!.employer.en)} чамайг өрөөндөө дуудав.`, `${bossName(ctx.ch, s.employment!.employer.en)}, your manager at ${s.employment!.employer.en}, calls you into the office.`),
+      narr(`Дарга ${bossName(ctx.ch, s.employment!.employer.en)} чамайг өрөөндөө дуудав. (${s.employment!.employer.mn})`, `${bossName(ctx.ch, s.employment!.employer.en)}, your manager at ${s.employment!.employer.en}, calls you into the office.`),
       them('Суугаарай. Ирэх улиралд бид шинэ төсөл эхлүүлнэ. Хугацаа шахуу, ачаалал их. Би Таныг ахлуулахаар бодож байна. Ямар бодолтой байна?', 'Have a seat. Next quarter we’re starting a new project. Tight deadlines, a lot of work. I’m thinking of putting you in charge. What do you say?'),
     ],
     intro: (s, ctx) => b(`${bossName(ctx.ch, s.employment!.employer.en)} дарга шинэ төсөл ахлахыг санал болгов. Чиний хариуг сонсоод:`, `Your manager ${bossName(ctx.ch, s.employment!.employer.en)} offered you a big project. Hearing your answer:`),
@@ -431,7 +431,7 @@ const SCENES: Scene[] = [
         : them('Тэр мөнгийг чинь одоо ч буцааж өгч амжаагүйдээ ичдэг. Энэ удаа өгье.', 'I’m still ashamed I never paid you back. Let me do it this time.'))
       return out
     },
-    intro: (s) => b(`Тавь гарсан хойноо ${s.kin.friend}-тай дахин ярихад:`, `In your fifties, talking again with ${s.kin.friend}:`),
+    intro: (s) => b(`Тавь гарсан хойноо хуучин найз ${s.kin.friend} чинь дахин холбогдоход:`, `In your fifties, talking again with ${s.kin.friend}:`),
     answers: (s, ctx) => {
       const close = trustOf(s, 'friend') >= 62
       const repay = (st: LifeState) => {

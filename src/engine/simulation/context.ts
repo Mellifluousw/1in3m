@@ -47,5 +47,7 @@ export const rulesV8 = (ctx: Pick<Ctx, 'ch'>) => ctx.ch.engineVersion >= 8
 export const rulesV9 = (ctx: Pick<Ctx, 'ch'>) => ctx.ch.engineVersion >= 9
 /** Dialogue with recurring characters (engine v10). */
 export const rulesV10 = (ctx: Pick<Ctx, 'ch'>) => ctx.ch.engineVersion >= 10
+/** Safety and quality rules (engine v11): no repeated loops or texts, calmer childhood illness. */
+export const rulesV11 = (ctx: Pick<Ctx, 'ch'>) => ctx.ch.engineVersion >= 11
 export const decided = (ctx: Ctx, id: string) => ctx.decisions.find((d) => d.decisionId === id)
 export type { Rng }

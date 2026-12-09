@@ -2,7 +2,7 @@ import { COUNTRIES, countryByIso } from '../../data/countries/countries'
 import { OCCUPATIONS } from '../../data/occupations/occupations'
 import { clamp } from '../probability/math'
 import { Rng } from '../rng/rng'
-import { b, decided, isMongolia, rulesV7, rulesV8, wageAt, type Ctx } from '../simulation/context'
+import { b, decided, isMongolia, rulesV7, rulesV8, rulesV11, wageAt, type Ctx } from '../simulation/context'
 import { UNI_FEE } from '../family/children'
 import { BUSINESSES, businessType } from '../career/business'
 import { changeEmployer } from '../career/career'
@@ -362,7 +362,8 @@ export const DECISIONS: DecisionDef[] = [
   },
   {
     id: 'proposal',
-    due: (s, ctx) => s.partner && !s.married && s.age >= 22 && !!s.kin.partner && !ctx.decisions.some((d) => d.decisionId === 'proposal' && s.age - d.age < 3),
+    // v11: the same partner is asked at most twice; after that you simply stay together (or marry later on your own).
+    due: (s, ctx) => s.partner && !s.married && s.age >= 22 && !!s.kin.partner && !ctx.decisions.some((d) => d.decisionId === 'proposal' && s.age - d.age < 3) && (!rulesV11(ctx) || (s.kin.partner.asked ?? 0) < 2),
     title: () => b('Гэрлэх үү?', 'Get married?'),
     text: (s) => b(`${s.kin.partner?.name} бид хоёр хэдэн жил хамт байна. Нэг орой тэр "Бид цаашид яах вэ?" гэж асуув.`, `You and ${s.kin.partner?.name} have been together a while. One evening they ask: "So where are we going?"`),
     options: () => [
@@ -372,6 +373,7 @@ export const DECISIONS: DecisionDef[] = [
     ],
     apply: (s, ctx, o, r) => {
       const n = s.kin.partner?.name ?? ''
+      if (rulesV11(ctx) && s.kin.partner) s.kin.partner.asked = (s.kin.partner.asked ?? 0) + 1
       if (o === 'marry') {
         s.married = true; s.happiness = clamp(s.happiness + 8); s.cash -= ctx.W * 2
         return { ...ev('wedding', b('Хурим хийв', 'Got married'), isMongolia(ctx) ? b('Хоёр талын ураг төрөл цугларч, хадаг барин ерөөл айлтгав. Хуримын дараа ч хоёр долоо хоног хуушуурын үнэр арилсангүй.', 'Both families gathered with khadags and blessings. The smell of khuushuur lingered for two weeks after the wedding.') : b(`${n} нулимс дуслуулан "Тийм" гэв. Жижигхэн, дулаахан хурим болов.`, `${n} said "Yes" through tears. The wedding was small and warm.`)), category: 'family' }

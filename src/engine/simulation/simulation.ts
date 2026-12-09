@@ -13,8 +13,8 @@ import { jobFindChance } from '../finance/labour'
 import { MAX_AGE, calibrate, individualQ } from '../mortality/mortality'
 import { clamp } from '../probability/math'
 import { Rng } from '../rng/rng'
-import { ENGINE_VERSION, isSupportedVersion, type BirthSetup, type Character, type EventRecord, type Life, type LifeState, type RecordedDecision, type SkillId, type Stage } from '../types'
-import { b, isMongolia, makeCtx, rulesV7, rulesV8, rulesV9, type Ctx } from './context'
+import { ENGINE_VERSION, isSupportedVersion, type BirthSetup, type Character, type EventRecord, type Life, type LifeState, type RecordedDecision, type SkillId, type Stage, type YearRecord } from '../types'
+import { b, isMongolia, makeCtx, rulesV7, rulesV8, rulesV9, rulesV11, type Ctx } from './context'
 import { childBudget, childrenYear, dependants, partnerYear } from '../family/children'
 import { careerYear, grossPay, reconcile } from '../career/career'
 import { businessType } from '../career/business'
@@ -455,12 +455,18 @@ function runYearOn(life: Life, s: LifeState): Life {
   money(s, ctx, r)
 
   const er = Rng.from(ch.seed, 'events', s.age)
+  const v11 = rulesV11(ctx)
   for (const e of EVENTS) {
     let p = e.p(s, ctx)
     if (e.severe && ctx.balanced) p *= 0.5
+    // v11: childhood health events at most once every three years; after three partners, new ones are rarer.
+    if (v11 && KID_HEALTH.has(e.id) && s.lastKidHealth !== undefined && s.age - s.lastKidHealth < 3) p = 0
+    if (v11 && e.id === 'partner' && (s.partnersMet ?? 0) >= 3) p *= 0.3
     if (p > 0 && er.chance(p)) {
       const res = e.apply(s, ctx, er)
       out.push({ id: e.id, category: e.category, ...res })
+      if (v11 && KID_HEALTH.has(e.id)) s.lastKidHealth = s.age
+      if (v11 && e.id === 'partner') s.partnersMet = (s.partnersMet ?? 0) + 1
     }
   }
   if (rulesV8(ctx)) {
@@ -514,6 +520,8 @@ function runYearOn(life: Life, s: LifeState): Life {
     flows = rest !== 0 ? [...rounded, { id: 'other', amount: rest }] : rounded
     s.flows = undefined
   }
+  // v11: a story text already told in this life is not told again word for word.
+  const events = v11 ? untold(life.records, out) : out
   const record = {
     age: s.age,
     year: s.year,
@@ -529,7 +537,7 @@ function runYearOn(life: Life, s: LifeState): Life {
     education: Math.round(s.education),
     relationships: Math.round(s.relationships),
     career: Math.round(s.career),
-    events: out,
+    events,
     employer: s.employment?.employer,
     fin: { income: Math.round(s.income), expenses: Math.round(s.expenses), savings: Math.round(s.cash + s.investments), debt: Math.round(s.debt) },
     ...(flows ? { flows } : {}),
@@ -539,6 +547,36 @@ function runYearOn(life: Life, s: LifeState): Life {
     s.year++
   }
   return { ...life, state: s, records: [...life.records, record], carry: [], deathYear: dies ? s.year : life.deathYear }
+}
+
+/** The character's own childhood health events (v11 cool-down). */
+const KID_HEALTH = new Set(['child-illness', 'smog-winter', 'broken-arm'])
+
+/** Routine purchases: after the first time they show in the money flows, not as a new story each time. */
+const ROUTINE = new Set(['auto-phone', 'auto-computer'])
+
+/**
+ * v11: an event whose exact text this life has already shown is told as a short "again" line pointing back
+ * to the last time it happened, instead of repeating the same paragraph. Routine purchases are not retold at
+ * all. Conversations are never repeated, so they keep their words.
+ */
+function untold(records: YearRecord[], out: EventRecord[]): EventRecord[] {
+  const told = new Set<string>()
+  const last = new Map<string, number>()
+  const key = (e: EventRecord) => `${e.id}|${e.title.en}`
+  for (const r of records) for (const e of r.events) { told.add(e.text.en); last.set(key(e), r.age) }
+  const shown: EventRecord[] = []
+  for (const e of out) {
+    if (e.id.startsWith('talk-') || !told.has(e.text.en)) { told.add(e.text.en); shown.push(e); continue }
+    if (ROUTINE.has(e.id)) continue
+    const at = last.get(key(e))
+    const t = e.title
+    const low = t.en.charAt(0).toLowerCase() + t.en.slice(1)
+    shown.push({ ...e, text: at === undefined
+      ? b(`Энэ жил дахин нэг удаа: ${t.mn.toLowerCase()}.`, `Once more this year: ${low}.`)
+      : b(`${at} насанд чинь тохиолдсон шиг дахиад л: ${t.mn.toLowerCase()}.`, `Like at ${at}, it happened again: ${low}.`) })
+  }
+  return shown
 }
 
 /** Decision due now, if any, that has not been recorded at this age. */
@@ -632,10 +670,16 @@ export function replay(seed: string, setup: BirthSetup, decisions: RecordedDecis
   return life
 }
 
+/** Options the character may pick on their own: never one marked harsh (safety guard). */
+export const safeOptions = <T extends { harsh?: true }>(opts: T[]): T[] => {
+  const ok = opts.filter((o) => !o.harsh)
+  return ok.length ? ok : opts
+}
+
 /** Choose automatically (tests, Random Life). */
 export function autoChoose(life: Life, policy: 'random' | 'first' = 'random'): Life {
   if (!life.pending) return life
-  const opts = life.pending.options
+  const opts = safeOptions(life.pending.options)
   const pick = policy === 'first' ? opts[0] : opts[Rng.from(life.character.seed, 'auto', life.pending.id, life.pending.age).int(0, opts.length - 1)]
   return choose(life, pick.id)
 }
@@ -646,7 +690,7 @@ export function autoChoose(life: Life, policy: 'random' | 'first' = 'random'): L
  */
 export function decideForCharacter(life: Life): Life {
   if (!life.pending) return life
-  const opts = life.pending.options
+  const opts = safeOptions(life.pending.options)
   const n = opts.length
   const p = life.character.personality
   const w = opts.map((_, i) => {

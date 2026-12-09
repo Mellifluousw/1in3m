@@ -3,7 +3,7 @@ import { OCCUPATIONS } from '../../data/occupations/occupations'
 import { TRAITS, tz, type Personality } from '../character/personality'
 import { clamp } from '../probability/math'
 import { Rng } from '../rng/rng'
-import { b, isMongolia, type Ctx } from '../simulation/context'
+import { b, isMongolia, rulesV11, type Ctx } from '../simulation/context'
 import { vary } from '../simulation/texts'
 import type { Bilingual, EventRecord, LifeState } from '../types'
 import { nameFor, type ChildLife, type ChildStage, type Kin, type PartnerLife } from './kin'
@@ -75,6 +75,9 @@ export function childrenYear(s: LifeState, ctx: Ctx, out: EventRecord[]) {
   const focus = s.yearFocus ?? 'balance'
   const abroadApart = s.abroadSince !== undefined
   let hardThisYear = false
+  // v11: a calmer childhood: at most one child's cold a year, and each child's at most every other year.
+  const v11 = rulesV11(ctx)
+  let coldThisYear = false
   for (const [i, k] of s.kin.kids.entries()) {
     const c = k.child
     if (!k.alive || !c) continue
@@ -91,14 +94,16 @@ export function childrenYear(s: LifeState, ctx: Ctx, out: EventRecord[]) {
     // ——— health (gentle, mostly minor) ———
     const coolOk = c.lastHard === undefined || k.age - c.lastHard >= 3
     if (k.age <= 12) {
-      if (!c.hadPox && k.age >= 1 && k.age <= 9 && r.chance(0.09)) {
+      if (!c.hadPox && k.age >= 1 && k.age <= 9 && (!v11 || !coldThisYear) && r.chance(0.09)) {
         c.hadPox = true
+        if (v11) coldThisYear = true
         c.health = Math.round(clamp(c.health - 6))
         out.push(ev('child-pox', b(`${k.name} салхин цэцэг туслаа`, `${k.name} had chickenpox`), vary(r, [
           [`${k.name} улаан цэгтэй болж, долоо хоног гэртээ байв. Чи түүнд үлгэр уншиж, маажихгүй байхыг гуйсаар өнгөрөөв.`, `${k.name} came out in red spots and stayed home for a week. You read stories and kept asking ${p.o} not to scratch.`],
           [`Цэцэрлэгт салхин цэцэг гарч, ${k.name} ч бас хүрэв. Долоо хоногийн дараа дахиад л тоглоод гүйж байлаа.`, `Chickenpox went round the kindergarten and ${k.name} caught it too. A week later ${p.s} was running about again.`],
         ]), [b('Ихэнх хүүхэд нэг удаа өвчилж, бүрэн эдгэрдэг.', 'Most children catch it once and recover fully.')]))
-      } else if (r.chance(ub && mn ? 0.14 : 0.1)) {
+      } else if ((!v11 || (!coldThisYear && (c.lastCold === undefined || k.age - c.lastCold >= 2))) && r.chance(ub && mn ? 0.14 : 0.1)) {
+        if (v11) { coldThisYear = true; c.lastCold = k.age }
         c.health = Math.round(clamp(c.health - 3))
         out.push(ev('child-cold', k.age <= 5 && r.chance(0.35) ? b(`${k.name}: чих өвдөв`, `${k.name}’s ear infection`) : b(`${k.name} ханиад хүрэв`, `${k.name} caught a cold`), vary(r, [
           [`${k.name} шөнө халуурч, чи өглөө болтол хажууд нь суув. Гурав хоногийн дараа дахиад инээгээд эхэлэв.`, `${k.name} ran a fever in the night and you sat beside ${p.o} until morning. Three days later ${p.s} was laughing again.`],

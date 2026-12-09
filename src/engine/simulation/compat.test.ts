@@ -5,6 +5,7 @@ import fixture from './__fixtures__/v6-lives.json'
 import fixture7 from './__fixtures__/v7-lives.json'
 import fixture8 from './__fixtures__/v8-lives.json'
 import fixture9 from './__fixtures__/v9-lives.json'
+import fixture10 from './__fixtures__/v10-lives.json'
 import { fingerprint, playWithActs } from './fingerprint'
 import { act, advance, autoChoose, createLife, replay, runToEnd } from './simulation'
 
@@ -55,6 +56,17 @@ describe('engine compatibility', () => {
       const life = playWithActs(createLife(seed, { version: 1, mode: mode as 'mongolia' | 'world', gender: 'random', decade: 'random', realism: i % 2 ? 'balanced' : 'realistic' }, 9), policy, advance, (l) => autoChoose(l, policy), act)
       expect(fingerprint(life), seed).toBe(fp)
       expect(fingerprint(replay(seed, life.character.setup, life.decisions, 9)), seed).toBe(fp)
+    }
+  })
+
+  it('v10 lives (with conversations) replay exactly as they did under the v10 engine', () => {
+    for (const [seed, fp] of Object.entries(fixture10 as Record<string, string>)) {
+      const [, mode, n] = seed.split('-')
+      const i = Number(n)
+      const policy = i % 3 === 0 ? 'first' : 'random'
+      const life = playWithActs(createLife(seed, { version: 1, mode: mode as 'mongolia' | 'world', gender: 'random', decade: 'random', realism: i % 2 ? 'balanced' : 'realistic' }, 10), policy, advance, (l) => autoChoose(l, policy), act)
+      expect(fingerprint(life), seed).toBe(fp)
+      expect(fingerprint(replay(seed, life.character.setup, life.decisions, 10)), seed).toBe(fp)
     }
   })
 

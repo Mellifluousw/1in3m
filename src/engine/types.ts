@@ -6,12 +6,12 @@ import type { Kinship } from './family/kin'
 export type { Bilingual, SkillId }
 
 /** Bump when rules change in a way that changes outcomes. Saved lives keep their version. */
-export const ENGINE_VERSION = 10
+export const ENGINE_VERSION = 11
 /**
  * Rule sets this build can still replay exactly. New rules are switched on by the life's own engine version
  * (`rulesV7` etc.), so a life started under v6 keeps playing by v6 rules after an update.
  */
-export const SUPPORTED_ENGINE_VERSIONS = [6, 7, 8, 9, 10] as const
+export const SUPPORTED_ENGINE_VERSIONS = [6, 7, 8, 9, 10, 11] as const
 export const isSupportedVersion = (v: number) => (SUPPORTED_ENGINE_VERSIONS as readonly number[]).includes(v)
 
 export type SimMode = 'mongolia' | 'world'
@@ -199,6 +199,11 @@ export interface LifeState {
   flows?: import('./finance/budget').Flow[]
   // ——— engine v10: what the recurring characters remember and how far they trust you ———
   talks?: import('./dialogue/cast').Talks
+  // ——— engine v11: safety and quality ———
+  /** Age of the character's last childhood health event (illness, smog, broken arm): at most one every 3 years. */
+  lastKidHealth?: number
+  /** How many partners the character has met. */
+  partnersMet?: number
 }
 
 export type BusinessKind = 'shop' | 'cafe' | 'online' | 'construction' | 'camp'
@@ -272,6 +277,8 @@ export interface DecisionOption {
   hint: Bilingual
   /** Dialogue (engine v10): what the other person answers. */
   reply?: Bilingual
+  /** Never chosen automatically (safety guard: harsh or hurtful options, if any are ever added). */
+  harsh?: true
 }
 
 /** One line of a dialogue scene: the other person speaking, or a short stage note. */
