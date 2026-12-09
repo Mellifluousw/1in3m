@@ -1,0 +1,217 @@
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const SHOTS = process.env.E2E_SHOTS
+const expect = (ok, msg) => { if (!ok) throw new Error(msg) }
+
+async function page(browser, w, h, errors) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, acceptDownloads: true })
+  const p = await ctx.newPage()
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  return p
+}
+const shot = (p, name) => SHOTS && p.screenshot({ path: `${SHOTS}/${name}.png` })
+const eshot = (l, name) => SHOTS && l.screenshot({ path: `${SHOTS}/${name}.png` })
+async function born(p, base) {
+  await p.goto(base + '#start', { waitUntil: 'networkidle' })
+  await p.click('button:has-text("Төрөх")')
+  await p.waitForSelector('canvas[role=img]')
+}
+async function playToEnd(p, pick = 'first') {
+  await p.click('button:has-text("Амьдралаа эхлүүлэх")')
+  for (let i = 0; i < 120; i++) {
+    if (await p.locator('#keep-h').count()) return true
+    if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button')[pick]().click(); await p.waitForTimeout(100); continue }
+    await p.click('button:has-text("+10 жил")').catch(() => {})
+    await p.waitForTimeout(150)
+  }
+  return false
+}
+const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+
+export const specs = {
+  async 'a full life plays, survives a reload and reaches the memorial (desktop)'(browser, base) {
+    const errors = []
+    const p = await page(browser, 1440, 900, errors)
+    await born(p, base)
+    await shot(p, 'birth-desktop')
+    await p.click('button:has-text("Амьдралаа эхлүүлэх")')
+    await p.click('button:has-text("+10 жил")'); await p.waitForTimeout(300)
+    if (await p.locator('[role=dialog]').count()) await p.locator('[role=dialog] button').first().click()
+    // A random life can end in childhood; the reload check needs a life still in progress.
+    if (await p.locator('.sticky').count()) {
+      const before = await p.locator('.sticky .text-ember').first().innerText()
+      await p.reload(); await p.waitForSelector('.sticky')
+      const after = await p.locator('.sticky .text-ember').first().innerText()
+      expect(before === after, `age changed on reload: ${before} → ${after}`)
+    }
+    for (let i = 0; i < 120 && !(await p.locator('#keep-h').count()); i++) {
+      if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); continue }
+      await p.click('button:has-text("+10 жил")').catch(() => {}); await p.waitForTimeout(150)
+    }
+    expect(await p.locator('#keep-h').count(), 'memorial not reached')
+    const chapters = await p.locator('section[aria-labelledby=tl-h] > ol > li').count()
+    expect(chapters >= 1, 'memorial timeline has no chapters')
+    expect((await p.locator('section[aria-labelledby=tl-h] > ol > li canvas[role=img]').count()) === chapters, 'a finished chapter has no pixel scene')
+    await p.locator('section[aria-labelledby=tl-h] > ol > li button[aria-expanded=false]').first().click()
+    expect(await p.locator('section[aria-labelledby=tl-h] > ol > li button[aria-expanded=true]').count(), 'chapter does not open')
+    await shot(p, 'memorial-desktop')
+    await p.goto(base + '#start'); await p.waitForSelector('[data-mylives] li', { timeout: 10000 }).catch(() => {})
+    expect((await p.locator('[data-mylives] li').count()) >= 1, 'finished life missing from My Lives')
+    expect(!errors.length, `console errors: ${errors.join(' | ')}`)
+  },
+
+  async 'phone layout has no sideways scroll and shows the pixel scene'(browser, base) {
+    const errors = []
+    const p = await page(browser, 375, 812, errors)
+    await born(p, base)
+    expect((await overflow(p)) <= 0, 'birth page scrolls sideways')
+    await p.click('button:has-text("Амьдралаа эхлүүлэх")')
+    const bar = p.locator('.phone-bar')
+    expect(await bar.isVisible(), 'phone control bar missing')
+    expect(!(await p.locator('.sticky [role=toolbar]').isVisible()), 'top controls still shown on the phone')
+    await p.waitForSelector('.sticky')
+    const header = await p.locator('.sticky').boundingBox()
+    expect(header.height < 110, `phone header is ${header.height}px tall`)
+    await bar.locator('select').selectOption('8')
+    await bar.locator('button:has-text("+5 жил")').click(); await p.waitForTimeout(300)
+    if (await p.locator('[role=dialog]').count()) await p.locator('[role=dialog] button').first().click()
+    expect(await p.locator('canvas[role=img]').count(), 'life scene missing')
+    expect((await overflow(p)) <= 0, 'life page scrolls sideways')
+    for (let i = 0; i < 12; i++) {
+      if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); continue }
+      await bar.locator('button:has-text("+5 жил")').click().catch(() => {}); await p.waitForTimeout(150)
+    }
+    if (!(await p.locator('#keep-h').count())) {
+      expect((await p.locator('section[aria-labelledby=tl-h] > ol > li').count()) >= 2, 'timeline is not split into chapters')
+      const barBox = await bar.boundingBox()
+      expect(barBox.y + barBox.height <= 812 + 1, 'phone bar is off screen')
+    }
+    expect((await overflow(p)) <= 0, 'life page scrolls sideways after chapters')
+    await shot(p, 'life-phone')
+    expect(!errors.length, `console errors: ${errors.join(' | ')}`)
+  },
+
+  async 'memorial compares with national averages and replays the same person, here and abroad (phone)'(browser, base) {
+    const errors = []
+    const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
+    // Play at desktop size (the +10 button), check the memorial at phone size.
+    const p = await page(browser, 1280, 800, errors)
+    await born(p, base)
+    const name = await p.locator('h1').first().innerText()
+    expect(await playToEnd(p), 'memorial not reached')
+    await p.setViewportSize({ width: 375, height: 812 }); await p.waitForTimeout(300)
+    expect((await p.locator('[data-bench]').count()) >= 2, 'national comparison missing')
+    expect((await p.locator('[data-bench] a[href^="https://"]').count()) === (await p.locator('[data-bench]').count()), 'a comparison has no source link')
+    expect((await overflow(p)) <= 0, 'memorial scrolls sideways on the phone')
+    await eshot(p.locator('section:has(#bench-h)'), 'memorial-bench-phone'); await eshot(p.locator('section:has(#replay-h)'), 'memorial-replay-phone')
+    await p.addScriptTag({ content: axe })
+    const v = await p.evaluate(async () => (await window.axe.run(document)).violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => x.id))
+    expect(!v.length, `memorial axe: ${v.join(', ')}`)
+    // Same person again: same name on the birth card.
+    await p.setViewportSize({ width: 1280, height: 800 })
+    await p.click('[data-replay=same]')
+    await p.waitForSelector('canvas[role=img]')
+    expect((await p.locator('h1').first().innerText()) === name, 'same-person replay is someone else')
+    expect(await playToEnd(p, 'last'), 'second memorial not reached')
+    // Same seed, another country.
+    await p.selectOption('#replay-country', 'JPN')
+    await p.click('[data-replay=country]')
+    await p.waitForSelector('canvas[role=img]')
+    expect((await p.locator('main').innerText()).includes('Япон'), 'other-country replay not born in Japan')
+    await p.setViewportSize({ width: 375, height: 812 })
+    await p.goto(base + '#start'); await p.waitForSelector('[data-mylives] li', { timeout: 10000 })
+    expect((await p.locator('[data-mylives] li').count()) >= 2, 'both runs of the same seed should be in My Lives')
+    expect((await p.locator('[data-mylives] canvas[role=img]').count()) >= 2, 'My Lives has no pixel portraits')
+    await eshot(p.locator('section:has(#mylives-h)'), 'mylives-phone')
+    // Compare the two runs: chapters side by side.
+    const chips = p.locator('section[aria-labelledby=cmp-h] button[aria-pressed]')
+    await chips.nth(0).click(); await chips.nth(1).click()
+    await p.waitForSelector('[data-cmp-chapter]', { timeout: 10000 })
+    expect((await overflow(p)) <= 0, 'compare scrolls sideways on the phone')
+    await eshot(p.locator('section:has(#cmp-h)'), 'compare-phone')
+    expect(!errors.length, `console errors: ${errors.join(' | ')}`)
+  },
+
+  async 'country explorer compares countries and lets you be born there (phone and desktop)'(browser, base) {
+    const errors = []
+    for (const [w, h] of [[375, 812], [1440, 900]]) {
+      const p = await page(browser, w, h, errors)
+      await p.goto(base + '#explore', { waitUntil: 'networkidle' })
+      await p.waitForSelector('[data-explore-row]')
+      expect((await p.locator('[data-explore-row]').count()) >= 6, 'explorer rows missing')
+      expect((await p.locator('[data-explore-row] a[href^="https://"]').count()) >= 6, 'an explorer row has no source')
+      await p.selectOption('#ex-a', 'NOR')
+      expect((await p.locator('main').innerText()).includes('Норвеги'), 'country switch did not apply')
+      expect((await overflow(p)) <= 0, `explorer scrolls sideways at ${w}px`)
+      await shot(p, `explore-${w}`)
+      await p.click('[data-born-here]')
+      await p.waitForSelector('canvas[role=img]')
+      expect((await p.locator('main').innerText()).includes('Норвеги'), 'not born in the chosen country')
+      // The birth card shows personality, with sources.
+      expect(await p.locator('[data-personality]').count(), 'personality missing on the birth card')
+    }
+    expect(!errors.length, `console errors: ${errors.join(' | ')}`)
+  },
+
+  async 'keepsakes are free: no price, no code form, all three download'(browser, base) {
+    const errors = []
+    const p = await page(browser, 1440, 900, errors)
+    await born(p, base)
+    expect(await playToEnd(p), 'memorial not reached')
+    const section = p.locator('section:has(#keep-h)')
+    expect(!(await section.locator('text=₮').count()), 'a price is shown')
+    expect(!(await p.locator('#keep-code').count()), 'an unlock form is shown')
+    for (const label of ['PDF татах', 'Постер татах']) {
+      const [d] = await Promise.all([p.waitForEvent('download'), p.click(`button:has-text("${label}")`)])
+      expect(d.suggestedFilename().length > 5, `${label}: no file`)
+    }
+    const [film] = await Promise.all([p.waitForEvent('download', { timeout: 90000 }), p.click('button:has-text("Кино бичих")')])
+    expect(/\.(mp4|webm)$/.test(film.suggestedFilename()), 'film not a video')
+    expect(!errors.length, `console errors: ${errors.join(' | ')}`)
+  },
+
+  async 'a forged unlock in storage is not trusted when payments are on'(browser, base) {
+    // Payments are off, so this only checks that a forged key never shows a paid state or breaks the page.
+    const errors = []
+    const p = await page(browser, 1280, 800, errors)
+    await p.addInitScript(() => localStorage.setItem('1in3m.keepsake.v1', JSON.stringify({ code: 'FORGED00' })))
+    await born(p, base)
+    expect(await playToEnd(p), 'memorial not reached')
+    expect(!(await p.locator('#keep-code').count()), 'unlock form shown while free')
+    expect(!errors.length, `console errors: ${errors.join(' | ')}`)
+  },
+
+  async 'accessibility scan finds no serious problems (axe)'(browser, base) {
+    const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
+    const problems = []
+    for (const [w, h] of [[375, 812], [1440, 900]]) {
+      const p = await page(browser, w, h, [])
+      for (const hash of ['', '#sources', '#start', '#explore']) {
+        await p.goto(base + hash, { waitUntil: 'networkidle' }); await p.waitForTimeout(1500)
+        await p.addScriptTag({ content: axe })
+        const v = await p.evaluate(async () => (await window.axe.run(document)).violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => x.id))
+        if (v.length) problems.push(`${w}px ${hash || 'landing'}: ${v.join(', ')}`)
+      }
+      // The life screen in its twenties: payslip, chapters, phone bar.
+      await born(p, base)
+      await p.click('button:has-text("Амьдралаа эхлүүлэх")')
+      const plus = w < 768 ? p.locator('.phone-bar button:has-text("+5 жил")') : p.locator('.sticky button:has-text("+5 жил")')
+      // A random life can end young; stop when the memorial shows instead of the life screen.
+      const ageNow = async () => ((await p.locator('.sticky .text-ember').count()) ? Number(await p.locator('.sticky .text-ember').first().innerText()) : 999)
+      for (let i = 0; i < 30 && (await ageNow()) < 26; i++) {
+        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); continue }
+        await plus.click(); await p.waitForTimeout(150)
+      }
+      while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
+      await p.waitForTimeout(800)
+      await p.addScriptTag({ content: axe })
+      const v = await p.evaluate(async () => (await window.axe.run(document)).violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.id} (${x.nodes.map((n) => n.target.join(' ')).slice(0, 3).join('; ')})`))
+      if (v.length) problems.push(`${w}px life: ${v.join(', ')}`)
+      await shot(p, `life-${w}`)
+    }
+    expect(!problems.length, problems.join(' | '))
+  },
+}

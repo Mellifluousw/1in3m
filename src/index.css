@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+/* 1in3M design tokens. Colours are the brand palette; never add new hues ad hoc. */
+@theme {
+  --color-ink: #101114;        /* deep charcoal: page ground */
+  --color-coal: #17181c;       /* soft black: raised surfaces */
+  --color-line: #26272d;       /* hairlines on dark */
+  --color-paper: #f3f0e9;      /* warm white: primary text */
+  --color-ember: #d78b55;      /* muted orange: the one accent */
+  --color-ember-deep: #b8703f;
+  --color-mist: #909095;       /* muted grey: secondary text */
+
+  --font-sans: "Onest", "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
+
+  /* Four type sizes plus a display size for the hero. */
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.4;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-lead: clamp(1.125rem, 1.4vw, 1.3125rem);
+  --text-lead--line-height: 1.55;
+  --text-title: clamp(2rem, 4.2vw, 3.25rem);
+  --text-title--line-height: 1.06;
+  --text-display: clamp(2.5rem, 6.4vw, 5.5rem);
+  --text-display--line-height: 1.02;
+
+  --ease-cine: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 80px; background: var(--color-ink); }
+  body {
+    @apply bg-ink text-paper font-sans antialiased;
+    font-size: var(--text-body);
+    line-height: 1.6;
+    overflow-x: clip;
+    font-feature-settings: "ss01", "cv11";
+  }
+  *, *::before, *::after { min-width: 0; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--color-ember); color: var(--color-ink); }
+  button:not(:disabled), [role='button'], [role='radio'], [role='tab'], label:has(input), summary, select { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-ember); outline-offset: 3px; border-radius: 6px; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8; }
+  .band { @apply py-24 sm:py-32; }
+  .kicker { @apply text-label text-ember font-medium; }
+  .hairline { @apply border-t border-line; }
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+    opacity: 0.06; mix-blend-mode: overlay; pointer-events: none;
+  }
+}
+
+/* Room for the phone control bar, so it never covers the last lines of the page or the footer. */
+@media (width < 48rem) {
+  body:has(.phone-bar) { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
+}

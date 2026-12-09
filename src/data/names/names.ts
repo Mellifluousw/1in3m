@@ -1,0 +1,44 @@
+/**
+ * Name pools for fictional characters. Names are combined at random; any resemblance to a real
+ * person is coincidental. Pools are common given and family names, not a census sample.
+ */
+export interface NamePool {
+  male: string[]
+  female: string[]
+  family: string[]
+  /** Female family name = male form + this suffix (Slavic/Kazakh surnames). */
+  femaleFamilySuffix?: string
+}
+
+export const MONGOLIAN = {
+  male: ['Тэмүүлэн', 'Бат-Эрдэнэ', 'Ганбаатар', 'Төгөлдөр', 'Билгүүн', 'Мөнх-Эрдэнэ', 'Энхбаяр', 'Баярсайхан', 'Эрдэнэбат', 'Тэмүүжин', 'Отгонбаяр', 'Батбаяр', 'Ариунболд', 'Тулга', 'Мөнхбат', 'Гантулга', 'Нямдорж', 'Цогтбаатар', 'Бямбасүрэн', 'Даваажав', 'Хүслэн', 'Анхбаяр', 'Сүхбат', 'Түвшинбаяр', 'Батжаргал', 'Номуун', 'Билэгт', 'Гэрэлт-Од', 'Чинзориг', 'Эрхэс'],
+  female: ['Анужин', 'Номин', 'Мишээл', 'Ариунзаяа', 'Сарнай', 'Оюунчимэг', 'Энхжин', 'Номин-Эрдэнэ', 'Солонго', 'Хулан', 'Уянга', 'Мөнхзул', 'Наранцэцэг', 'Болормаа', 'Цэцэгмаа', 'Энхтуяа', 'Отгонцэцэг', 'Гэрэлмаа', 'Мараал', 'Ариунаа', 'Үүрцайх', 'Индра', 'Сувд', 'Энхжаргал', 'Батцэцэг', 'Нандин', 'Тэнгэр', 'Хонгор', 'Есүй', 'Ану'],
+}
+
+/** Kazakh names, used for most births in Bayan-Ölgii (MODEL ASSUMPTION: 80%). */
+export const KAZAKH_MN = {
+  male: ['Ерлан', 'Нурлан', 'Асхат', 'Бауыржан', 'Серік', 'Айбек', 'Дәулет', 'Мұрат'],
+  female: ['Айгерім', 'Гүлнар', 'Динара', 'Жанар', 'Сәуле', 'Әйгерім', 'Аружан', 'Мөлдір'],
+}
+
+export const WORLD_NAMES: Record<string, NamePool> = {
+  KOR: { family: ['Kim', 'Lee', 'Park', 'Choi', 'Jung', 'Kang'], male: ['Min-jun', 'Ji-ho', 'Seo-jun', 'Do-yun', 'Hyun-woo'], female: ['Seo-yeon', 'Ji-woo', 'Ha-eun', 'Min-seo', 'Soo-ah'] },
+  JPN: { family: ['Sato', 'Suzuki', 'Takahashi', 'Tanaka', 'Watanabe', 'Ito'], male: ['Haruto', 'Ren', 'Sota', 'Yuto', 'Riku'], female: ['Yui', 'Hina', 'Sakura', 'Aoi', 'Mei'] },
+  CHN: { family: ['Wang', 'Li', 'Zhang', 'Liu', 'Chen', 'Yang'], male: ['Wei', 'Hao', 'Jun', 'Yu', 'Zhiwei'], female: ['Fang', 'Jing', 'Xin', 'Yan', 'Meilin'] },
+  USA: { family: ['Smith', 'Johnson', 'Williams', 'Brown', 'Garcia', 'Martinez', 'Lee'], male: ['James', 'Michael', 'Daniel', 'Noah', 'Ethan'], female: ['Emma', 'Olivia', 'Sophia', 'Ava', 'Mia'] },
+  GBR: { family: ['Smith', 'Jones', 'Taylor', 'Brown', 'Wilson', 'Evans'], male: ['Oliver', 'George', 'Harry', 'Jack', 'Thomas'], female: ['Amelia', 'Olivia', 'Isla', 'Emily', 'Grace'] },
+  DEU: { family: ['Müller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Meyer'], male: ['Lukas', 'Leon', 'Finn', 'Jonas', 'Paul'], female: ['Mia', 'Hannah', 'Emma', 'Lea', 'Sophie'] },
+  FRA: { family: ['Martin', 'Bernard', 'Dubois', 'Thomas', 'Robert', 'Petit'], male: ['Lucas', 'Hugo', 'Louis', 'Gabriel', 'Arthur'], female: ['Emma', 'Léa', 'Chloé', 'Manon', 'Camille'] },
+  AUS: { family: ['Smith', 'Jones', 'Williams', 'Brown', 'Wilson', 'Nguyen'], male: ['Jack', 'William', 'Oliver', 'Lucas', 'Henry'], female: ['Charlotte', 'Olivia', 'Isla', 'Ava', 'Chloe'] },
+  CAN: { family: ['Smith', 'Tremblay', 'Martin', 'Roy', 'Brown', 'Wilson'], male: ['Liam', 'Noah', 'William', 'Félix', 'Benjamin'], female: ['Olivia', 'Emma', 'Charlotte', 'Léa', 'Chloe'] },
+  IND: { family: ['Sharma', 'Patel', 'Singh', 'Kumar', 'Reddy', 'Iyer'], male: ['Aarav', 'Arjun', 'Rohan', 'Vikram', 'Rahul'], female: ['Ananya', 'Priya', 'Diya', 'Kavya', 'Isha'] },
+  RUS: { family: ['Иванов', 'Смирнов', 'Кузнецов', 'Попов', 'Соколов'], male: ['Александр', 'Дмитрий', 'Максим', 'Иван', 'Артём'], female: ['Анастасия', 'Мария', 'Анна', 'Екатерина', 'Дарья'], femaleFamilySuffix: 'а' },
+  KAZ: { family: ['Ахметов', 'Жумабаев', 'Касымов', 'Нурланов', 'Сериков'], male: ['Нурлан', 'Ерлан', 'Асхат', 'Арман', 'Данияр'], female: ['Айгерим', 'Динара', 'Жанар', 'Сауле', 'Алия'], femaleFamilySuffix: 'а' },
+  THA: { family: ['Saetang', 'Srisuk', 'Wongsa', 'Chaiyaporn', 'Boonmee'], male: ['Somchai', 'Anan', 'Krit', 'Nattapong', 'Prasert'], female: ['Siriporn', 'Ploy', 'Kanya', 'Malee', 'Naree'] },
+  SGP: { family: ['Tan', 'Lim', 'Lee', 'Ng', 'Wong', 'Kumar'], male: ['Wei Jie', 'Jun Hao', 'Ryan', 'Arif', 'Ethan'], female: ['Hui Min', 'Xin Yi', 'Nur Aisyah', 'Priya', 'Chloe'] },
+  VNM: { family: ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Vũ'], male: ['Minh', 'Huy', 'Khang', 'Bảo', 'Phúc'], female: ['Linh', 'Lan', 'Mai', 'Ngọc', 'Trang'] },
+  BRA: { family: ['Silva', 'Santos', 'Oliveira', 'Souza', 'Pereira', 'Costa'], male: ['Miguel', 'Arthur', 'Gabriel', 'Lucas', 'Pedro'], female: ['Helena', 'Alice', 'Laura', 'Maria', 'Júlia'] },
+  NGA: { family: ['Okafor', 'Adeyemi', 'Bello', 'Eze', 'Ibrahim', 'Okonkwo'], male: ['Chinedu', 'Emeka', 'Tunde', 'Musa', 'Ifeanyi'], female: ['Ngozi', 'Amaka', 'Funmi', 'Aisha', 'Chiamaka'] },
+  SWE: { family: ['Andersson', 'Johansson', 'Karlsson', 'Nilsson', 'Eriksson', 'Larsson'], male: ['William', 'Liam', 'Hugo', 'Elias', 'Oscar'], female: ['Alice', 'Maja', 'Elsa', 'Astrid', 'Wilma'] },
+  NOR: { family: ['Hansen', 'Johansen', 'Olsen', 'Larsen', 'Andersen', 'Pedersen'], male: ['Jakob', 'Emil', 'Noah', 'Filip', 'Aksel'], female: ['Nora', 'Emma', 'Ella', 'Sofie', 'Ingrid'] },
+}

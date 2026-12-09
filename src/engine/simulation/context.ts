@@ -1,0 +1,44 @@
+import { countryByIso } from '../../data/countries/countries'
+import { averageMonthlyWage, economyYear, type EconomyYear } from '../finance/economy'
+import type { Rng } from '../rng/rng'
+import type { Bilingual, Character, LifeState, RecordedDecision } from '../types'
+
+export const b = (mn: string, en: string): Bilingual => ({ mn, en })
+
+export interface Ctx {
+  ch: Character
+  seed: string
+  econ: EconomyYear
+  /** Average monthly wage where the character lives, in the engine's money unit. */
+  W: number
+  home: string
+  balanced: boolean
+  decisions: RecordedDecision[]
+}
+
+/**
+ * Average wage at the current location expressed in the HOME money unit:
+ * abroad, wages scale by the ratio of GDP per capita (PPP). MODEL ASSUMPTION.
+ */
+export function wageAt(ch: Character, iso3: string): number {
+  const home = ch.identity.birthplace.countryIso
+  const Wh = averageMonthlyWage(home)
+  if (iso3 === home) return Wh
+  return Wh * (countryByIso(iso3).gdpPppPerCapita / countryByIso(home).gdpPppPerCapita)
+}
+
+export function makeCtx(ch: Character, s: LifeState, decisions: RecordedDecision[]): Ctx {
+  return {
+    ch,
+    seed: ch.seed,
+    econ: economyYear(ch.seed, s.location.countryIso, s.year),
+    W: wageAt(ch, s.location.countryIso),
+    home: ch.identity.birthplace.countryIso,
+    balanced: ch.setup.realism === 'balanced',
+    decisions,
+  }
+}
+
+export const isMongolia = (ctx: Ctx) => ctx.home === 'MNG'
+export const decided = (ctx: Ctx, id: string) => ctx.decisions.find((d) => d.decisionId === id)
+export type { Rng }
