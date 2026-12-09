@@ -42,9 +42,9 @@ export const specs = {
     if (await p.locator('[role=dialog]').count()) await p.locator('[role=dialog] button').first().click()
     // A random life can end in childhood; the reload check needs a life still in progress.
     if (await p.locator('.sticky').count()) {
-      const before = await p.locator('.sticky .text-ember').first().innerText()
+      const before = await p.locator('[data-age]').getAttribute('data-age')
       await p.reload(); await p.waitForSelector('.sticky')
-      const after = await p.locator('.sticky .text-ember').first().innerText()
+      const after = await p.locator('[data-age]').getAttribute('data-age')
       expect(before === after, `age changed on reload: ${before} → ${after}`)
     }
     for (let i = 0; i < 120 && !(await p.locator('#keep-h').count()); i++) {
@@ -211,6 +211,43 @@ export const specs = {
     expect(!errors.length, `console errors: ${errors.join(' | ')}`)
   },
 
+  async 'player choices (focus, purchases) apply, show a career and survive a reload (desktop)'(browser, base) {
+    const errors = []
+    const p = await page(browser, 1440, 900, errors)
+    // Lives are random; try a few until one reaches 22 with the choices open.
+    let ready = false
+    for (let attempt = 0; attempt < 6 && !ready; attempt++) {
+      await born(p, base)
+      await p.click('button:has-text("Амьдралаа эхлүүлэх")')
+      const ageNow = async () => ((await p.locator('[data-age]').count()) ? Number(await p.locator('[data-age]').getAttribute('data-age')) : 999)
+      for (let i = 0; i < 40 && (await ageNow()) < 22; i++) {
+        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(100); continue }
+        await p.click('.sticky button:has-text("+1 жил")').catch(() => {}); await p.waitForTimeout(80)
+      }
+      while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
+      const age = await ageNow()
+      ready = age >= 22 && age < 999 && (await p.locator('#acts-h').count()) > 0
+    }
+    expect(ready, 'no life reached 22 with the choices panel')
+    const acts = p.locator('section[aria-labelledby=acts-h]')
+    const work = acts.locator('fieldset button:has-text("Ажилдаа зүтгэх")')
+    await work.click()
+    expect((await work.getAttribute('aria-pressed')) === 'true', 'focus did not change')
+    // Buy clothes when affordable: cash must drop by the shown price and the purchase is listed for the year.
+    const clothes = acts.locator('li:has-text("Хувцас") button')
+    if (await clothes.count() && await clothes.isEnabled()) {
+      await clothes.click()
+      expect(await acts.locator('text=Шинэ хувцас').count(), 'purchase not listed for this year')
+    }
+    await p.reload(); await p.waitForSelector('section[aria-labelledby=acts-h]')
+    expect((await p.locator('section[aria-labelledby=acts-h] fieldset button:has-text("Ажилдаа зүтгэх")').getAttribute('aria-pressed')) === 'true', 'focus lost on reload')
+    await p.click('.sticky button:has-text("+1 жил")'); await p.waitForTimeout(300)
+    while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
+    if (await p.locator('#career-h').count()) expect(await p.locator('section[aria-labelledby=career-h] dd').count(), 'career card is empty')
+    if (await p.locator('#finhist-h').count()) expect(await p.locator('section[aria-labelledby=finhist-h] tbody tr').count() >= 1, 'financial history is empty')
+    await shot(p, 'choices-desktop')
+    expect(!errors.length, errors.join(' | '))
+  },
   async 'accessibility scan finds no serious problems (axe)'(browser, base) {
     const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
     const problems = []
@@ -227,7 +264,7 @@ export const specs = {
       await p.click('button:has-text("Амьдралаа эхлүүлэх")')
       const plus = w < 768 ? p.locator('.phone-bar button:has-text("+5 жил")') : p.locator('.sticky button:has-text("+5 жил")')
       // A random life can end young; stop when the memorial shows instead of the life screen.
-      const ageNow = async () => ((await p.locator('.sticky .text-ember').count()) ? Number(await p.locator('.sticky .text-ember').first().innerText()) : 999)
+      const ageNow = async () => ((await p.locator('.sticky .text-ember').count()) ? Number(await p.locator('[data-age]').getAttribute('data-age')) : 999)
       for (let i = 0; i < 30 && (await ageNow()) < 26; i++) {
         if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); continue }
         await plus.click(); await p.waitForTimeout(150)

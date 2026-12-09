@@ -1,5 +1,7 @@
 import { countryByIso } from '../../data/countries/countries'
 import { occupationById } from '../../data/occupations/occupations'
+import { levelName } from '../../engine/career/career'
+import { businessType } from '../../engine/career/business'
 import type { Bilingual, Life, LifeState } from '../../engine/types'
 
 /**
@@ -28,10 +30,16 @@ export const workingYears = (life: Life) => life.records.filter((r) => !!r.occup
 /** What the character does now: a job with its years, a business, studies, retirement, or the year's activity. */
 export function roleOf(life: Life): { title: Bilingual; detail?: Bilingual } {
   const s = life.state
+  if (s.job && s.employment) {
+    const occ = occupationById(s.job.occupationId)
+    const lv = levelName(s.employment.occupationId, s.employment.level)
+    return { title: occ.name, detail: lv ? b(`${lv.mn} · ${s.employment.employer.mn}`, `${lv.en} · ${s.employment.employer.en}`) : s.employment.employer }
+  }
   if (s.job) {
     const occ = occupationById(s.job.occupationId)
     return { title: occ.name, detail: b(`${s.job.years} дахь жил${s.job.abroad ? ' · гадаадад' : ''}`, `year ${s.job.years}${s.job.abroad ? ' · abroad' : ''}`) }
   }
+  if (s.business && s.businessKind) return { title: businessType(s.businessKind).name, detail: b(`Өөрийн бизнес · ${s.business.years} дахь жил`, `Own business · year ${s.business.years}`) }
   if (s.business) return { title: b('Өөрийн бизнес', 'Own business'), detail: b(`${s.business.years} дахь жил`, `year ${s.business.years}`) }
   if (s.retired) return { title: b('Тэтгэвэрт', 'Retired') }
   if (s.studying) {
@@ -78,3 +86,6 @@ export function lifeMap(life: Life): MapCell[] {
     return { age, happiness: r ? r.happiness : null, big: big?.title, expected: age === exp, current: age === cur }
   })
 }
+
+/** Has this life anything to show on the career card? */
+export const hasCareer = (life: Life) => !!(life.state.job || life.state.business || life.state.careerHistory?.length || life.state.benefit)

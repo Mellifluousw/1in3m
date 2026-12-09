@@ -15,8 +15,8 @@ describe('restoring a saved life', () => {
     expect(r.life?.character.identity.displayName).toBe(l.character.identity.displayName)
   })
 
-  it('hands back a life from older rules so the player can start again as the same person', () => {
-    const saved = { seed: 'old-one', setup: MN, decisions: [], engineVersion: ENGINE_VERSION - 1, years: 12 }
+  it('hands back a life from rules this build no longer has (v5) so the player can start again as the same person', () => {
+    const saved = { seed: 'old-one', setup: MN, decisions: [], engineVersion: 5, years: 12 }
     const r = restoreFrom(saved)
     expect(r.life).toBeNull()
     expect(r.error).toBe('version')

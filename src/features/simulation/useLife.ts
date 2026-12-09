@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { lifeAchievements } from '../../engine/achievements/achievements'
 import { summarize } from '../../engine/simulation/biography'
 import { dailyDate } from '../challenge/daily'
-import { advance, choose as engineChoose, createLife, settle } from '../../engine/simulation/simulation'
-import { ENGINE_VERSION, type Life } from '../../engine/types'
+import { act as engineAct, advance, choose as engineChoose, createLife, settle } from '../../engine/simulation/simulation'
+import { isSupportedVersion, type Life } from '../../engine/types'
 import { addHistory, runKey, loadCurrent, saveCurrent, type SavedLife } from './lifeStore'
 
 export const SPEEDS = [1, 2, 4, 8, 16] as const
@@ -24,8 +24,8 @@ export function stepLife(cur: Life, years: number): Life {
  */
 export function restoreFrom(saved: SavedLife | null): { life: Life | null; error?: 'version'; stale?: SavedLife } {
   if (!saved) return { life: null }
-  if (saved.engineVersion !== ENGINE_VERSION) return { life: null, error: 'version', stale: saved }
-  let life = createLife(saved.seed, saved.setup)
+  if (!isSupportedVersion(saved.engineVersion)) return { life: null, error: 'version', stale: saved }
+  let life = createLife(saved.seed, saved.setup, saved.engineVersion)
   let guard = 0
   while (life.records.length < saved.years && life.state.alive && guard++ < 400) {
     life = advance(life, saved.decisions)
@@ -46,7 +46,7 @@ export function useLife() {
 
   useEffect(() => {
     if (!life) return
-    saveCurrent({ seed: life.character.seed, setup: life.character.setup, decisions: life.decisions, engineVersion: ENGINE_VERSION, years: life.records.length })
+    saveCurrent({ seed: life.character.seed, setup: life.character.setup, decisions: life.decisions, engineVersion: life.character.engineVersion, years: life.records.length })
     if (!life.state.alive && saved.current !== runKey({ seed: life.character.seed, setup: life.character.setup, decisions: life.decisions })) {
       saved.current = runKey({ seed: life.character.seed, setup: life.character.setup, decisions: life.decisions })
       const s = summarize(life)
@@ -54,7 +54,7 @@ export function useLife() {
         seed: life.character.seed,
         setup: life.character.setup,
         decisions: life.decisions,
-        engineVersion: ENGINE_VERSION,
+        engineVersion: life.character.engineVersion,
         name: life.character.identity.displayName,
         birthplace: life.character.identity.birthplace.name,
         birthYear: life.character.identity.birthYear,
@@ -81,10 +81,19 @@ export function useLife() {
   }, [playing, life, speed, step])
 
   const choose = useCallback((optionId: string) => setLife((cur) => (cur && cur.pending ? stepLife(engineChoose(cur, optionId), 0) : cur)), [])
+  /** A player action (engine v7): applied now, saved with the life, replayed on reload. */
+  const act = useCallback((id: string, option: string) => setLife((cur) => {
+    if (!cur || cur.pending || !cur.state.alive) return cur
+    try {
+      return engineAct(cur, id, option)
+    } catch {
+      return cur
+    }
+  }), [])
   const start = useCallback((l: Life) => {
     setPlaying(false)
     setLife(l)
   }, [])
 
-  return { life, error, stale, playing, setPlaying, speed, setSpeed, step, choose, start }
+  return { life, error, stale, playing, setPlaying, speed, setSpeed, step, choose, start, act }
 }

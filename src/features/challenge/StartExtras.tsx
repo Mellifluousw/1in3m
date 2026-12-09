@@ -5,7 +5,7 @@ import { ALL_ACHIEVEMENTS, unlocked } from '../../engine/achievements/achievemen
 import { averageMonthlyWage } from '../../engine/finance/economy'
 import { summarize } from '../../engine/simulation/biography'
 import { createLife, replay } from '../../engine/simulation/simulation'
-import { ENGINE_VERSION, type Bilingual, type Life } from '../../engine/types'
+import { isSupportedVersion, type Bilingual, type Life } from '../../engine/types'
 import { go } from '../../hooks/useRoute'
 import { formatNumber } from '../../utils/format'
 import { newSaved, runKey, saveCurrent, type HistoryEntry } from '../simulation/lifeStore'
@@ -90,9 +90,9 @@ function Badges({ history }: { history: HistoryEntry[] }) {
 
 /** Rebuild a finished life from its seed and decisions. */
 function rebuild(h: HistoryEntry): Life | null {
-  if (h.engineVersion !== ENGINE_VERSION) return null
+  if (!isSupportedVersion(h.engineVersion)) return null
   try {
-    return replay(h.seed, h.setup, h.decisions)
+    return replay(h.seed, h.setup, h.decisions, h.engineVersion)
   } catch {
     return null
   }
@@ -110,7 +110,7 @@ function LifeMap({ life }: { life: Life }) {
 
 function Compare({ history }: { history: HistoryEntry[] }) {
   const { pick, lang } = useI18n()
-  const comparable = history.filter((h) => h.engineVersion === ENGINE_VERSION)
+  const comparable = history.filter((h) => isSupportedVersion(h.engineVersion))
   const [picked, setPicked] = useState<string[]>([])
   const lives = useMemo(() => picked.map((k) => comparable.find((h) => runKey(h) === k)).filter(Boolean).map((h) => rebuild(h!)).filter((l): l is Life => !!l), [picked, comparable])
   const split = useMemo(() => (lives.length === 2 ? splitPoint(lives[0], lives[1]) : null), [lives])

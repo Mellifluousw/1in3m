@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+import { restoreFrom } from '../../features/simulation/useLife'
+import { ENGINE_VERSION } from '../types'
+import fixture from './__fixtures__/v6-lives.json'
+import { fingerprint } from './fingerprint'
+import { createLife, replay, runToEnd } from './simulation'
+
+/**
+ * Saved lives must keep working after an update. The fixture was recorded with the v6 engine before any v7
+ * rule existed; a life created as v6 must still play out exactly the same, choice for choice.
+ */
+describe('engine compatibility', () => {
+  it('v6 lives replay exactly as they did under the v6 engine', () => {
+    for (const [seed, fp] of Object.entries(fixture as Record<string, string>)) {
+      const [, mode, n] = seed.split('-')
+      const i = Number(n)
+      const life = runToEnd(createLife(seed, { version: 1, mode: mode as 'mongolia' | 'world', gender: 'random', decade: 'random', realism: i % 2 ? 'balanced' : 'realistic' }, 6), i % 3 === 0 ? 'first' : 'random')
+      expect(fingerprint(life), seed).toBe(fp)
+    }
+  })
+
+  it('a v6 save in progress restores under v6 rules, and replay() accepts it', () => {
+    const setup = { version: 1, mode: 'mongolia', gender: 'random', decade: 'random', realism: 'balanced' } as const
+    const done = runToEnd(createLife('compat-1', setup, 6), 'first')
+    const again = replay('compat-1', setup, done.decisions, 6)
+    expect(fingerprint(again)).toBe(fingerprint(done))
+    const { life, error } = restoreFrom({ seed: 'compat-1', setup, decisions: done.decisions.filter((d) => d.age < 30), engineVersion: 6, years: 30 })
+    expect(error).toBeUndefined()
+    expect(life?.character.engineVersion).toBe(6)
+    expect(life?.records.length).toBe(30)
+  })
+
+  it('new lives use the current engine and unknown versions are refused', () => {
+    const setup = { version: 1, mode: 'world', gender: 'random', decade: 'random', realism: 'balanced' } as const
+    expect(createLife('compat-2', setup).character.engineVersion).toBe(ENGINE_VERSION)
+    expect(restoreFrom({ seed: 'x', setup, decisions: [], engineVersion: 5, years: 3 }).error).toBe('version')
+  })
+})

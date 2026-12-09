@@ -6,7 +6,13 @@ import type { Kinship } from './family/kin'
 export type { Bilingual, SkillId }
 
 /** Bump when rules change in a way that changes outcomes. Saved lives keep their version. */
-export const ENGINE_VERSION = 6
+export const ENGINE_VERSION = 7
+/**
+ * Rule sets this build can still replay exactly. New rules are switched on by the life's own engine version
+ * (`rulesV7` etc.), so a life started under v6 keeps playing by v6 rules after an update.
+ */
+export const SUPPORTED_ENGINE_VERSIONS = [6, 7] as const
+export const isSupportedVersion = (v: number) => (SUPPORTED_ENGINE_VERSIONS as readonly number[]).includes(v)
 
 export type SimMode = 'mongolia' | 'world'
 export type GenderPref = 'random' | 'female' | 'male'
@@ -167,6 +173,52 @@ export interface LifeState {
   abroadSince?: number
   /** Chose to stay abroad for good. */
   settledAbroad?: boolean
+  // ——— engine v7: careers and personal money ———
+  employment?: Employment
+  careerHistory?: CareerEntry[]
+  lifestyle?: Lifestyle
+  yearFocus?: YearFocus
+  /** Age when each thing was bought (phone, computer); cars and homes keep their value in `car` / `property`. */
+  owned?: { phone?: number; computer?: number }
+  /** Part of `debt` that is a consumer loan (higher interest). */
+  consumerDebt?: number
+  /** Unemployment benefit still to be paid, in months, and its monthly amount. */
+  benefit?: { months: number; monthly: number }
+  /** Last job's level, so a new job can start a step below it. */
+  lastLevel?: number
+  /** Business type (v7). */
+  businessKind?: BusinessKind
+}
+
+export type BusinessKind = 'shop' | 'cafe' | 'online' | 'construction' | 'camp'
+
+export type Lifestyle = 'thrifty' | 'normal' | 'comfortable'
+/** What the character puts first this year (engine v7). Changeable at any time; no question needed. */
+export type YearFocus = 'work' | 'balance' | 'family' | 'health' | 'growth' | 'hobby'
+
+/** The current job in detail (engine v7). `s.job` stays the short form the older rules use. */
+export interface Employment {
+  occupationId: string
+  employer: Bilingual
+  /** 0 junior, 1 specialist, 2 senior, 3 lead, 4 manager. */
+  level: number
+  /** Gross monthly pay at the economy's normal level, real terms. */
+  pay: number
+  since: number
+  /** Age of the last promotion or start, for the time-in-level rule. */
+  levelSince: number
+}
+
+export interface CareerEntry {
+  kind: 'job' | 'business'
+  occupationId: string
+  employer: Bilingual
+  level: number
+  from: number
+  to?: number
+  end?: 'promoted' | 'moved' | 'laidoff' | 'quit' | 'closed' | 'retired' | 'study' | 'abroad' | 'business'
+  /** Last gross monthly pay (job) or business value (business). */
+  pay: number
 }
 
 export interface EventRecord {
@@ -195,6 +247,10 @@ export interface YearRecord {
   relationships: number
   career: number
   events: EventRecord[]
+  /** Engine v7: employer this year. */
+  employer?: Bilingual
+  /** Money for the year: monthly take-home and spending, and end-of-year savings and debt. */
+  fin?: { income: number; expenses: number; savings: number; debt: number }
 }
 
 export interface DecisionOption {

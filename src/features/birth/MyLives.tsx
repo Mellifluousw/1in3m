@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useI18n } from '../../app/i18n'
 import { createLife } from '../../engine/simulation/simulation'
-import { ENGINE_VERSION } from '../../engine/types'
+import { isSupportedVersion } from '../../engine/types'
 import { go } from '../../hooks/useRoute'
 import { PixelCanvas } from '../pixel/PixelArt'
 import { portraitOf } from '../pixel/pixel'
@@ -12,9 +12,9 @@ const b = (mn: string, en: string) => ({ mn, en })
 /** Pixel portrait of a past life at the age it reached. Old saves from another engine show a plain tile. */
 function Portrait({ h }: { h: HistoryEntry }) {
   const buf = useMemo(() => {
-    if (h.engineVersion !== ENGINE_VERSION) return null
+    if (!isSupportedVersion(h.engineVersion)) return null
     try {
-      return portraitOf(createLife(h.seed, h.setup).character, h.yearsLived)
+      return portraitOf(createLife(h.seed, h.setup, h.engineVersion).character, h.yearsLived)
     } catch {
       return null
     }
@@ -34,7 +34,7 @@ export default function MyLives({ history }: { history: HistoryEntry[] }) {
   return (
     <ul className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" data-mylives>
       {history.map((h) => {
-        const current = h.engineVersion === ENGINE_VERSION
+        const current = isSupportedVersion(h.engineVersion)
         return (
           <li key={runKey(h)} className="flex flex-col rounded-2xl border border-line p-3">
             <Portrait h={h} />

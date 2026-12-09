@@ -4,7 +4,7 @@ import { vary } from '../simulation/texts'
 import { nameFor, type Kin } from '../family/kin'
 import { economyYear } from '../finance/economy'
 import { clamp } from '../probability/math'
-import { b, isMongolia, type Ctx } from '../simulation/context'
+import { b, isMongolia, type Ctx, rulesV7 } from '../simulation/context'
 import type { Rng } from '../rng/rng'
 import type { Bilingual, EventRecord, LifeState } from '../types'
 
@@ -217,7 +217,7 @@ export const EVENTS: EventDef[] = [
   },
   // ——— Adult: work and money ———
   {
-    id: 'promotion', category: 'career', p: (s) => (s.job && s.job.years >= 2 ? 0.06 + s.career / 1200 : 0),
+    id: 'promotion', category: 'career', p: (s, ctx) => (!rulesV7(ctx) && s.job && s.job.years >= 2 ? 0.06 + s.career / 1200 : 0),
     apply: (s, _ctx, r) => {
       s.earningsFactor *= 1.1; s.career = clamp(s.career + 8); s.happiness = clamp(s.happiness + 4)
       return { title: b('Албан тушаал дэвшив', 'Got promoted'), text: vary(r, [
@@ -227,7 +227,7 @@ export const EVENTS: EventDef[] = [
     },
   },
   {
-    id: 'layoff', category: 'career', severe: true, p: (s, ctx) => (s.job && !s.retired ? (ctx.econ.recession ? 0.1 : 0.03) * (1.2 - s.career / 200) : 0),
+    id: 'layoff', category: 'career', severe: true, p: (s, ctx) => (!rulesV7(ctx) && s.job && !s.retired ? (ctx.econ.recession ? 0.1 : 0.03) * (1.2 - s.career / 200) : 0),
     apply: (s, _ctx, r) => {
       s.job = null; s.happiness = clamp(s.happiness - 8)
       return { title: b('Ажилгүй болов', 'Lost the job'), text: vary(r, [
@@ -311,7 +311,7 @@ export const EVENTS: EventDef[] = [
     },
   },
   {
-    id: 'buy-car', category: 'finance', p: (s, ctx) => (s.car === 0 && s.cash > ctx.W * 14 && s.age >= 20 ? 0.3 : 0),
+    id: 'buy-car', category: 'finance', p: (s, ctx) => (!rulesV7(ctx) && s.car === 0 && s.cash > ctx.W * 14 && s.age >= 20 ? 0.3 : 0),
     apply: (s, ctx, r) => {
       const price = ctx.W * 8; s.cash -= price; s.car = price; s.happiness = clamp(s.happiness + 3)
       return { title: b('Машин авав', 'Bought a car'), text: vary(r, [

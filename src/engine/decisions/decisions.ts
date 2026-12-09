@@ -2,7 +2,10 @@ import { COUNTRIES, countryByIso } from '../../data/countries/countries'
 import { OCCUPATIONS } from '../../data/occupations/occupations'
 import { clamp } from '../probability/math'
 import { Rng } from '../rng/rng'
-import { b, decided, isMongolia, wageAt, type Ctx } from '../simulation/context'
+import { b, decided, isMongolia, rulesV7, wageAt, type Ctx } from '../simulation/context'
+import { BUSINESSES, businessType } from '../career/business'
+import { changeEmployer } from '../career/career'
+import { tz } from '../character/personality'
 import { nameFor } from '../family/kin'
 import { MN_ECONOMY } from '../../data/mongolia/places'
 import { EXAM, TEACHER_GRANT } from '../../data/mongolia/education'
@@ -28,7 +31,7 @@ export function homePrice(s: LifeState, ctx: Ctx): number {
   if (ubHome(s) && ctx.home === 'MNG') return MN_ECONOMY.ubApartmentPricePerM2.value * UB_HOME_M2
   return ctx.W * (s.location.settlement === 'capital' ? 60 : 40)
 }
-import type { Bilingual, DecisionOption, EventRecord, LifeState, SkillId } from '../types'
+import type { Bilingual, BusinessKind, DecisionOption, EventRecord, LifeState, SkillId } from '../types'
 
 /**
  * Decision database. Every option has short- and long-term effects and real uncertainty:
@@ -73,7 +76,7 @@ function moveTo(s: LifeState, ctx: Ctx, where: 'capital' | 'abroad' | 'city' | '
   s.livingWithParents = false
 }
 
-function startBusiness(s: LifeState, ctx: Ctx, r: Rng, capital: number): EventRecord {
+function startBusiness(s: LifeState, ctx: Ctx, r: Rng, capital: number, kind: BusinessKind = 'shop'): EventRecord {
   const skill = (s.skills.trade + s.skills.tech + s.skills.english) / 3
   const p = clamp(0.35 + (skill - 50) / 250 + (ctx.econ.boom ? 0.1 : 0) - (ctx.econ.recession ? 0.15 : 0) + (s.cash > ctx.W * 12 ? 0.08 : 0), 0.1, 0.7)
   const invested = Math.min(Math.max(s.cash, 0), capital)
@@ -84,6 +87,11 @@ function startBusiness(s: LifeState, ctx: Ctx, r: Rng, capital: number): EventRe
   if (r.chance(p)) {
     s.business = { value: capital * (1.2 + r.next()), years: 0 }
     s.happiness = clamp(s.happiness + 6)
+    // v7: the owner leaves the job to run it full time.
+    if (rulesV7(ctx)) {
+      s.businessKind = kind
+      s.job = null
+    }
     return ev('business-start', b('Бизнес эхлүүлсэн', 'Started a business'), b('Эхний жил шөнө дунд хүртэл ажиллаж, амралтын өдөр гэж мэдсэнгүй. Жилийн эцэст анхны ашгаа гэр бүлтэйгээ хуваалцав.', 'The first year meant working past midnight with no weekends. At year’s end you shared the first profit with your family.'), why)
   }
   s.happiness = clamp(s.happiness - 8)
@@ -663,6 +671,27 @@ export const DECISIONS: DecisionDef[] = [
     },
   },
   {
+    // v7: a business idea, only when there is a job to leave and savings to start with.
+    id: 'startBiz',
+    due: (s, ctx) => rulesV7(ctx) && !!s.job && !s.business && !s.retired && s.age >= 25 && s.age <= 55 && s.cash + s.investments >= ctx.W * 3 &&
+      roll(ctx, 'startBiz', s.age).chance(clamp(0.035 + tz(ctx.ch.personality, 'openness') * 0.01, 0.01, 0.07)),
+    title: () => b('Өөрийн бизнес эхлүүлэх үү?', 'Start a business of your own?'),
+    text: (s, ctx) => b(`Нэг найз чинь хамтдаа бизнес эхлүүлэхийг санал болгов. Хуримтлал чинь ${Math.round((s.cash + s.investments) / ctx.W)} сарын дундаж цалинтай тэнцэнэ; дутууг нь зээлээр.`, `A friend suggests starting a business together. Your savings equal ${Math.round((s.cash + s.investments) / ctx.W)} months of the average wage; a loan would cover the rest.`),
+    options: (_s, ctx) => {
+      const r = roll(ctx, 'startBiz-kinds', 0)
+      const kinds = r.shuffle(BUSINESSES.filter((x) => !x.mongoliaOnly || isMongolia(ctx))).slice(0, 2)
+      return [
+        ...kinds.map((k) => opt(k.kind, k.name.mn, k.name.en, `Эхлэх хөрөнгө ~${k.capital} сарын цалин. Ажлаасаа гарна; амжилт баталгаагүй.`, `Start-up capital ~${k.capital} months of wages. You leave your job; success is not guaranteed.`)),
+        opt('notNow', 'Одоо биш, ажлаа хийнэ', 'Not now, keep the job', 'Тогтвортой цалин.', 'A steady wage.'),
+      ]
+    },
+    apply: (s, ctx, o, r) => {
+      if (o === 'notNow') return ev('biz-no', b('Ажлаа үргэлжлүүлэв', 'Kept the job'), b('Санааг нь сонирхолтой гэж бодсон ч тогтвортой цалингаа сонгов.', 'The idea was tempting, but you chose the steady wage.'))
+      const t = businessType(o as BusinessKind)
+      return startBusiness(s, ctx, r, ctx.W * t.capital, t.kind)
+    },
+  },
+  {
     id: 'jobOffer',
     due: (s, ctx) => !!s.job && s.age >= 23 && s.age <= 55 && !s.retired && roll(ctx, 'jobOffer', s.age).chance(0.07),
     title: () => b('Гэнэтийн ажлын санал', 'An unexpected job offer'),
@@ -674,7 +703,8 @@ export const DECISIONS: DecisionDef[] = [
     apply: (s, ctx, o, r) => {
       if (o === 'accept') {
         moveTo(s, ctx, s.location.settlement === 'capital' ? 'city' : 'capital', r)
-        s.earningsFactor *= 1.12
+        if (rulesV7(ctx)) changeEmployer(s, ctx, r, 0.15 + r.next() * 0.1)
+        else s.earningsFactor *= 1.12
         s.career = clamp(s.career + 6)
         s.relationships = clamp(s.relationships - 5)
         return ev('job-offer-yes', b('Шинэ ажилд орлоо', 'Took the new job'), b('Ачаагаа баглаад шинэ хот руу нүүв. Шинэ ажлын өрөөний цонхноос харагдах үзэмж чамд таалагдав.', 'You packed up and moved to a new city. You liked the view from your new office window.'))

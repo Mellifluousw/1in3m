@@ -11,8 +11,12 @@ import { jobFindChance } from '../finance/labour'
 import { MAX_AGE, calibrate, individualQ } from '../mortality/mortality'
 import { clamp } from '../probability/math'
 import { Rng } from '../rng/rng'
-import { ENGINE_VERSION, type BirthSetup, type Character, type EventRecord, type Life, type LifeState, type RecordedDecision, type SkillId, type Stage } from '../types'
-import { b, isMongolia, makeCtx, type Ctx } from './context'
+import { ENGINE_VERSION, isSupportedVersion, type BirthSetup, type Character, type EventRecord, type Life, type LifeState, type RecordedDecision, type SkillId, type Stage } from '../types'
+import { b, isMongolia, makeCtx, rulesV7, type Ctx } from './context'
+import { careerYear, grossPay, reconcile } from '../career/career'
+import { businessType } from '../career/business'
+import { ACT_PREFIX, CONSUMER_RATE, LIFESTYLE, actionById, isAct } from '../finance/actions'
+import { autopilot } from '../finance/autopilot'
 import { vary, withUsedTexts } from './texts'
 import { TEACHER_GRANT } from '../../data/mongolia/education'
 import { AIMAGS } from '../../data/mongolia/places'
@@ -75,8 +79,9 @@ function initialState(ch: Character): LifeState {
   }
 }
 
-export function createLife(seed: string, setup: BirthSetup): Life {
-  const character = generateCharacter(seed, setup)
+export function createLife(seed: string, setup: BirthSetup, engineVersion: number = ENGINE_VERSION): Life {
+  if (!isSupportedVersion(engineVersion)) throw new Error(`Engine v${engineVersion} is not supported by this build.`)
+  const character = { ...generateCharacter(seed, setup), engineVersion }
   return { character, state: initialState(character), records: [], decisions: [], pending: null, carry: [] }
 }
 
@@ -166,7 +171,24 @@ function eligibleJobs(s: LifeState, ctx: Ctx): Occupation[] {
 function work(s: LifeState, ctx: Ctx, r: Rng, out: EventRecord[]) {
   const adult = s.age >= 18 || (s.age >= 16 && s.studying === null)
   if (!adult || s.studying || s.retired) return
-  if (s.business) {
+  const v7 = rulesV7(ctx)
+  const cr = v7 ? Rng.from(ctx.seed, 'career', s.age) : r
+  if (v7) reconcile(s, ctx, cr)
+  if (s.business && v7) {
+    // v7: each business type has its own growth, spread and closing risk (career/business.ts).
+    const t = businessType(s.businessKind)
+    s.business.years++
+    const fail = clamp(t.fail - s.business.years * 0.008 + (ctx.econ.recession ? 0.07 : 0) - (s.skills.trade - 50) / 800, 0.02, 0.3)
+    if (cr.chance(fail)) {
+      out.push({ id: 'business-closed', category: 'career', title: b(`${t.name.mn} хаагдлаа`, `The ${t.name.en.toLowerCase()} closed`), text: vary(cr, [['Сүүлийн өдөр хаалгаа түгжээд түлхүүрээ удаан барьж зогсов. Хэдэн жилийн хөдөлмөр, гэхдээ сурсан зүйл их.', 'On the last day you locked the door and stood holding the key for a long time. Years of work, and a lot learned.']]), why: [b(`Энэ жил хаагдах магадлал ~${Math.round(fail * 100)}%: бизнесийн төрөл, нас, эдийн засаг.`, `Chance of closing this year ~${Math.round(fail * 100)}%: the type of business, its age and the economy.`)], important: true })
+      s.cash += s.business.value * 0.2
+      s.business = null
+      s.happiness = clamp(s.happiness - 8)
+    } else {
+      s.business.value *= Math.max(0.3, 1 + cr.normal(t.growth + (ctx.econ.boom ? 0.06 : 0) - (ctx.econ.recession ? 0.06 : 0), t.spread))
+      if (s.business.years === 5) out.push({ id: 'business-5', category: 'career', title: b('Бизнес 5 жил', 'Business turns five'), text: b('Таван жил тэсч үлдсэн нь өөрөө амжилт.', 'Surviving five years is an achievement in itself.'), why: [] })
+    }
+  } else if (s.business) {
     s.business.years++
     const fail = clamp(0.1 - s.business.years * 0.01 + (ctx.econ.recession ? 0.08 : 0) - (s.skills.trade - 50) / 800, 0.02, 0.25)
     if (r.chance(fail)) {
@@ -208,6 +230,10 @@ function work(s: LifeState, ctx: Ctx, r: Rng, out: EventRecord[]) {
     s.career = clamp(s.career + 2 + (occ.skill ? s.skills[occ.skill] / 60 : 0))
     if (occ.skill) s.skills[occ.skill] = clamp(s.skills[occ.skill] + 1)
   }
+  if (v7) {
+    reconcile(s, ctx, cr)
+    careerYear(s, ctx, cr, out)
+  }
 }
 
 /**
@@ -237,7 +263,12 @@ function money(s: LifeState, ctx: Ctx, r: Rng) {
   let m = 0
   s.grossWage = 0
   s.tax = { income: 0, social: 0 }
-  if (s.job) {
+  const v7 = rulesV7(ctx)
+  if (v7 && s.job && s.employment) {
+    s.grossWage = grossPay(s, ctx, Rng.from(ctx.seed, 'pay', s.age))
+    s.tax = wageTax(s.grossWage, s.location.countryIso, W, s.year)
+    m += s.grossWage - s.tax.income - s.tax.social
+  } else if (s.job) {
     const occ = occupationById(s.job.occupationId)
     const exp = 1 + Math.min(0.6, 0.025 * s.job.years)
     const skill = occ.skill ? 1 + (s.skills[occ.skill] - 50) / 250 : 1
@@ -245,7 +276,12 @@ function money(s: LifeState, ctx: Ctx, r: Rng) {
     s.tax = wageTax(s.grossWage, s.location.countryIso, W, s.year)
     m += s.grossWage - s.tax.income - s.tax.social
   }
-  if (s.business) m += (s.business.value * clamp(r.normal(0.18, 0.12), -0.1, 0.6)) / 12
+  if (s.business) m += (s.business.value * clamp(r.normal(v7 ? businessType(s.businessKind).take : 0.18, 0.12), -0.1, 0.6)) / 12
+  // v7: unemployment benefit after a layoff (career/career.ts), paid once for the months it lasts.
+  if (v7 && s.benefit) {
+    if (!s.job) m += (s.benefit.monthly * Math.min(12, s.benefit.months)) / 12
+    s.benefit = undefined
+  }
   if (s.retired) m += W * 0.38 // pension: MODEL ASSUMPTION ≈ 38% of the average wage
   if (s.married) m += W * 0.75 * ctx.econ.cycle // partner's contribution (assumption)
   // Students: part-time work plus family help that scales with family resources (assumption).
@@ -257,7 +293,9 @@ function money(s: LifeState, ctx: Ctx, r: Rng) {
   const bk = { housing: 0, food: 0, transport: 0, education: 0, health: 0, other: 0, family: 0, debt: 0 }
   // Debt service: real interest + ~8% of the balance repaid per year (assumption).
   const debtRate = ctx.home === 'MNG' ? 0.05 : 0.03
-  bk.debt = s.debt > 0 ? (s.debt * (debtRate + 0.08)) / 12 : 0
+  const consumer = v7 ? Math.min(s.debt, s.consumerDebt ?? 0) : 0
+  const cRate = ctx.home === 'MNG' ? CONSUMER_RATE.MNG : CONSUMER_RATE.world
+  bk.debt = s.debt > 0 ? ((s.debt - consumer) * (debtRate + 0.08) + consumer * (cRate + CONSUMER_RATE.repay)) / 12 : 0
   if (!s.livingWithParents) {
     // Students mostly live in dorms or with relatives (assumption).
     bk.housing = s.property > 0 ? W * 0.05 : s.studying && s.studying !== 'abroad' ? W * 0.06 : W * rentShare
@@ -267,12 +305,12 @@ function money(s: LifeState, ctx: Ctx, r: Rng) {
   }
   if (s.studying === 'university' || s.studying === 'masters' || s.studying === 'vocational') bk.education = s.scholarship ? 0 : W * (s.studying === 'vocational' ? 0.06 : 0.12)
   if (s.studying === 'abroad') bk.education = s.scholarship ? 0 : W * 0.5
-  bk.health = W * (0.02 + ((100 - s.health) / 100) * 0.06 * (1 - ctx.ch.environment.healthcareAccess / 200))
+  bk.health = W * (0.02 + ((100 - s.health) / 100) * 0.06 * (1 - ctx.ch.environment.healthcareAccess / 200) + (v7 && s.yearFocus === 'health' ? 0.04 : 0))
   const essentials = Object.values(bk).reduce((a, x) => a + x, 0)
   const disposable = s.income - essentials
   let saved: number
   if (disposable > 0) {
-    saved = disposable * s.saveRate
+    saved = disposable * (v7 ? clamp(s.saveRate + LIFESTYLE[s.lifestyle ?? 'normal'].save, 0, 0.6) : s.saveRate)
     bk.other = disposable - saved
   } else saved = disposable
   s.breakdown = bk
@@ -280,7 +318,15 @@ function money(s: LifeState, ctx: Ctx, r: Rng) {
 
   // Annual balance sheet (real terms). Scheduled repayments come out of essentials above.
   const annual = saved * 12
-  if (s.debt > 0) s.debt = Math.max(0, s.debt * (1 + debtRate) - bk.debt * 12)
+  if (s.debt > 0 && consumer > 0) {
+    // v7: the consumer loan is repaid on its own, faster schedule at a higher rate.
+    const c = Math.max(0, consumer * (1 + cRate) - consumer * (cRate + CONSUMER_RATE.repay))
+    const rest = s.debt - consumer
+    const restPay = bk.debt * 12 - consumer * (cRate + CONSUMER_RATE.repay)
+    s.consumerDebt = c < 1 ? 0 : c
+    s.debt = Math.max(0, rest * (1 + debtRate) - restPay) + s.consumerDebt
+  } else if (s.debt > 0) s.debt = Math.max(0, s.debt * (1 + debtRate) - bk.debt * 12)
+  if (v7 && s.debt <= 0) s.consumerDebt = 0
   if (annual > 0) {
     s.investments += annual * s.riskShare
     s.cash += annual * (1 - s.riskShare)
@@ -306,17 +352,25 @@ function wellbeing(s: LifeState, ctx: Ctx, r: Rng) {
   if (s.job) dh -= occupationById(s.job.occupationId).strain * 1.2
   dh += (s.skills.sport - 50) / 120 + (access - 0.6) * 1.2 + (s.happiness - 55) / 120
   if (s.location.settlement === 'capital') dh -= 0.2 // winter air pollution (assumption)
+  const v7 = rulesV7(ctx) && s.age >= 16
+  const focus = v7 ? s.yearFocus ?? 'balance' : 'balance'
+  if (v7) dh += focus === 'health' ? 1.1 : focus === 'work' ? -0.6 : 0
   s.health = clamp(s.health + dh + r.normal(0, 1))
+  if (v7 && s.owned?.computer !== undefined && s.age - s.owned.computer < 6) s.skills.tech = clamp(s.skills.tech + 0.5)
+  if (focus === 'growth') { s.skills.study = clamp(s.skills.study + 1); s.skills.english = clamp(s.skills.english + 1) }
+  if (focus === 'hobby') { s.skills.art = clamp(s.skills.art + 1.5); s.skills.sport = clamp(s.skills.sport + 1.5) }
 
-  if (s.age >= 6) s.relationships = clamp(s.relationships + (55 + (s.partner ? 12 : 0) + Math.min(12, s.children * 4) + tz(ctx.ch.personality, 'extraversion') * PE.relExtraversion + tz(ctx.ch.personality, 'agreeableness') * PE.relAgreeableness - s.relationships) * 0.12 + r.normal(0, 1.5))
+  if (s.age >= 6) s.relationships = clamp(s.relationships + (55 + (s.partner ? 12 : 0) + Math.min(12, s.children * 4) + tz(ctx.ch.personality, 'extraversion') * PE.relExtraversion + tz(ctx.ch.personality, 'agreeableness') * PE.relAgreeableness + (focus === 'family' ? 8 : focus === 'work' ? -5 : 0) - s.relationships) * 0.12 + r.normal(0, 1.5))
   const wealth = s.age >= 18 ? Math.tanh((s.netWorth + s.income * 6) / (ctx.W * 60)) * 8 : 0
   const target =
     55 + tz(ctx.ch.personality, 'stability') * PE.happyStability + tz(ctx.ch.personality, 'extraversion') * PE.happyExtraversion + (s.relationships - 50) / 4 + (s.health - 65) / 5 + wealth +
     (s.age >= 20 && !s.job && !s.studying && !s.retired && !s.business ? -8 : 0) +
     (ctx.ch.start.familySupport - 60) / (s.age < 18 ? 4 : 10) +
-    (s.kin.griefAge !== undefined && s.age - s.kin.griefAge < 2 ? -6 : 0)
+    (s.kin.griefAge !== undefined && s.age - s.kin.griefAge < 2 ? -6 : 0) +
+    (v7 ? LIFESTYLE[s.lifestyle ?? 'normal'].happy + (focus === 'hobby' ? 3 : focus === 'family' ? 2 : focus === 'work' ? -1.5 : 0) : 0)
   s.happiness = clamp(s.happiness + (target - s.happiness) * 0.3 + r.normal(0, 2))
   if (!s.job && !s.business) s.career = clamp(s.career - (s.retired ? 0 : 1.5))
+  if (v7 && s.job && (focus === 'family' || focus === 'hobby')) s.career = clamp(s.career - 1)
 }
 
 /** Run one calendar year at the current age. Returns the closed year's events. */
@@ -337,6 +391,10 @@ function runYearOn(life: Life, s: LifeState): Life {
   if (s.age === 0) out.push({ id: 'born', category: 'milestone', important: true, title: b('Мэндэлсэн', 'Born'), text: birthStory(ch, s), why: ch.why })
   education(s, ctx, r, out)
   work(s, ctx, r, out)
+  if (rulesV7(ctx)) {
+    const done = new Set(life.decisions.filter((d) => d.age === s.age && isAct(d.decisionId)).map((d) => d.decisionId.slice(ACT_PREFIX.length)))
+    autopilot(s, ctx, Rng.from(ch.seed, 'autopilot', s.age), out, done)
+  }
   money(s, ctx, r)
 
   const er = Rng.from(ch.seed, 'events', s.age)
@@ -355,6 +413,8 @@ function runYearOn(life: Life, s: LifeState): Life {
     s.job = null
     out.push({ id: 'retire', category: 'milestone', important: true, title: b('Тэтгэвэрт гарлаа', 'Retired'), text: retireText(r), why: [] })
   }
+
+  if (rulesV7(ctx)) reconcile(s, ctx, Rng.from(ch.seed, 'career-end', s.age))
 
   // Mortality: calibrated to the life expectancy of where the person lives.
   const le = countryByIso(s.location.countryIso).lifeExpectancy
@@ -393,6 +453,8 @@ function runYearOn(life: Life, s: LifeState): Life {
     relationships: Math.round(s.relationships),
     career: Math.round(s.career),
     events: out,
+    employer: s.employment?.employer,
+    fin: { income: Math.round(s.income), expenses: Math.round(s.expenses), savings: Math.round(s.cash + s.investments), debt: Math.round(s.debt) },
   }
   if (s.alive) {
     s.age++
@@ -425,18 +487,42 @@ function applyDecision(life: Life, decisionId: string, optionId: string): Life {
 export function settle(life: Life, recorded: RecordedDecision[] = []): Life {
   if (!life.state.alive || life.pending) return life
   let cur = life
-  for (let guard = 0; guard < 6; guard++) {
-    const d = dueDecision(cur)
-    if (!d) return cur
-    const prior = recorded.find((x) => x.decisionId === d.id && x.age === cur.state.age)
-    if (prior) {
-      cur = applyDecision(cur, prior.decisionId, prior.optionId)
+  for (let guard = 0; guard < 40; guard++) {
+    // Replay what was recorded at this age, in the order it happened (decisions and player actions).
+    const age = cur.state.age
+    const done = cur.decisions.filter((x) => x.age === age).length
+    const next = recorded.filter((x) => x.age === age)[done]
+    if (next) {
+      cur = isAct(next.decisionId) ? applyAct(cur, next.decisionId.slice(ACT_PREFIX.length), next.optionId) : applyDecision(cur, next.decisionId, next.optionId)
       continue
     }
+    const d = dueDecision(cur)
+    if (!d) return cur
     const ctx = makeCtx(cur.character, cur.state, cur.decisions)
     return { ...cur, pending: { id: d.id, age: cur.state.age, title: d.title(cur.state, ctx), text: d.text(cur.state, ctx), options: d.options(cur.state, ctx) } }
   }
   return cur
+}
+
+/** Apply a player action (engine v7) now; it is recorded with the life like a decision. */
+function applyAct(life: Life, actionId: string, optionId: string): Life {
+  const s = structuredClone(life.state)
+  const ctx = makeCtx(life.character, s, life.decisions)
+  if (!rulesV7(ctx)) throw new Error('Actions need engine v7')
+  const a = actionById(actionId)
+  const closed = a.closed(s, ctx)
+  const o = a.options(s, ctx).find((x) => x.id === optionId)
+  if (closed || !o || o.blocked) throw new Error(`Action ${actionId}:${optionId} is not available now`)
+  const n = life.decisions.filter((d) => d.age === s.age && d.decisionId === ACT_PREFIX + actionId).length
+  const rec = withUsedTexts(s.usedTexts, () => a.apply(s, ctx, optionId, Rng.from(life.character.seed, 'act', actionId, s.age, n)))
+  s.netWorth = s.cash + s.investments + s.property + s.car + (s.business?.value ?? 0) - s.debt
+  return { ...life, state: s, decisions: [...life.decisions, { age: s.age, decisionId: ACT_PREFIX + actionId, optionId }], carry: rec ? [...life.carry, rec] : life.carry }
+}
+
+/** Player action from the UI: allowed only between years, when no decision is waiting. */
+export function act(life: Life, actionId: string, optionId: string): Life {
+  if (life.pending || !life.state.alive) throw new Error('Not now')
+  return applyAct(life, actionId, optionId)
 }
 
 /**
@@ -457,8 +543,7 @@ export function choose(life: Life, optionId: string): Life {
 
 /** Rebuild a life exactly from its seed, setup and recorded decisions. */
 export function replay(seed: string, setup: BirthSetup, decisions: RecordedDecision[], engineVersion = ENGINE_VERSION): Life {
-  if (engineVersion !== ENGINE_VERSION) throw new Error(`This life was made with engine v${engineVersion}; this build runs v${ENGINE_VERSION}.`)
-  let life = createLife(seed, setup)
+  let life = createLife(seed, setup, engineVersion)
   for (let i = 0; i < 200 && life.state.alive; i++) {
     life = advance(life, decisions)
     if (life.pending) break
