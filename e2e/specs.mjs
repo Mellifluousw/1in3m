@@ -21,7 +21,7 @@ async function born(p, base) {
 }
 async function playToEnd(p, pick = 'first') {
   await p.click('button:has-text("Амьдралаа эхлүүлэх")')
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 220; i++) {
     if (await p.locator('#keep-h').count()) return true
     if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button')[pick]().click(); await p.waitForTimeout(100); continue }
     await p.click('button:has-text("+10 жил")').catch(() => {})
@@ -33,7 +33,7 @@ const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - 
 
 async function playToFilm(p) {
   await p.click('button:has-text("Амьдралаа эхлүүлэх")')
-  for (let i = 0; i < 160; i++) {
+  for (let i = 0; i < 260; i++) {
     if (await p.locator('[data-film]').count()) return true
     if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(100); continue }
     await p.click('button:has-text("+10 жил")').catch(() => {})
@@ -43,6 +43,51 @@ async function playToFilm(p) {
 }
 
 export const specs = {
+  async 'conversations: the mother talks at 6, the answer gets a reply, and the story remembers it (desktop + phone)'(browser, base) {
+    const errors = []
+    for (const [w, h] of [[1440, 900], [375, 812]]) {
+      const p = await page(browser, w, h, errors)
+      await born(p, base)
+      await p.click('button:has-text("Амьдралаа эхлүүлэх")')
+      const plus = w < 768 ? p.locator('.phone-bar button:has-text("+1 жил")') : p.locator('.sticky button:has-text("+1 жил")')
+      let talk = null
+      for (let i = 0; i < 40 && !talk; i++) {
+        const d = p.locator('[role=dialog]')
+        if (await d.count()) {
+          const cast = await d.getAttribute('data-talk')
+          if (cast) { talk = cast; break }
+          await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(120); continue
+        }
+        await plus.click(); await p.waitForTimeout(120)
+      }
+      expect(talk, 'no conversation came up in the first years')
+      const d = p.locator('[role=dialog][data-talk]')
+      await p.waitForTimeout(700)
+      expect((await d.locator('[aria-live] li').count()) >= 2, 'conversation has no lines')
+      const before = await d.locator('[aria-live] li').count()
+      await shot(p, `talk-${w}`)
+      await d.locator('button').first().click(); await p.waitForTimeout(900)
+      expect((await d.locator('[aria-live] li').count()) >= before + 2, 'answer and reply did not appear')
+      const go = d.locator('[data-talk-continue]')
+      expect(await go.count(), 'no continue button after the reply')
+      await shot(p, `talk-reply-${w}`)
+      const title = await d.locator('h2').innerText()
+      await go.click(); await p.waitForTimeout(400)
+      // The conversation joins the year's story once the year has run.
+      for (let i = 0; i < 6 && (await p.locator('[role=dialog]').count()); i++) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
+      await plus.click(); await p.waitForTimeout(300)
+      while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
+      if (w < 768) await p.click('[role=tab]:has-text("Түүх")').catch(() => {})
+      await p.waitForTimeout(400)
+      expect((await p.locator(`text=${title}`).count()) >= 1, `timeline does not show the conversation “${title}”`)
+      // Reload: the answer is part of the saved life.
+      await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(800)
+      if (w < 768) await p.click('[role=tab]:has-text("Түүх")').catch(() => {})
+      await p.waitForTimeout(300)
+      expect((await p.locator(`text=${title}`).count()) >= 1, 'the conversation was lost after a reload')
+    }
+    expect(!errors.length, errors.join(' | '))
+  },
   async 'the ending film steps with Next and Back, then opens the record; skip and watch again work (desktop + phone)'(browser, base) {
     const errors = []
     const p = await page(browser, 1440, 900, errors)

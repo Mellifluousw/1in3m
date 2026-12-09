@@ -1,4 +1,5 @@
 import { occupationById, type Occupation } from '../../data/occupations/occupations'
+import { bossBacking } from '../dialogue/consequences'
 import { PERSONALITY_EFFECTS as PE, tz } from '../character/personality'
 import { clamp } from '../probability/math'
 import type { Rng } from '../rng/rng'
@@ -118,7 +119,7 @@ export function careerYear(s: LifeState, ctx: Ctx, r: Rng, out: EventRecord[]) {
   }
 
   // Promotion: needs two years at the level.
-  const pProm = flat || e.level >= 4 || s.age - e.levelSince < 2 ? 0 : clamp(0.09 + 0.05 * perf - e.level * 0.012, 0.02, 0.27)
+  const pProm = flat || e.level >= 4 || s.age - e.levelSince < 2 ? 0 : clamp(0.09 + 0.05 * perf - e.level * 0.012 + bossBacking(s, ctx), 0.02, 0.27)
   if (pProm > 0 && r.chance(pProm)) {
     const rise = 0.1 + r.next() * 0.08
     e.level++

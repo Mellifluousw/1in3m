@@ -4,6 +4,7 @@ import { countryByIso } from '../../data/countries/countries'
 import { OCCUPATIONS, occupationById, type Occupation } from '../../data/occupations/occupations'
 import { generateCharacter } from '../character/generate'
 import { DECISIONS, decisionById } from '../decisions/decisions'
+import { castYear, friendLead, relationshipNudge } from '../dialogue/consequences'
 import { EVENTS, countryFertility } from '../events/events'
 import { initialKin, kinYear } from '../family/kin'
 import { averageMonthlyWage, priceIndex } from '../finance/economy'
@@ -206,7 +207,7 @@ function work(s: LifeState, ctx: Ctx, r: Rng, out: EventRecord[]) {
   if (!s.job && !s.business) {
     // Base chance from the country's real unemployment rate (engine/finance/labour.ts); the economy year,
     // education, English and being a newcomer abroad shift it (MODEL ASSUMPTIONS, centred on a secondary education).
-    const p = clamp(jobFindChance(s.location.countryIso) * ctx.econ.cycle + (s.eduLevel - 1) * 0.05 + (s.skills.english - 50) / 500 + (s.location.countryIso !== ctx.home ? -0.15 : 0), 0.15, 0.95)
+    const p = clamp(jobFindChance(s.location.countryIso) * ctx.econ.cycle + (s.eduLevel - 1) * 0.05 + (s.skills.english - 50) / 500 + (s.location.countryIso !== ctx.home ? -0.15 : 0) + friendLead(s, ctx), 0.15, 0.95)
     if (r.chance(p)) {
       const opts = eligibleJobs(s, ctx)
       const occ = r.weighted(opts.map((o) => ({ value: o, weight: 1 + (o.skill ? s.skills[o.skill] / 25 : 0) + o.minEdu * 0.5 + (o.id === 'herder' && s.location.settlement === 'countryside' ? 8 : 0) })))
@@ -219,7 +220,7 @@ function work(s: LifeState, ctx: Ctx, r: Rng, out: EventRecord[]) {
         id: first ? 'first-job' : 'new-job', category: 'career', important: first,
         title: first ? b('Анхны ажил', 'First job') : b('Шинэ ажил', 'New job'),
         text: firstJob(occ.name, r, first),
-        why: [b(`Ажил олох магадлал ~${Math.round(p * 100)}%: тухайн улсын ажилгүйдлийн бодит түвшин, боловсрол, хэл, эдийн засгийн нөхцөлөөс хамаарна.`, `Job-finding chance ~${Math.round(p * 100)}%: the country's real unemployment rate, education, language and the economy.`), b('Ажлын төрлийг ур чадвар, боловсролын түвшинд тулгуурлан сонгосон.', 'The type of work follows skills and qualifications.')],
+        why: [b(`Ажил олох магадлал ~${Math.round(p * 100)}%: тухайн улсын ажилгүйдлийн бодит түвшин, боловсрол, хэл, эдийн засгийн нөхцөлөөс хамаарна.`, `Job-finding chance ~${Math.round(p * 100)}%: the country's real unemployment rate, education, language and the economy.`), b('Ажлын төрлийг ур чадвар, боловсролын түвшинд тулгуурлан сонгосон.', 'The type of work follows skills and qualifications.'), ...(friendLead(s, ctx) ? [b(`${s.kin.friend} ажлын зар дамжуулж, чамайг санал болгосон нь тусалсан.`, `${s.kin.friend} passed on job leads and put in a good word for you.`)] : [])],
       })
     } else {
       s.unemployedYears++
@@ -416,7 +417,7 @@ function wellbeing(s: LifeState, ctx: Ctx, r: Rng) {
   if (focus === 'growth') { s.skills.study = clamp(s.skills.study + 1); s.skills.english = clamp(s.skills.english + 1) }
   if (focus === 'hobby') { s.skills.art = clamp(s.skills.art + 1.5); s.skills.sport = clamp(s.skills.sport + 1.5) }
 
-  if (s.age >= 6) s.relationships = clamp(s.relationships + (55 + (s.partner ? 12 : 0) + Math.min(12, s.children * 4) + tz(ctx.ch.personality, 'extraversion') * PE.relExtraversion + tz(ctx.ch.personality, 'agreeableness') * PE.relAgreeableness + (focus === 'family' ? 8 : focus === 'work' ? -5 : 0) - s.relationships) * 0.12 + r.normal(0, 1.5))
+  if (s.age >= 6) s.relationships = clamp(s.relationships + (55 + (s.partner ? 12 : 0) + Math.min(12, s.children * 4) + tz(ctx.ch.personality, 'extraversion') * PE.relExtraversion + tz(ctx.ch.personality, 'agreeableness') * PE.relAgreeableness + (focus === 'family' ? 8 : focus === 'work' ? -5 : 0) + relationshipNudge(s) - s.relationships) * 0.12 + r.normal(0, 1.5))
   const wealth = s.age >= 18 ? Math.tanh((s.netWorth + s.income * 6) / (ctx.W * 60)) * 8 : 0
   const target =
     55 + tz(ctx.ch.personality, 'stability') * PE.happyStability + tz(ctx.ch.personality, 'extraversion') * PE.happyExtraversion + (s.relationships - 50) / 4 + (s.health - 65) / 5 + wealth +
@@ -467,6 +468,7 @@ function runYearOn(life: Life, s: LifeState): Life {
     childrenYear(s, ctx, out)
   }
   kinYear(s, ch, ctx.balanced, countryFertility(ctx), out)
+  castYear(s, ctx, out)
   wellbeing(s, ctx, r)
   if (s.age === 65 && !s.retired) {
     s.retired = true
@@ -576,7 +578,7 @@ export function settle(life: Life, recorded: RecordedDecision[] = []): Life {
     const d = dueDecision(cur)
     if (!d) return cur
     const ctx = makeCtx(cur.character, cur.state, cur.decisions)
-    return { ...cur, pending: { id: d.id, age: cur.state.age, title: d.title(cur.state, ctx), text: d.text(cur.state, ctx), options: d.options(cur.state, ctx) } }
+    return { ...cur, pending: { id: d.id, age: cur.state.age, title: d.title(cur.state, ctx), text: d.text(cur.state, ctx), options: d.options(cur.state, ctx), ...(d.talk ? { talk: d.talk(cur.state, ctx) } : {}) } }
   }
   return cur
 }

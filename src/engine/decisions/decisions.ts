@@ -11,6 +11,7 @@ import { nameFor } from '../family/kin'
 import { MN_ECONOMY } from '../../data/mongolia/places'
 import { EXAM, TEACHER_GRANT } from '../../data/mongolia/education'
 import { vary } from '../simulation/texts'
+import { SMALL_TALKS, TALKS } from '../dialogue/scenes'
 import { applyDestination, applyReturn, destinationOptions, RETURN_QUESTION_AFTER, returnOptions } from './migration'
 
 /** Working less for the rest of the year: wage, deductions and take-home pay all shrink together. */
@@ -46,6 +47,8 @@ export interface DecisionDef {
   text(s: LifeState, ctx: Ctx): Bilingual
   options(s: LifeState, ctx: Ctx): DecisionOption[]
   apply(s: LifeState, ctx: Ctx, optionId: string, r: Rng): EventRecord
+  /** Dialogue scenes (engine v10): speaker and lines. */
+  talk?(s: LifeState, ctx: Ctx): import('../types').TalkMeta
 }
 
 const opt = (id: string, mn: string, en: string, hmn: string, hen: string): DecisionOption => ({ id, label: b(mn, en), hint: b(hmn, hen) })
@@ -104,19 +107,22 @@ function startBusiness(s: LifeState, ctx: Ctx, r: Rng, capital: number, kind: Bu
  * 18-year-olds still at school were measured from 1,400+ simulated lives per mode (engine v4), so z ≈ N(0, 1).
  */
 export const READINESS = { MNG: { mean: 56.44, sd: 9.72 }, world: { mean: 50.71, sd: 10.13 } }
+/** Engine v10: dialogue scenes (a teacher's olympiad, explaining homework) lift readiness; re-measured from 2,300+ lives per mode. */
+export const READINESS_V10 = { MNG: { mean: 58.86, sd: 10.78 }, world: { mean: 53.76, sd: 11.09 } }
 /** How much the score follows readiness vs the day's luck (0.8² + 0.6² = 1). MODEL ASSUMPTION. */
 const EXAM_SKILL = 0.8, EXAM_LUCK = 0.6
 /** A year of preparation before a retake adds 0.3 SD. MODEL ASSUMPTION. */
 export const RETAKE_GAIN = 0.3
 
-export function readinessZ(s: LifeState, home: string): number {
-  const c = home === 'MNG' ? READINESS.MNG : READINESS.world
+export function readinessZ(s: LifeState, home: string, version = 9): number {
+  const R = version >= 10 ? READINESS_V10 : READINESS
+  const c = home === 'MNG' ? R.MNG : R.world
   return (0.6 * s.education + 0.4 * s.skills.study - c.mean) / c.sd
 }
 
 /** Scaled exam score, 200–800, mean 500 and SD 100 across all takers, like the real ЭЕШ (data/mongolia/education.ts). */
 export function examScore(s: LifeState, ctx: Ctx, r: Rng, retake = false): number {
-  const z = EXAM_SKILL * (readinessZ(s, ctx.home) + (retake ? RETAKE_GAIN : 0)) + EXAM_LUCK * r.normal(0, 1)
+  const z = EXAM_SKILL * (readinessZ(s, ctx.home, ctx.ch.engineVersion) + (retake ? RETAKE_GAIN : 0)) + EXAM_LUCK * r.normal(0, 1)
   return Math.round(clamp(EXAM.mean + EXAM.sd * z, EXAM.min, EXAM.max))
 }
 
@@ -168,7 +174,7 @@ function startVocational(s: LifeState, ctx: Ctx): EventRecord {
  * on their own. Big ones (school leaving, study, work, marriage, moving abroad, money, business, family care,
  * retirement) are always asked.
  */
-export const SMALL_DECISIONS = new Set(['hobby8', 'phone12', 'crush16', 'grief', 'siblingLoan', 'focus15', 'firstSalary', 'midlife45'])
+export const SMALL_DECISIONS = new Set(['hobby8', 'phone12', 'crush16', 'grief', 'siblingLoan', 'focus15', 'firstSalary', 'midlife45', ...SMALL_TALKS])
 
 const uniKid = (s: LifeState) => s.kin.kids.find((k) => k.alive && k.child?.studyLeft === 4 && !k.child.uniPaid)
 
@@ -785,6 +791,8 @@ export const DECISIONS: DecisionDef[] = [
       return ev('keep-working', b('Ажлаа үргэлжлүүлэв', 'Kept working'), b('"Би одоохондоо ядраагүй" гэж даргадаа хэлэв. Залуу хамт олон чинь чамаас зөвлөгөө авах дуртай.', '"I’m not tired yet," you told your boss. The younger staff love asking you for advice.'))
     },
   },
+  // ——— Dialogue scenes (engine v10): asked after the year's other decisions ———
+  ...TALKS,
 ]
 
 export const decisionById = (id: string) => {

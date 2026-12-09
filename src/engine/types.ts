@@ -6,12 +6,12 @@ import type { Kinship } from './family/kin'
 export type { Bilingual, SkillId }
 
 /** Bump when rules change in a way that changes outcomes. Saved lives keep their version. */
-export const ENGINE_VERSION = 9
+export const ENGINE_VERSION = 10
 /**
  * Rule sets this build can still replay exactly. New rules are switched on by the life's own engine version
  * (`rulesV7` etc.), so a life started under v6 keeps playing by v6 rules after an update.
  */
-export const SUPPORTED_ENGINE_VERSIONS = [6, 7, 8, 9] as const
+export const SUPPORTED_ENGINE_VERSIONS = [6, 7, 8, 9, 10] as const
 export const isSupportedVersion = (v: number) => (SUPPORTED_ENGINE_VERSIONS as readonly number[]).includes(v)
 
 export type SimMode = 'mongolia' | 'world'
@@ -29,6 +29,8 @@ export interface BirthSetup {
   country?: string
   /** Replay: be born in this year. */
   birthYear?: number
+  /** Same-second peers (roadmap Phase 5): be born in this Mongolian aimag. The usual draw still happens. */
+  aimag?: string
 }
 
 export type Gender = 'female' | 'male'
@@ -195,6 +197,8 @@ export interface LifeState {
   recurring?: import('./finance/budget').RecurringId[]
   /** This year's money flows so far (filled by the year's money step; the record adds the rest). */
   flows?: import('./finance/budget').Flow[]
+  // ——— engine v10: what the recurring characters remember and how far they trust you ———
+  talks?: import('./dialogue/cast').Talks
 }
 
 export type BusinessKind = 'shop' | 'cafe' | 'online' | 'construction' | 'camp'
@@ -266,6 +270,21 @@ export interface DecisionOption {
   id: string
   label: Bilingual
   hint: Bilingual
+  /** Dialogue (engine v10): what the other person answers. */
+  reply?: Bilingual
+}
+
+/** One line of a dialogue scene: the other person speaking, or a short stage note. */
+export interface TalkLine {
+  who: 'them' | 'narr'
+  text: Bilingual
+}
+
+export interface TalkMeta {
+  cast: string
+  name: string
+  role: Bilingual
+  lines: TalkLine[]
 }
 
 export interface DecisionPrompt {
@@ -274,6 +293,8 @@ export interface DecisionPrompt {
   title: Bilingual
   text: Bilingual
   options: DecisionOption[]
+  /** Dialogue scene (engine v10): who speaks and what they say. */
+  talk?: TalkMeta
 }
 
 export interface RecordedDecision {
