@@ -91,9 +91,10 @@ function pickCountry(r: Rng, setup: BirthSetup): Country {
   return setup.country ? countryByIso(setup.country) : drawn
 }
 
-function pickPlace(r: Rng, country: Country): { place: Place; aimagId?: string } {
+function pickPlace(r: Rng, country: Country, aimag?: string): { place: Place; aimagId?: string } {
   if (country.iso3 === 'MNG') {
-    const ag = r.weighted(AIMAGS.map((a) => ({ value: a, weight: a.population2020 })))
+    const drawn = r.weighted(AIMAGS.map((a) => ({ value: a, weight: a.population2020 })))
+    const ag = (aimag && AIMAGS.find((a) => a.id === aimag)) || drawn
     if (ag.city) {
       return { aimagId: ag.id, place: { countryIso: 'MNG', name: ag.centre, region: ag.name, settlement: ag.id === 'ub' ? 'capital' : 'city' } }
     }
@@ -146,7 +147,7 @@ function makeParent(r: Rng, role: Parent['role'], settlement: Settlement, iso3: 
 export function generateCharacter(seed: string, setup: BirthSetup): Character {
   const r = Rng.from(seed, 'birth')
   const country = pickCountry(r, setup)
-  const { place, aimagId } = pickPlace(r, country)
+  const { place, aimagId } = pickPlace(r, country, setup.aimag)
   const gender: Gender =
     setup.gender === 'random' ? (r.chance(country.sexRatioAtBirth / (100 + country.sexRatioAtBirth)) ? 'male' : 'female') : setup.gender
   const decade = setup.decade === 'random' ? r.pick([1980, 1990, 2000, 2010]) : DECADE_START[setup.decade]

@@ -159,3 +159,56 @@ export function bestEvent(recs: YearRecord[], used: Set<string>, pred: (e: Event
     }
   return best
 }
+
+// ——— Reflection pauses (roadmap Phase 5) ———
+
+/** Ages at which the game stops for a moment to look back. Players can turn this off. */
+export const REFLECT_AGES = [5, 15, 30, 50, 70] as const
+export const isReflectAge = (age: number) => (REFLECT_AGES as readonly number[]).includes(age)
+
+const STAT_WORD: Record<'health' | 'happiness' | 'education' | 'relationships' | 'career', Bilingual> = {
+  health: b('эрүүл мэнд', 'health'),
+  happiness: b('аз жаргал', 'happiness'),
+  education: b('боловсрол', 'education'),
+  relationships: b('харилцаа', 'relationships'),
+  career: b('карьер', 'career'),
+}
+
+/** The chapter that ends at a reflection age: from the previous stop (or birth) to the year before. */
+export function chapterSpan(age: number): [number, number] {
+  const i = REFLECT_AGES.indexOf(age as (typeof REFLECT_AGES)[number])
+  return [i > 0 ? REFLECT_AGES[i - 1] : 0, age - 1]
+}
+
+/**
+ * Two or three lines about the chapter just lived, from its own records: its best year and why, the moment
+ * that mattered most, and what changed the most. Never invents anything.
+ */
+export function chapterReflection(life: Life, age: number): Bilingual[] {
+  const [from, to] = chapterSpan(age)
+  const recs = life.records.filter((r) => r.age >= from && r.age <= to)
+  if (!recs.length) return []
+  const out: Bilingual[] = []
+  const happy = recs.filter((r) => r.age >= Math.max(from, 2)).reduce<YearRecord | null>((a, r) => (!a || r.happiness > a.happiness ? r : a), null)
+  if (happy) {
+    const ev = happy.events.filter((e) => goodScore(e) > 0).sort((x, y) => goodScore(y) - goodScore(x))[0]
+    out.push(ev
+      ? b(`Энэ үеийн хамгийн аз жаргалтай жил нь ${happy.age} нас байв: ${ev.title.mn.toLowerCase()}.`, `The happiest year of this stretch was age ${happy.age}: ${ev.title.en.charAt(0).toLowerCase() + ev.title.en.slice(1)}.`)
+      : b(`Энэ үеийн хамгийн аз жаргалтай жил нь ${happy.age} нас байв: онцгой юм болоогүй ч тайван, дулаахан жил.`, `The happiest year of this stretch was age ${happy.age}: nothing special happened, just a calm, warm year.`))
+  }
+  // The moment that mattered most: the most important event that was not this year's happy one.
+  const moments = recs.flatMap((r) => r.events.filter((e) => e.important && e.id !== 'born').map((e) => ({ r, e })))
+  const key = moments.find(({ e }) => e.category === 'decision' || e.id.startsWith('talk-')) ?? moments[moments.length - 1]
+  if (key && key.r !== happy) out.push(b(`Санаанд үлдэх мөч: ${key.r.age} насанд — ${key.e.title.mn.toLowerCase()}.`, `A moment to remember: at ${key.r.age}, ${key.e.title.en.charAt(0).toLowerCase() + key.e.title.en.slice(1)}.`))
+  // What changed the most.
+  if (recs.length >= 3) {
+    const first = recs[0], last = recs[recs.length - 1]
+    const keys = (age <= 5 ? ['health', 'happiness'] : age <= 15 ? ['education', 'happiness', 'relationships', 'health'] : ['career', 'relationships', 'health', 'happiness', 'education']) as (keyof typeof STAT_WORD)[]
+    const k = keys.reduce((a, x) => (Math.abs(last[x] - first[x]) > Math.abs(last[a] - first[a]) ? x : a), keys[0])
+    const d = last[k] - first[k]
+    if (Math.abs(d) >= 8) out.push(d > 0
+      ? b(`Хамгийн их өссөн нь ${STAT_WORD[k].mn}: ${first[k]} байсан бол ${last[k]} болов.`, `What grew the most was your ${STAT_WORD[k].en}: from ${first[k]} to ${last[k]}.`)
+      : b(`Хамгийн их буурсан нь ${STAT_WORD[k].mn}: ${first[k]} байсан бол ${last[k]} болов. Дараагийн үед анхаарах зүйл.`, `What fell the most was your ${STAT_WORD[k].en}: from ${first[k]} to ${last[k]}. Something to look after next.`))
+  }
+  return out.slice(0, 3)
+}

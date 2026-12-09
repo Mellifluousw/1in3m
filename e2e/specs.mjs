@@ -43,6 +43,51 @@ async function playToFilm(p) {
 }
 
 export const specs = {
+  async 'reflection pauses at 5 and 15 show the chapter and same-second peers, and can be turned off (desktop + phone)'(browser, base) {
+    const errors = []
+    for (const [w, h] of [[1440, 900], [375, 812]]) {
+      const p = await page(browser, w, h, errors)
+      await born(p, base)
+      await p.click('button:has-text("Амьдралаа эхлүүлэх")')
+      const plus = w < 768 ? p.locator('.phone-bar button:has-text("+5 жил")') : p.locator('.sticky button:has-text("+5 жил")')
+      let seen = false
+      for (let i = 0; i < 30 && !seen; i++) {
+        if (await p.locator('[data-reflect]').count()) { seen = true; break }
+        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150); continue }
+        if (!(await p.locator('.sticky').count())) break
+        await plus.click(); await p.waitForTimeout(200)
+      }
+      if (!seen) continue // a life that ended before 5
+      const r = p.locator('[data-reflect]')
+      expect((await r.getAttribute('data-reflect')) === '5', `first pause was not at 5 but ${await r.getAttribute('data-reflect')}`)
+      expect((await r.locator('[data-peer]').count()) === 5, 'reflection does not show you and four peers')
+      await p.waitForTimeout(700)
+      await shot(p, `reflect-${w}`)
+      await r.locator('[data-reflect-go]').click(); await p.waitForTimeout(300)
+      expect(!(await p.locator('[data-reflect]').count()), 'Continue did not close the pause')
+      // It does not come back for the same age after a reload.
+      await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(600)
+      expect(!(await p.locator('[data-reflect]').count()), 'the pause at 5 came back after a reload')
+      // Next pause at 15, then turn them off.
+      for (let i = 0; i < 30 && !(await p.locator('[data-reflect]').count()); i++) {
+        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150); continue }
+        if (!(await p.locator('.sticky').count())) break
+        await plus.click(); await p.waitForTimeout(200)
+      }
+      if (!(await p.locator('[data-reflect]').count())) continue
+      expect((await p.locator('[data-reflect]').getAttribute('data-reflect')) === '15', 'second pause was not at 15')
+      await p.locator('[data-reflect-off]').click(); await p.waitForTimeout(300)
+      if (w < 768) await p.click('[role=tab]:has-text("Одоо")').catch(() => {})
+      expect(!(await p.locator('[data-reflect-toggle]').first().isChecked()), 'the setting did not turn off')
+      for (let i = 0; i < 12; i++) {
+        expect(!(await p.locator('[data-reflect]').count()), 'a pause came up after turning them off')
+        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150); continue }
+        if (!(await p.locator('.sticky').count())) break
+        await plus.click(); await p.waitForTimeout(150)
+      }
+    }
+    expect(!errors.length, errors.join(' | '))
+  },
   async 'conversations: the mother talks at 6, the answer gets a reply, and the story remembers it (desktop + phone)'(browser, base) {
     const errors = []
     for (const [w, h] of [[1440, 900], [375, 812]]) {
@@ -137,7 +182,7 @@ export const specs = {
       const after = await p.locator('[data-age]').getAttribute('data-age')
       expect(before === after, `age changed on reload: ${before} → ${after}`)
     }
-    for (let i = 0; i < 120 && !(await p.locator('#keep-h').count()); i++) {
+    for (let i = 0; i < 220 && !(await p.locator('#keep-h').count()); i++) {
       if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); continue }
       await p.click('button:has-text("+10 жил")').catch(() => {}); await p.waitForTimeout(150)
     }
@@ -148,6 +193,11 @@ export const specs = {
     await p.locator('section[aria-labelledby=tl-h] > ol > li button[aria-expanded=false]').first().click()
     expect(await p.locator('section[aria-labelledby=tl-h] > ol > li button[aria-expanded=true]').count(), 'chapter does not open')
     await shot(p, 'memorial-desktop')
+    // Same-second peers: you plus four others, each with their whole life; one can be lived.
+    expect((await p.locator('section[aria-labelledby=peers-h] [data-peer]').count()) === 5, 'memorial does not show the four same-second peers')
+    await eshot(p.locator('section[aria-labelledby=peers-h]'), 'peers-memorial')
+    await p.locator('[data-peer-live]').first().click(); await p.waitForTimeout(500)
+    expect(await p.locator('button:has-text("Амьдралаа эхлүүлэх")').count(), '“Live this life” did not start the peer’s life')
     await p.goto(base + '#start'); await p.waitForSelector('[data-mylives] li', { timeout: 10000 }).catch(() => {})
     expect((await p.locator('[data-mylives] li').count()) >= 1, 'finished life missing from My Lives')
     expect(!errors.length, `console errors: ${errors.join(' | ')}`)

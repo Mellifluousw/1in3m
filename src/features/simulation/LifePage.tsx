@@ -18,7 +18,8 @@ import { CareerCard, FinanceHistoryCard, FlowsCard } from '../dashboard/CareerCa
 import { useMedia } from '../../hooks/useMedia'
 import { formatMoney } from '../../utils/money'
 import { Timeline } from '../timeline/Timeline'
-import { AskPicker, Controls, PhoneControls, YearProgress } from './Controls'
+import { AskPicker, Controls, PhoneControls, ReflectToggle, YearProgress } from './Controls'
+import { ReflectionModal } from '../reflection/Reflection'
 import { LifeScene } from '../pixel/PixelArt'
 import { useLife } from './useLife'
 
@@ -34,7 +35,7 @@ export default function LifePage() {
   const [filmFor, setFilmForRaw] = useState(() => { try { return sessionStorage.getItem('1in3m.film.v1') ?? '' } catch { return '' } })
   const setFilmFor = (v: string) => { setFilmForRaw(v); try { sessionStorage.setItem('1in3m.film.v1', v) } catch { /* private mode */ } }
   const [tab, setTab] = useState<(typeof TABS)[number]>('now')
-  const { life, error, stale, playing, setPlaying, speed, setSpeed, step, choose, start, act, ask, setAsk } = useLife()
+  const { life, error, stale, playing, setPlaying, speed, setSpeed, step, choose, start, act, ask, setAsk, reflect, setReflect, reflectAt, dismissReflect } = useLife()
   const [begun, setBegun] = useState(() => !!life && life.records.length > 0)
   // Heavy panels follow the life a beat behind so autoplay stays smooth.
   const deferredLife = useDeferredValue(life)
@@ -95,7 +96,7 @@ export default function LifePage() {
       )
     return (
       <main className="min-h-screen bg-ink">
-        <Memorial life={life} onWatch={() => setFilmFor('')} onNew={fresh} onReplay={(setup) => { start(createLife(life.character.seed, setup)); setBegun(false); window.scrollTo(0, 0) }} />
+        <Memorial life={life} onWatch={() => setFilmFor('')} onNew={fresh} onReplay={(setup) => { start(createLife(life.character.seed, setup)); setBegun(false); window.scrollTo(0, 0) }} onLive={(seed, setup) => { start(createLife(seed, setup)); setBegun(false); window.scrollTo(0, 0) }} />
       </main>
     )
   }
@@ -147,7 +148,7 @@ export default function LifePage() {
         </div>
         <div className="wrap-wide flex items-center gap-4 pb-2">
           <div className="flex-1"><YearProgress year={s.year} /></div>
-          <div className="hidden md:block"><AskPicker ask={ask} setAsk={setAsk} /></div>
+          <div className="hidden items-center gap-4 md:flex"><AskPicker ask={ask} setAsk={setAsk} /><ReflectToggle on={reflect} set={setReflect} /></div>
         </div>
       </div>
       <PhoneControls {...ctl} />
@@ -197,7 +198,7 @@ export default function LifePage() {
             ))}
           </div>
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-4">
-            {tab === 'now' && <><AskPicker ask={ask} setAsk={setAsk} /><ThisYearCard life={life} />{actions}<StatusCard life={life} /><ProfileCard life={life} /></>}
+            {tab === 'now' && <><div className="flex flex-wrap items-center gap-x-4 gap-y-2"><AskPicker ask={ask} setAsk={setAsk} /><ReflectToggle on={reflect} set={setReflect} /></div><ThisYearCard life={life} />{actions}<StatusCard life={life} /><ProfileCard life={life} /></>}
             {tab === 'money' && <><MoneyCard life={life} />{career}<HomeCard life={life} />{details}</>}
             {tab === 'family' && <FamilyPanel life={life} />}
             {tab === 'story' && <><Timeline life={life} /><LifeMapCard life={life} /></>}
@@ -214,6 +215,7 @@ export default function LifePage() {
       </div>
 
       {life.pending && <DecisionModal prompt={life.pending} onChoose={choose} />}
+      {!life.pending && reflectAt !== null && begun && <ReflectionModal life={life} age={reflectAt} onClose={dismissReflect} onTurnOff={() => { setReflect(false); dismissReflect() }} />}
     </main>
   )
 }

@@ -8,11 +8,12 @@ import { ALL_ACHIEVEMENTS, lifeAchievements } from '../../engine/achievements/ac
 import { ShareCard } from '../share/ShareCard'
 import { lazy, Suspense, useMemo } from 'react'
 import { happiestYear, lookingBack } from '../../engine/simulation/reflection'
+import { SameSecond } from '../reflection/Reflection'
 
 const Keepsakes = lazy(() => import('../keepsake/Keepsakes'))
 
 /** The end of a life: calm, respectful, no imagery of death. */
-export function Memorial({ life, onNew, onReplay, onWatch }: { life: Life; onNew: () => void; onReplay: (setup: BirthSetup) => void; onWatch?: () => void }) {
+export function Memorial({ life, onNew, onReplay, onWatch, onLive }: { life: Life; onNew: () => void; onReplay: (setup: BirthSetup) => void; onWatch?: () => void; onLive?: (seed: string, setup: BirthSetup) => void }) {
   const { t, pick } = useI18n()
   const l = t.life
   const reduce = useReducedMotion()
@@ -94,6 +95,10 @@ export function Memorial({ life, onNew, onReplay, onWatch }: { life: Life; onNew
         </motion.section>
 
         <Benchmarks life={life} />
+        <section className="mx-auto mt-14 max-w-5xl rounded-3xl border border-line p-6 sm:p-8" aria-labelledby="peers-h">
+          <h2 id="peers-h" className="kicker">{pick({ mn: 'Нэг секундэд төрсөн хүмүүсийн амьдрал', en: 'Lives of those born in the same second' })}</h2>
+          <div className="mt-4"><SameSecond life={life} onLive={onLive} /></div>
+        </section>
         <Replay life={life} onReplay={onReplay} onNew={onNew} />
 
         <Suspense fallback={null}>

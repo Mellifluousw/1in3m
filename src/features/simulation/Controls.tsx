@@ -32,6 +32,17 @@ export function AskPicker({ ask, setAsk }: { ask: AskMode; setAsk: (a: AskMode) 
   )
 }
 
+/** Reflection pauses at 5, 15, 30, 50 and 70 (on by default). */
+export function ReflectToggle({ on, set }: { on: boolean; set: (v: boolean) => void }) {
+  const { lang } = useI18n()
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-label text-mist">
+      <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} className="h-4 w-4 cursor-pointer accent-[var(--color-ember)]" data-reflect-toggle />
+      <span>{lang === 'mn' ? 'Эргэн харах зогсолт (5, 15, 30, 50, 70)' : 'Look-back pauses (5, 15, 30, 50, 70)'}</span>
+    </label>
+  )
+}
+
 interface Props {
   playing: boolean
   setPlaying: (p: boolean) => void
