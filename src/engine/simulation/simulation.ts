@@ -12,7 +12,8 @@ import { MAX_AGE, calibrate, individualQ } from '../mortality/mortality'
 import { clamp } from '../probability/math'
 import { Rng } from '../rng/rng'
 import { ENGINE_VERSION, isSupportedVersion, type BirthSetup, type Character, type EventRecord, type Life, type LifeState, type RecordedDecision, type SkillId, type Stage } from '../types'
-import { b, isMongolia, makeCtx, rulesV7, type Ctx } from './context'
+import { b, isMongolia, makeCtx, rulesV7, rulesV8, type Ctx } from './context'
+import { childBudget, childrenYear, dependants, partnerYear } from '../family/children'
 import { careerYear, grossPay, reconcile } from '../career/career'
 import { businessType } from '../career/business'
 import { ACT_PREFIX, CONSUMER_RATE, LIFESTYLE, actionById, isAct } from '../finance/actions'
@@ -283,7 +284,15 @@ function money(s: LifeState, ctx: Ctx, r: Rng) {
     s.benefit = undefined
   }
   if (s.retired) m += W * 0.38 // pension: MODEL ASSUMPTION ≈ 38% of the average wage
-  if (s.married) m += W * 0.75 * ctx.econ.cycle // partner's contribution (assumption)
+  const v8 = rulesV8(ctx)
+  const mate = s.kin.partner?.alive ? s.kin.partner.mate : undefined
+  if (v8 && s.married && mate) {
+    // v8: the partner's own take-home pay is pooled (taxed by the same rules).
+    const t = wageTax(mate.pay, s.location.countryIso, W, s.year)
+    m += Math.max(0, mate.pay - t.income - t.social)
+  } else if (s.married) m += W * 0.75 * ctx.econ.cycle // partner's contribution (assumption)
+  const kids = v8 ? childBudget(s, ctx) : null
+  if (kids) m += kids.childMoney
   // Students: part-time work plus family help that scales with family resources (assumption).
   if (s.studying && s.studying !== 'school' && !s.livingWithParents) m += W * (0.15 + 0.35 * (ctx.ch.start.familyResources / 100))
   s.income = Math.max(0, m)
@@ -299,12 +308,13 @@ function money(s: LifeState, ctx: Ctx, r: Rng) {
   if (!s.livingWithParents) {
     // Students mostly live in dorms or with relatives (assumption).
     bk.housing = s.property > 0 ? W * 0.05 : s.studying && s.studying !== 'abroad' ? W * 0.06 : W * rentShare
-    bk.food = W * ((s.studying ? 0.12 : 0.16) + (s.married ? 0.12 : 0) + 0.07 * s.children)
+    bk.food = W * ((s.studying ? 0.12 : 0.16) + (s.married ? 0.12 : 0) + 0.07 * (kids ? dependants(s).length : s.children))
     bk.transport = W * (0.05 + (s.car > 0 ? 0.05 : 0))
-    bk.family = W * (0.1 * s.children + (s.supportingParents ? 0.08 : 0))
+    bk.family = kids ? kids.cost + W * (s.supportingParents ? 0.08 : 0) : W * (0.1 * s.children + (s.supportingParents ? 0.08 : 0))
   }
   if (s.studying === 'university' || s.studying === 'masters' || s.studying === 'vocational') bk.education = s.scholarship ? 0 : W * (s.studying === 'vocational' ? 0.06 : 0.12)
   if (s.studying === 'abroad') bk.education = s.scholarship ? 0 : W * 0.5
+  if (kids) bk.education += kids.fees
   bk.health = W * (0.02 + ((100 - s.health) / 100) * 0.06 * (1 - ctx.ch.environment.healthcareAccess / 200) + (v7 && s.yearFocus === 'health' ? 0.04 : 0))
   const essentials = Object.values(bk).reduce((a, x) => a + x, 0)
   const disposable = s.income - essentials
@@ -405,6 +415,10 @@ function runYearOn(life: Life, s: LifeState): Life {
       const res = e.apply(s, ctx, er)
       out.push({ id: e.id, category: e.category, ...res })
     }
+  }
+  if (rulesV8(ctx)) {
+    partnerYear(s, ctx, out)
+    childrenYear(s, ctx, out)
   }
   kinYear(s, ch, ctx.balanced, countryFertility(ctx), out)
   wellbeing(s, ctx, r)

@@ -2,7 +2,8 @@ import { COUNTRIES, countryByIso } from '../../data/countries/countries'
 import { OCCUPATIONS } from '../../data/occupations/occupations'
 import { clamp } from '../probability/math'
 import { Rng } from '../rng/rng'
-import { b, decided, isMongolia, rulesV7, wageAt, type Ctx } from '../simulation/context'
+import { b, decided, isMongolia, rulesV7, rulesV8, wageAt, type Ctx } from '../simulation/context'
+import { UNI_FEE } from '../family/children'
 import { BUSINESSES, businessType } from '../career/business'
 import { changeEmployer } from '../career/career'
 import { tz } from '../character/personality'
@@ -161,6 +162,8 @@ function startVocational(s: LifeState, ctx: Ctx): EventRecord {
   const why = isMongolia(ctx) ? [b('Монголд МСҮТ-ийн бүх суралцагч Мэргэжлийн боловсролыг дэмжих сангаас сар бүр тэтгэлэг авдаг.', 'In Mongolia every TVET student gets a monthly stipend from the TVET Promotion Fund.')] : []
   return ev('vocational', b('Мэргэжлийн сургуульд орлоо', 'Started vocational school'), b('Анхны өдөр багш чинь гагнуурын машиныг асаахад оч бүх тийш цацрав. Чи инээмсэглэв: энэ чиний зам юм шиг санагдлаа.', 'On the first day the instructor fired up a welding torch and sparks flew everywhere. You grinned: this felt like your path.'), why)
 }
+
+const uniKid = (s: LifeState) => s.kin.kids.find((k) => k.alive && k.child?.studyLeft === 4 && !k.child.uniPaid)
 
 export const DECISIONS: DecisionDef[] = [
   // ——— Childhood and teen choices ———
@@ -668,6 +671,25 @@ export const DECISIONS: DecisionDef[] = [
       s.happiness = clamp(s.happiness + 6)
       s.career = clamp(s.career - 5)
       return ev('lifestyle', b('Амьдралын хэв маягаа өөрчиллөө', 'Changed lifestyle'), b('Утсаа оройн 9 цагаас хойш унтраадаг болов. Хүүхдүүд чинь чамтай илүү их ярьдаг болжээ.', 'You started switching off your phone after 9 pm. Your family began talking to you more.'))
+    },
+  },
+  {
+    // v8: a child got into university; who pays the tuition is the parent's call.
+    id: 'childUni',
+    due: (s, ctx) => rulesV8(ctx) && s.kin.kids.some((k) => k.alive && k.child?.studyLeft === 4 && !k.child.uniPaid),
+    title: (s) => b(`${uniKid(s)?.name} их сургуульд тэнцлээ`, `${uniKid(s)?.name} got into university`),
+    text: (s, ctx) => b(`Сургалтын төлбөр жилд ойролцоогоор ${Math.round(UNI_FEE * 12 * 10) / 10} сарын дундаж цалинтай тэнцэнэ. Хуримтлал чинь ${Math.max(0, Math.round((s.cash + s.investments) / ctx.W))} сарын цалинтай тэнцэнэ.`, `Tuition is about ${Math.round(UNI_FEE * 12 * 10) / 10} months of the average wage a year. Your savings equal ${Math.max(0, Math.round((s.cash + s.investments) / ctx.W))} months of it.`),
+    options: () => [
+      opt('full', 'Бүрэн төлнө', 'Pay it all', 'Хүүхэд чинь хичээлдээ төвлөрнө; 4 жил зардал нэмэгдэнэ.', 'They can focus on studying; four years of costs.'),
+      opt('half', 'Хагасыг нь төлнө', 'Pay half', 'Үлдсэнийг нь өөрөө ажиллаж олно.', 'They work part-time for the rest.'),
+      opt('self', 'Өөрөө зохицуулна', 'They manage on their own', 'Зээл, тэтгэлэг, ажил. Сургуулиа орхих эрсдэл бий.', 'Loans, grants, work. A risk of dropping out.'),
+    ],
+    apply: (s, _ctx, o) => {
+      const k = uniKid(s)!
+      const c = k.child!
+      c.uniPaid = o as 'full' | 'half' | 'self'
+      c.bond = Math.round(clamp(c.bond + (o === 'full' ? 6 : o === 'half' ? 2 : -3)))
+      return { ...ev('child-uni', b(`${k.name} оюутан боллоо`, `${k.name} became a student`), o === 'full' ? b('Сургалтын төлбөрийг нь бүрэн төлөхөөр шийдэв. Анхны өдөр нь чи хотхоны хаалган дээр хүргэж өгөв.', 'You decided to pay all the tuition. On the first day you walked them to the campus gate.') : o === 'half' ? b('Төлбөрийн хагасыг чи, үлдсэнийг нь хүүхэд чинь оройн ажлаар олохоор тохирлоо.', 'You agreed to pay half; they would earn the rest with an evening job.') : b('Хүүхэд чинь оюутны зээл аваад, амралтын өдрүүдэд ажиллаж эхлэв.', 'They took a student loan and started working weekends.'), [b('Өөрөө төлж сурвал сургуулиа орхих магадлал жилд ~6% (загварын таамаг).', 'Paying their own way, the chance of dropping out is ~6% a year (model assumption).')]), category: 'family' }
     },
   },
   {

@@ -20,7 +20,7 @@ export function ActionsPanel({ life, onAct }: { life: Life; onAct: Act }) {
   const f = (v: number) => formatMoney(v, life.character.money, lang)
   const v7 = life.character.engineVersion >= 7
   const ctx = useMemo(() => makeCtx(life.character, life.state, life.decisions), [life])
-  const list = useMemo(() => ACTIONS.map((a) => ({ a, closed: v7 ? a.closed(s, ctx) : null, options: v7 ? a.options(s, ctx) : [] })), [v7, s, ctx])
+  const list = useMemo(() => ACTIONS.filter((a) => (a.since ?? 7) <= life.character.engineVersion).map((a) => ({ a, closed: v7 ? a.closed(s, ctx) : null, options: v7 ? a.options(s, ctx) : [] })), [v7, s, ctx, life.character.engineVersion])
   const by = (id: string) => list.find((x) => x.a.id === id)!
   const done = life.carry
 

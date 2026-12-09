@@ -4,6 +4,8 @@ import { Meter } from '../../components/ui/Meter'
 import { traitWords } from '../../engine/character/personality'
 import type { Life } from '../../engine/types'
 import { formatMoney } from '../../utils/money'
+import { childBudget } from '../../engine/family/children'
+import { makeCtx, rulesV8 } from '../../engine/simulation/context'
 import { PixelCanvas } from '../pixel/PixelArt'
 import { portraitOf } from '../pixel/pixel'
 import { backgroundDots, homeOf, lifeMap, roleOf, savingsOf, workingYears } from './summary'
@@ -135,6 +137,7 @@ export function MoneyCard({ life }: { life: Life }) {
   const bk = (Object.entries(s.breakdown) as [keyof typeof l.breakdown, number][]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
   const total = bk.reduce((a, [, v]) => a + v, 0)
   const left = s.income - s.expenses
+  const cm = rulesV8({ ch: life.character }) ? childBudget(s, makeCtx(life.character, s, life.decisions)).childMoney : 0
   const shades = ['bg-ember', 'bg-mind', 'bg-happy', 'bg-bond', 'bg-health', 'bg-paper/60', 'bg-paper/35', 'bg-paper/20']
   return (
     <Card id="moneycard-h" title={l.money} meta={l.real.split(' (')[0]}>
@@ -151,6 +154,7 @@ export function MoneyCard({ life }: { life: Life }) {
             <div><dt className="text-label text-mist">{d.perMonthSaved}</dt><dd className={`font-semibold tabular-nums ${left < 0 ? 'text-bad' : 'text-good'}`}>{left < 0 ? '' : '+'}{f(left)}</dd></div>
           </>
         )}
+        {cm > 0 && <div className="col-span-2"><dt className="text-label text-mist">{d.childMoney}</dt><dd className="font-semibold tabular-nums text-good">+{f(cm)}</dd></div>}
         <div><dt className="text-label text-mist">{d.savings}</dt><dd className="font-semibold tabular-nums">{f(savingsOf(s))}</dd></div>
         <div><dt className="text-label text-mist">{l.debt}</dt><dd className={`font-semibold tabular-nums ${s.debt > 0 ? 'text-bad' : ''}`}>{s.debt > 0 ? f(-s.debt) : f(0)}</dd></div>
       </dl>

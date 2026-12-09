@@ -3,6 +3,7 @@ import { KAZAKH_MN, MONGOLIAN, WORLD_NAMES } from '../../data/names/names'
 import { calibrate, individualQ, typicalHealth } from '../mortality/mortality'
 import { clamp } from '../probability/math'
 import { Rng } from '../rng/rng'
+import type { Personality } from '../character/personality'
 import type { Bilingual, Character, EventRecord, Gender, LifeState } from '../types'
 
 /**
@@ -25,6 +26,44 @@ export interface Kin {
   /** Older or younger than the character (siblings). */
   older?: boolean
   diedAtYourAge?: number
+  /** Engine v8: a child of the character as a person of their own. */
+  child?: ChildLife
+  /** Engine v8: the partner's own work, health and how the relationship is going. */
+  mate?: PartnerLife
+}
+
+export type ChildStage = 'baby' | 'kindergarten' | 'school' | 'student' | 'working' | 'looking' | 'home'
+
+export interface ChildLife {
+  health: number
+  traits: Personality
+  stage: ChildStage
+  /** School performance 0–100 (grades, from traits, parent time and tutoring). */
+  school: number
+  /** How close the child feels to the character, 0–100. */
+  bond: number
+  /** Highest finished: 0 none, 1 secondary, 2 vocational, 3 bachelor. */
+  eduLevel: number
+  /** Years of study left at university or college. */
+  studyLeft?: number
+  /** Who pays university: the parent in full, half, or the child (loan, work, grant). */
+  uniPaid?: 'full' | 'half' | 'self'
+  occupationId?: string
+  movedOut?: boolean
+  married?: boolean
+  grandkids?: number
+  hadPox?: boolean
+  /** Age (of the child) at the last serious health event, for a calm cool-down. */
+  lastHard?: number
+  /** Extra lessons paid this year. */
+  tutor?: boolean
+}
+
+export interface PartnerLife {
+  occupationId: string | null
+  /** Gross monthly pay in the engine's money unit (0 when not working). */
+  pay: number
+  bond: number
 }
 
 export interface Kinship {

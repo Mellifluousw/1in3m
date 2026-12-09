@@ -4,8 +4,9 @@ import { vary } from '../simulation/texts'
 import { nameFor, type Kin } from '../family/kin'
 import { economyYear } from '../finance/economy'
 import { clamp } from '../probability/math'
-import { b, isMongolia, type Ctx, rulesV7 } from '../simulation/context'
-import type { Rng } from '../rng/rng'
+import { b, isMongolia, type Ctx, rulesV7, rulesV8 } from '../simulation/context'
+import { Rng } from '../rng/rng'
+import { divorceChance, newChild, newPartner } from '../family/children'
 import type { Bilingual, EventRecord, LifeState } from '../types'
 
 /**
@@ -349,6 +350,7 @@ export const EVENTS: EventDef[] = [
       const g = ctx.ch.identity.gender === 'female' ? 'male' : 'female'
       const name = nameFor(ctx.ch, r, g)
       s.kin.partner = { name, role: 'partner', age: Math.max(18, Math.round(s.age + r.normal(1, 3))), alive: true }
+      if (rulesV8(ctx)) s.kin.partner.mate = newPartner(s, ctx, Rng.from(ctx.seed, 'partner-new', s.age))
       return { title: b('Хайртай хүнтэйгээ учрав', 'Met someone special'), text: vary(r, [
         [`Найзынхаа төрсөн өдөр дээр ${com(name)} танилцав. Та хоёр шөнө дундыг өнгөртөл ярилцаж, хэн нь ч гэртээ харих гэж яарсангүй.`, `You met ${name} at a friend’s birthday. You talked past midnight and neither of you wanted to go home.`],
         [`Автобусны буудал дээр шүхрээ хуваалцсан ${name} дараагийн долоо хоногт дахин тааралдав. Энэ удаа утасны дугаараа солилцлоо.`, `You shared an umbrella with ${name} at a bus stop. A week later you met again, and this time you swapped numbers.`],
@@ -357,7 +359,7 @@ export const EVENTS: EventDef[] = [
     },
   },
   {
-    id: 'wedding', category: 'family', p: (s) => (s.partner && !s.married && s.age >= 20 ? 0.1 : 0),
+    id: 'wedding', category: 'family', p: (s, ctx) => (s.partner && !s.married && s.age >= 20 ? (rulesV8(ctx) ? 0.1 * clamp((s.kin.partner?.mate?.bond ?? 65) / 65, 0.3, 1.3) : 0.1) : 0),
     apply: (s, ctx, r) => {
       s.married = true; s.happiness = clamp(s.happiness + 6)
       const n = he(s)
@@ -371,7 +373,7 @@ export const EVENTS: EventDef[] = [
     },
   },
   {
-    id: 'divorce', category: 'family', severe: true, p: (s) => (s.married && s.age < 65 ? 0.008 : 0),
+    id: 'divorce', category: 'family', severe: true, p: (s, ctx) => (s.married && s.age < 65 ? (rulesV8(ctx) ? divorceChance(s) : 0.008) : 0),
     apply: (s, _ctx, r) => {
       const n = he(s)
       s.married = false; s.partner = false
@@ -392,6 +394,7 @@ export const EVENTS: EventDef[] = [
       const g = r.chance(0.5) ? 'female' : 'male'
       const name = nameFor(ctx.ch, r, g)
       const kid: Kin = { name, role: g === 'female' ? 'daughter' : 'son', age: 0, alive: true }
+      if (rulesV8(ctx)) kid.child = newChild(ctx.ch.personality, Rng.from(ctx.seed, 'child-new', s.age), ctx.ch.environment.healthcareAccess)
       s.kin.kids.push(kid)
       const first = s.children === 1
       const w = g === 'female' ? b('охин', 'daughter') : b('хүү', 'son')
@@ -402,7 +405,7 @@ export const EVENTS: EventDef[] = [
     },
   },
   {
-    id: 'kid-milestone', category: 'family', p: (s) => (s.kin.kids.some((k) => k.age === 6 || k.age === 18) ? 0.8 : 0),
+    id: 'kid-milestone', category: 'family', p: (s, ctx) => (!rulesV8(ctx) && s.kin.kids.some((k) => k.age === 6 || k.age === 18) ? 0.8 : 0),
     apply: (s, _ctx, r) => {
       const k = s.kin.kids.find((x) => x.age === 6 || x.age === 18)!
       s.happiness = clamp(s.happiness + 3)
@@ -415,7 +418,7 @@ export const EVENTS: EventDef[] = [
     },
   },
   {
-    id: 'grandchild', category: 'family', p: (s) => (s.children > 0 && s.age >= 48 ? 0.1 : 0),
+    id: 'grandchild', category: 'family', p: (s, ctx) => (!rulesV8(ctx) && s.children > 0 && s.age >= 48 ? 0.1 : 0),
     apply: (s, ctx, r) => {
       s.happiness = clamp(s.happiness + 5)
       const parent = s.kin.kids.length ? r.pick(s.kin.kids).name : ''

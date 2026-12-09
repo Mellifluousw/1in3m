@@ -100,7 +100,7 @@ describe('player actions (engine v7)', () => {
 
   it('a life with actions replays to the same fingerprint from its record', () => {
     const l = playWith('actions-replay', MN, (x) => (x.state.age === 20 ? [['focus', 'growth']] : x.state.age === 26 ? [['course', 'tech'], ['lifestyle', 'thrifty']] : x.state.age === 30 ? [['invest', 'half']] : []))
-    const again = replay('actions-replay', MN, l.decisions, 7)
+    const again = replay('actions-replay', MN, l.decisions, l.character.engineVersion)
     expect(fingerprint(again)).toBe(fingerprint(l))
   })
 

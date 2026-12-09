@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { restoreFrom } from '../../features/simulation/useLife'
 import { ENGINE_VERSION } from '../types'
 import fixture from './__fixtures__/v6-lives.json'
-import { fingerprint } from './fingerprint'
-import { createLife, replay, runToEnd } from './simulation'
+import fixture7 from './__fixtures__/v7-lives.json'
+import { fingerprint, playWithActs } from './fingerprint'
+import { act, advance, autoChoose, createLife, replay, runToEnd } from './simulation'
 
 /**
  * Saved lives must keep working after an update. The fixture was recorded with the v6 engine before any v7
@@ -17,6 +18,20 @@ describe('engine compatibility', () => {
       const life = runToEnd(createLife(seed, { version: 1, mode: mode as 'mongolia' | 'world', gender: 'random', decade: 'random', realism: i % 2 ? 'balanced' : 'realistic' }, 6), i % 3 === 0 ? 'first' : 'random')
       expect(fingerprint(life), seed).toBe(fp)
     }
+  })
+
+  it('v7 lives (with player actions) replay exactly as they did under the v7 engine', () => {
+    let withActs = 0
+    for (const [seed, fp] of Object.entries(fixture7 as Record<string, string>)) {
+      const [, mode, n] = seed.split('-')
+      const i = Number(n)
+      const policy = i % 3 === 0 ? 'first' : 'random'
+      const life = playWithActs(createLife(seed, { version: 1, mode: mode as 'mongolia' | 'world', gender: 'random', decade: 'random', realism: i % 2 ? 'balanced' : 'realistic' }, 7), policy, advance, (l) => autoChoose(l, policy), act)
+      if (life.decisions.some((d) => d.decisionId.startsWith('act:'))) withActs++
+      expect(fingerprint(life), seed).toBe(fp)
+      expect(fingerprint(replay(seed, life.character.setup, life.decisions, 7)), seed).toBe(fp)
+    }
+    expect(withActs).toBeGreaterThan(20)
   })
 
   it('a v6 save in progress restores under v6 rules, and replay() accepts it', () => {

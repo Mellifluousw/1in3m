@@ -2,7 +2,8 @@ import { occupationById } from '../../data/occupations/occupations'
 import { homePrice } from '../decisions/decisions'
 import { clamp } from '../probability/math'
 import type { Rng } from '../rng/rng'
-import { b, type Ctx } from '../simulation/context'
+import { b, rulesV8, type Ctx } from '../simulation/context'
+import { TUTOR_FEE } from '../family/children'
 import { vary } from '../simulation/texts'
 import type { Bilingual, EventRecord, Lifestyle, LifeState, SkillId, YearFocus } from '../types'
 
@@ -33,6 +34,8 @@ export interface ActionOption {
 
 export interface ActionDef {
   id: string
+  /** First engine version that has this action (default 7). */
+  since?: number
   group: 'focus' | 'lifestyle' | 'spend' | 'home' | 'money' | 'growth'
   title: Bilingual
   /** Null when the action is open; otherwise the reason it isn't. */
@@ -251,6 +254,20 @@ export const ACTIONS: ActionDef[] = [
       s.supportingParents = on
       if (on) s.relationships = clamp(s.relationships + 3)
       return on ? ev('support-parents', b('Аав ээждээ тусалж эхлэв', 'Began supporting your parents'), b('Сар бүрийн эхээр ээж рүүгээ мөнгө шилжүүлдэг болов. Ээж чинь "Хэрэггүй ээ" гэсэн ч их баярлав.', 'At the start of each month you send money home. Your mother says "There’s no need", but she is glad.')) : null
+    },
+  },
+  {
+    id: 'tutor', since: 8, group: 'growth', title: b('Хүүхдэд нэмэлт хичээл', 'Extra lessons for a child'),
+    closed: (s, ctx) => (!rulesV8(ctx) ? b('Шинэ амьдралд', 'In new lives') : !s.kin.kids.some((k) => k.alive && k.child?.stage === 'school') ? b('Сургуульд сурдаг хүүхэд алга', 'No child at school') : null),
+    options: (s, ctx) => s.kin.kids.map((k, i) => ({ k, i })).filter(({ k }) => k.alive && k.child?.stage === 'school').slice(0, 4).map(({ k, i }) => ({
+      id: String(i), label: b(k.name, k.name), hint: b('Энэ жил дүн ↑', 'Grades ↑ this year'), cost: ctx.W * TUTOR_FEE * 12,
+      blocked: k.child!.tutor ? b('Энэ жил аль хэдийн', 'Already this year') : s.cash + s.income * 6 < ctx.W * TUTOR_FEE * 12 ? notEnough : undefined,
+    })),
+    apply: (s, _ctx, o) => {
+      const k = s.kin.kids[Number(o)]
+      if (!k?.alive || k.child?.stage !== 'school') throw new Error('No such child at school')
+      k.child!.tutor = true
+      return ev('tutor', b(`${k.name} нэмэлт хичээлд явж эхлэв`, `${k.name} started extra lessons`), b('Долоо хоногт хоёр удаа хичээлийн дараа багштай давтлага хийдэг болов.', 'Twice a week after school, lessons with a tutor.'))
     },
   },
 ]

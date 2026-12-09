@@ -42,5 +42,7 @@ export function makeCtx(ch: Character, s: LifeState, decisions: RecordedDecision
 export const isMongolia = (ctx: Ctx) => ctx.home === 'MNG'
 /** Careers, budgets and player actions (engine v7) apply only to lives started under v7 or later. */
 export const rulesV7 = (ctx: Pick<Ctx, 'ch'>) => ctx.ch.engineVersion >= 7
+/** Family, children and partner as people (engine v8). */
+export const rulesV8 = (ctx: Pick<Ctx, 'ch'>) => ctx.ch.engineVersion >= 8
 export const decided = (ctx: Ctx, id: string) => ctx.decisions.find((d) => d.decisionId === id)
 export type { Rng }
