@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { BirthSetup } from '../../engine/types'
 import { createLife, runToEnd } from '../../engine/simulation/simulation'
-import { posterMoments, warmthStep } from './poster'
+import { warmthStep } from './draw'
+import { posterMoments } from './poster'
 
 const MN: BirthSetup = { version: 1, mode: 'mongolia', gender: 'random', decade: 'random', realism: 'realistic' }
 
@@ -19,5 +20,16 @@ describe('keepsake poster', () => {
       expect(new Set(ms).size).toBe(ms.length)
       ms.forEach((m, i) => i && expect(m.age).toBeGreaterThanOrEqual(ms[i - 1].age))
     }
+  })
+})
+
+describe('keepsake book', () => {
+  it('closes with the happiest year, looking back and a farewell', async () => {
+    const { bookBlocks } = await import('./book')
+    const life = runToEnd(createLife('book-close', MN))
+    const { blocks } = bookBlocks(life, 'mn')
+    const quotes = blocks.filter((b) => b.k === 'quote')
+    expect(quotes.length).toBeGreaterThanOrEqual(2)
+    expect(quotes[quotes.length - 1].k === 'quote' && quotes[quotes.length - 1].tag).toBe('Үдэлт')
   })
 })

@@ -3,9 +3,8 @@ import { summarize } from '../../engine/simulation/biography'
 import { farewell, happiestYear, lookingBack } from '../../engine/simulation/reflection'
 import type { Bilingual, Life } from '../../engine/types'
 import type { Lang } from '../../utils/format'
-import { C, FONT, SERIF, highlights, lines, wrap, type Ctx, type Moment } from './draw'
-import { lifeSceneAt, momentOf, paint, portraitOf, SCENE } from '../pixel/pixel'
-import type { Buf } from '../pixel/art.js'
+import { C, FONT, MONO, SERIF, STEPPE, WARMTH, frame, highlights, label, lines, pixel, warmthStep, wrap, type Ctx, type Moment } from './draw'
+import { lifeSceneAt, momentOf, portraitOf, SCENE } from '../pixel/pixel'
 
 /**
  * The poster: a print-size (A4 proportion, 2480 × 3508 px ≈ 300 dpi) picture of one life, drawn in the
@@ -14,44 +13,9 @@ import type { Buf } from '../pixel/art.js'
  */
 export const POSTER = { w: 2480, h: 3508 }
 
-const MONO = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace'
 const PAD = 160
-const STEPPE = '#7fb59b'
-/** Four warmth steps for the year map, so it reads as pixels rather than a smooth gradient. */
-const WARMTH = ['#2c2d33', '#5c4131', '#a0653d', C.ember]
-export const warmthStep = (happiness: number) => {
-  const h = Math.max(0, Math.min(100, happiness))
-  return h < 35 ? 0 : h < 55 ? 1 : h < 75 ? 2 : 3
-}
-
-/** A pixel buffer drawn at a whole-number scale, optionally cropped to columns [sx, sx + sw) and rows from sy down. */
-function pixel(ctx: Ctx, buf: Buf, x: number, y: number, scale: number, sx = 0, sw = buf.w, sy = 0) {
-  const c = document.createElement('canvas')
-  paint(c, buf)
-  ctx.imageSmoothingEnabled = false
-  ctx.drawImage(c, sx, sy, sw, buf.h - sy, x, y, sw * scale, (buf.h - sy) * scale)
-}
-
 /** Sky rows trimmed off the top of every scene on the poster: the stars and clouds start lower down. */
 const SKY_TRIM = 12
-
-/** A square-cornered border of thickness t, with the corners notched like a pixel sprite's. */
-function frame(ctx: Ctx, x: number, y: number, w: number, h: number, t: number, color: string) {
-  ctx.fillStyle = color
-  ctx.fillRect(x + t, y, w - 2 * t, t)
-  ctx.fillRect(x + t, y + h - t, w - 2 * t, t)
-  ctx.fillRect(x, y + t, t, h - 2 * t)
-  ctx.fillRect(x + w - t, y + t, t, h - 2 * t)
-}
-
-/** A small uppercase label in the mono face, letter-spaced. */
-function label(ctx: Ctx, text: string, x: number, y: number, color: string = C.mist, size = 34) {
-  ctx.fillStyle = color
-  ctx.font = `500 ${size}px ${MONO}`
-  ctx.letterSpacing = `${Math.round(size * 0.12)}px`
-  ctx.fillText(text.toUpperCase(), x, y)
-  ctx.letterSpacing = '0px'
-}
 
 /** The round seal on the identity card: text set around a double ring, years lived in the middle. */
 function seal(ctx: Ctx, cx: number, cy: number, r: number, ring: string, mid: string, sub: string) {
