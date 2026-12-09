@@ -1,8 +1,8 @@
 import { summarize } from '../../engine/simulation/biography'
 import type { Bilingual, Life } from '../../engine/types'
 import type { Lang } from '../../utils/format'
-import { C, FONT, SERIF, brand, happyAlpha, highlights, wrap, type Ctx, type Moment } from './draw'
-import { lifeSceneAt, paint, portraitOf } from '../pixel/pixel'
+import { C, FONT, SERIF, WARMTH, brand, frame, highlights, label, warmthStep, wrap, type Ctx, type Moment } from './draw'
+import { lifeSceneAt, momentOf, paint, portraitOf } from '../pixel/pixel'
 
 /**
  * The short film: a ~30 second vertical (9:16) recap drawn frame by frame and recorded on the device
@@ -46,7 +46,11 @@ export function planFilm(life: Life, lang: Lang): FilmPlan {
     moments: ms,
     duration: FILM.intro + FILM.title + ms.length * FILM.per + FILM.outro,
     birth: canvasOf(lifeSceneAt(life, 0).buf),
-    scenes: ms.map((e) => canvasOf(lifeSceneAt(life, Math.min(e.age, life.state.age)).buf)),
+    scenes: ms.map((e) => {
+      const at = Math.min(e.age, life.state.age)
+      const rec = life.records.find((r) => r.age === at)
+      return canvasOf(lifeSceneAt(life, at, e.id === 'death' ? null : (momentOf([e]) ?? (rec ? momentOf(rec.events) : null))).buf)
+    }),
     babyFace: canvasOf(portraitOf(life.character, 0)),
     oldFace: canvasOf(portraitOf(life.character, life.state.age)),
   }
@@ -65,11 +69,15 @@ function lifeMap(ctx: Ctx, plan: FilmPlan, upToAge: number, y: number, alpha: nu
   const pad = (FILM.w - (size * cols + gap * (cols - 1))) / 2
   recs.forEach((r, i) => {
     const shown = r.age <= upToAge
-    ctx.globalAlpha = alpha * (shown ? 1 : 0.25)
-    ctx.fillStyle = shown ? `rgba(215,139,85,${happyAlpha(r.happiness)})` : C.line
-    ctx.beginPath()
-    ctx.roundRect(pad + (i % cols) * (size + gap), y + Math.floor(i / cols) * (size + gap), size, size, 6)
-    ctx.fill()
+    const x = pad + (i % cols) * (size + gap), cy = y + Math.floor(i / cols) * (size + gap)
+    ctx.globalAlpha = alpha * (shown ? 1 : 0.3)
+    ctx.fillStyle = shown ? WARMTH[warmthStep(r.happiness)] : C.line
+    ctx.fillRect(x, cy, size, size)
+    if (shown && r.events.some((e) => e.important && e.id !== 'born')) {
+      const d = Math.max(6, Math.round(size / 8) * 2)
+      ctx.fillStyle = C.paper
+      ctx.fillRect(x + (size - d) / 2, cy + (size - d) / 2, d, d)
+    }
   })
   ctx.globalAlpha = 1
 }
@@ -79,9 +87,8 @@ function pix(ctx: Ctx, c: HTMLCanvasElement, cy: number, scale: number, alpha = 
   const w = c.width * scale, h = c.height * scale, x = Math.round((FILM.w - w) / 2)
   ctx.globalAlpha = alpha
   ctx.imageSmoothingEnabled = false
-  ctx.fillStyle = C.line
-  ctx.fillRect(x - 6, cy - 6, w + 12, h + 12)
   ctx.drawImage(c, x, cy, w, h)
+  frame(ctx, x - 12, cy - 12, w + 24, h + 24, 8, C.dusk)
   ctx.globalAlpha = 1
   return cy + h
 }
@@ -92,12 +99,22 @@ export function drawFrame(ctx: Ctx, plan: FilmPlan, t: number) {
   const p = (x: Bilingual) => x[plan.lang]
   ctx.fillStyle = C.ink
   ctx.fillRect(0, 0, W, H)
-  const glow = 0.14 + 0.06 * Math.sin(t * 0.8)
-  const g = ctx.createRadialGradient(W / 2, H * 0.25, 0, W / 2, H * 0.25, W)
-  g.addColorStop(0, `rgba(215,139,85,${glow})`)
-  g.addColorStop(1, 'rgba(215,139,85,0)')
+  // Dusk at the top and a field of square stars that twinkle slowly, as on the poster.
+  const g = ctx.createLinearGradient(0, 0, 0, H * 0.55)
+  g.addColorStop(0, 'rgba(58,59,66,0.65)')
+  g.addColorStop(1, 'rgba(58,59,66,0)')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, W, H)
+  for (let i = 0; i < 46; i++) {
+    const a = (Math.imul(i + 1, 2654435761) >>> 0) / 4294967296
+    const b = (Math.imul(i + 11, 2246822519) >>> 0) / 4294967296
+    ctx.fillStyle = `rgba(243,240,233,${0.06 + 0.1 * (0.5 + 0.5 * Math.sin(t * 1.3 + i * 1.7))})`
+    ctx.fillRect(Math.round((a * W) / 8) * 8, Math.round((b * 380) / 8) * 8, 8, 8)
+  }
+  ctx.textAlign = 'left'
+  label(ctx, mn ? 'Нэгэн амьдрал' : 'One life', 80, 110, C.mist, 28)
+  ctx.textAlign = 'right'
+  label(ctx, '1in3M', W - 80, 110, C.mist, 28)
   ctx.textAlign = 'center'
 
   let at = t
@@ -150,9 +167,7 @@ export function drawFrame(ctx: Ctx, plan: FilmPlan, t: number) {
     ctx.fillStyle = C.ember
     ctx.font = `600 200px ${FONT}`
     ctx.fillText(String(age), W / 2, 470)
-    ctx.fillStyle = C.mist
-    ctx.font = `400 40px ${FONT}`
-    ctx.fillText(mn ? `нас · ${e.year}` : `years old · ${e.year}`, W / 2, 540)
+    label(ctx, mn ? `нас · ${e.year}` : `years old · ${e.year}`, W / 2, 545, C.mist, 34)
     const a = env(local, FILM.per, 0.45)
     pix(ctx, plan.scenes[i], 600, 5, a)
     ctx.globalAlpha = a

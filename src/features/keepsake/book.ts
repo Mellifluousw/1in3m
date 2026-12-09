@@ -3,14 +3,16 @@ import { who, type Kin } from '../../engine/family/kin'
 import { summarize } from '../../engine/simulation/biography'
 import type { Bilingual, Life } from '../../engine/types'
 import type { Lang } from '../../utils/format'
-import { C, FONT, SERIF, happyAlpha, lines, moments, type Ctx } from './draw'
+import { farewell, happiestYear, lookingBack } from '../../engine/simulation/reflection'
+import { C, FONT, MONO, SERIF, STEPPE, WARMTH, frame, label, lines, moments, pixel, warmthStep, type Ctx } from './draw'
 import { chapterIndex, chaptersOf, MOOD } from '../timeline/chapters'
-import { blitScaled, lifeSceneAt, momentOf, SCENE } from '../pixel/pixel'
+import { lifeSceneAt, momentOf, portraitOf, SCENE } from '../pixel/pixel'
 import { makePdf, type PdfPage } from './pdf'
 
 /**
  * The life book: an A5 printable book drawn page by page on canvas and bound into a PDF.
- * Warm paper, serif story text, one chapter per stage of life.
+ * Warm paper, serif story text, one chapter per stage of life, in the same pixel identity as the poster:
+ * a night cover with the first home, mono labels, framed pixel scenes and a stepped year map.
  */
 const W = 1240, H = 1748, M = 130, TOP = 170, BOTTOM = H - 160
 const INK = '#1d1b18', SOFT = '#6b655c', PAPER = '#f6f1e7', RULE = '#d9cfbe'
@@ -22,7 +24,8 @@ type Block =
   | { k: 'event'; tag: string; title: string; text: string }
   | { k: 'row'; left: string; right: string }
   | { k: 'map' }
-  | { k: 'badges'; items: string[] }
+  | { k: 'badges'; items: { glyph: string; title: string }[] }
+  | { k: 'quote'; tag: string; text: string; steppe?: boolean }
   | { k: 'space'; h: number }
 
 /** Routine moments that read as repeats when told again. Personal ones (a child, a loss) are always told in full. */
@@ -48,6 +51,7 @@ export function bookBlocks(life: Life, lang: Lang): { cover: { name: string; yea
 
   blocks.push({ k: 'chapter', title: mn ? 'Түүний түүх' : 'A life, told', sub: `${s.birthDate.slice(0, 4)} — ${s.deathYear}` })
   for (const para of s.biography) blocks.push({ k: 'p', text: p(para) })
+  blocks.push({ k: 'p', text: mn ? `${id.displayName} бол зохиомол хүн. Гэхдээ түүний он жилүүд бодит статистикаас бүтсэн: яг ийм амьдрал хаа нэгтээ, хэн нэгэнд тохиолддог.` : `${id.displayName} is a fictional person. But their years were built from real statistics: a life like this one happens to someone, somewhere.` })
   blocks.push({ k: 'space', h: 30 })
   const facts: [string, string][] = [
     [mn ? 'Төрсөн газар' : 'Born in', p(s.birthplace)],
@@ -93,10 +97,16 @@ export function bookBlocks(life: Life, lang: Lang): { cover: { name: string; yea
   const badges = lifeAchievements(life).map((b) => ALL_ACHIEVEMENTS.find((a) => a.id === b)).filter((a): a is NonNullable<typeof a> => !!a)
   if (badges.length) {
     blocks.push({ k: 'h', text: mn ? 'Энэ амьдралын тэмдгүүд' : 'Badges from this life' })
-    blocks.push({ k: 'badges', items: badges.map((a) => `${a.glyph}  ${p(a.title)}`) })
+    blocks.push({ k: 'badges', items: badges.map((a) => ({ glyph: a.glyph, title: p(a.title) })) })
   }
-  blocks.push({ k: 'space', h: 40 })
-  blocks.push({ k: 'p', text: mn ? `${id.displayName} бол зохиомол хүн. Гэхдээ түүний он жилүүд бодит статистикаас бүтсэн: яг ийм амьдрал хаа нэгтээ, хэн нэгэнд тохиолддог.` : `${id.displayName} is a fictional person. But their years were built from real statistics: a life like this one happens to someone, somewhere.` })
+  // Closing pages: the happiest year, looking back, and who was there at the end.
+  const hy = happiestYear(life)
+  const back = lookingBack(life)
+  blocks.push({ k: 'chapter', title: mn ? 'Эргэн харахад' : 'Looking back' })
+  if (hy) blocks.push({ k: 'quote', tag: mn ? `Хамгийн аз жаргалтай он · ${hy.age} нас · ${hy.year}` : `The happiest year · age ${hy.age} · ${hy.year}`, text: p(hy.reason), steppe: true })
+  for (const t of back) blocks.push({ k: 'quote', tag: '', text: p(t) })
+  blocks.push({ k: 'space', h: 30 })
+  blocks.push({ k: 'quote', tag: mn ? 'Үдэлт' : 'Farewell', text: p(farewell(life).line) })
 
   return { cover: { name: id.displayName, years: `${s.birthDate.slice(0, 4)} — ${s.deathYear}`, place: `${p(s.birthplace)} · ${s.yearsLived} ${mn ? 'нас' : 'years'}` }, blocks }
 }
@@ -114,45 +124,69 @@ function newPage(): { canvas: HTMLCanvasElement; ctx: Ctx } {
 
 function drawCover(life: Life, cover: { name: string; years: string; place: string }, lang: Lang): HTMLCanvasElement {
   const { canvas, ctx } = newPage()
+  const mn = lang === 'mn'
+  const ch = life.character
   ctx.fillStyle = C.ink
   ctx.fillRect(0, 0, W, H)
-  const g = ctx.createRadialGradient(W / 2, H * 0.3, 0, W / 2, H * 0.3, W)
-  g.addColorStop(0, 'rgba(215,139,85,0.28)')
-  g.addColorStop(1, 'rgba(215,139,85,0)')
+  const g = ctx.createLinearGradient(0, 0, 0, H * 0.6)
+  g.addColorStop(0, 'rgba(58,59,66,0.6)')
+  g.addColorStop(1, 'rgba(58,59,66,0)')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, W, H)
-  // A ring of years: one arc per year, brighter = happier.
-  const n = life.records.length, cx = W / 2, cy = H * 0.36, R = 330
-  life.records.forEach((r, i) => {
-    const a0 = -Math.PI / 2 + (i / n) * Math.PI * 2, a1 = a0 + (Math.PI * 2) / n - 0.012
-    ctx.strokeStyle = `rgba(215,139,85,${happyAlpha(r.happiness)})`
-    ctx.lineWidth = 46
-    ctx.beginPath()
-    ctx.arc(cx, cy, R, a0, a1)
-    ctx.stroke()
-  })
-  ctx.fillStyle = C.paper
+  for (let i = 0; i < 70; i++) {
+    const a = (Math.imul(i + 3, 2654435761) >>> 0) / 4294967296
+    const b = (Math.imul(i + 17, 2246822519) >>> 0) / 4294967296
+    ctx.fillStyle = `rgba(243,240,233,${0.05 + ((i * 7) % 10) / 100})`
+    ctx.fillRect(Math.round((a * W) / 6) * 6, Math.round((b * 200) / 6) * 6, 6, 6)
+  }
+  label(ctx, mn ? 'Амьдралын ном' : 'Book of a life', M, 210, C.mist, 28)
+  ctx.textAlign = 'right'
+  label(ctx, '1in3M', W - M, 210, C.mist, 28)
+  ctx.textAlign = 'left'
+
+  // The first home, with the family the child was born into.
+  const tw = W - M * 2
+  const scale = Math.floor(tw / SCENE.w)
+  const sw = SCENE.w * scale, sh = SCENE.h * scale, sx = (W - sw) / 2, sy = 300
+  pixel(ctx, lifeSceneAt(life, 0, null).buf, sx, sy, scale)
+  frame(ctx, sx - 12, sy - 12, sw + 24, sh + 24, 8, C.dusk)
+
+  // Portrait at the end of life, set over the scene's lower edge.
+  const last = life.records[life.records.length - 1]
+  const por = portraitOf(ch, last.age)
+  const ps = Math.floor(260 / por.w), pw = por.w * ps, ph = por.h * ps
+  const px = (W - pw) / 2, py = sy + sh + 120
+  ctx.fillStyle = '#2a2b31'
+  ctx.fillRect(px, py, pw, ph)
+  pixel(ctx, por, px, py, ps)
+  frame(ctx, px - 12, py - 12, pw + 24, ph + 24, 8, C.ember)
+
   ctx.textAlign = 'center'
-  ctx.font = `600 150px ${FONT}`
-  ctx.fillText(String(n - 1), cx, cy + 40)
-  ctx.font = `400 40px ${FONT}`
-  ctx.fillStyle = C.mist
-  ctx.fillText(lang === 'mn' ? 'жил' : 'years', cx, cy + 100)
   ctx.fillStyle = C.paper
-  ctx.font = `600 ${cover.name.length > 16 ? 88 : 110}px ${FONT}`
-  ctx.fillText(cover.name, cx, H * 0.7)
+  let size = 104
+  ctx.font = `700 ${size}px ${SERIF}`
+  while (ctx.measureText(cover.name).width > tw && size > 60) ctx.font = `700 ${(size -= 6)}px ${SERIF}`
+  ctx.fillText(cover.name, W / 2, py + ph + 170)
+  ctx.font = `500 40px ${MONO}`
+  ctx.letterSpacing = '6px'
   ctx.fillStyle = C.ember
-  ctx.font = `500 52px ${FONT}`
-  ctx.fillText(cover.years, cx, H * 0.7 + 90)
+  ctx.fillText(cover.years, W / 2, py + ph + 250)
+  ctx.letterSpacing = '0px'
   ctx.fillStyle = C.mist
   ctx.font = `400 36px ${FONT}`
-  ctx.fillText(cover.place, cx, H * 0.7 + 150)
-  ctx.font = `600 40px ${FONT}`
-  ctx.fillStyle = C.paper
-  ctx.fillText('1in3M', cx, H - 120)
-  ctx.font = `400 28px ${FONT}`
+  ctx.fillText(lines(ctx, cover.place, tw)[0], W / 2, py + ph + 316)
+
+  // A strip of the years at the foot of the cover: one pixel square per year, warmer when happier.
+  const n = life.records.length, cell = Math.min(14, Math.floor((tw + 4) / n) - 4)
+  let x = (W - n * (cell + 4) + 4) / 2
+  for (const r of life.records) {
+    ctx.fillStyle = WARMTH[warmthStep(r.happiness)]
+    ctx.fillRect(x, H - 200, cell, cell * 2)
+    x += cell + 4
+  }
   ctx.fillStyle = C.mist
-  ctx.fillText(lang === 'mn' ? 'Амьдралын ном' : 'Book of a life', cx, H - 76)
+  ctx.font = `400 26px ${FONT}`
+  ctx.fillText(mn ? 'Зохиомол дүр · бодит статистикт тулгуурласан симуляци' : 'A fictional character · a simulation built on real statistics', W / 2, H - 100)
   ctx.textAlign = 'left'
   return canvas
 }
@@ -181,26 +215,31 @@ export function drawBook(life: Life, lang: Lang): HTMLCanvasElement[] {
       const c = cur.ctx
       y = TOP + 120
       c.fillStyle = C.ember
-      c.fillRect(M, y - 150, 60, 6)
+      c.fillRect(M, y - 150, 18, 18)
+      c.fillRect(M + 26, y - 150, 18, 18)
+      c.fillRect(M + 52, y - 150, 18, 18)
       c.fillStyle = INK
-      c.font = `600 68px ${FONT}`
+      c.font = `700 68px ${SERIF}`
       for (const l of lines(c, b.title, tw)) {
         c.fillText(l, M, y)
         y += 82
       }
       if (b.sub) {
-        c.fillStyle = SOFT
-        c.font = `400 34px ${FONT}`
-        for (const l of lines(c, b.sub, tw)) {
-          c.fillText(l, M, y)
-          y += 46
+        c.font = `500 26px ${MONO}`
+        for (const l of lines(c, b.sub.toUpperCase(), tw - 40)) {
+          label(c, l, M, y, SOFT, 26)
+          y += 44
         }
       }
       y += 20
       if (b.sceneAge !== undefined) {
         const scale = Math.floor(tw / SCENE.w)
-        blitScaled(c, lifeSceneAt(life, b.sceneAge, momentOf(life.records.filter((r) => chapterIndex(r.age) === chapterIndex(b.sceneAge!)).flatMap((r) => r.events))).buf, M, y, scale)
-        y += SCENE.h * scale + 60
+        const sw = SCENE.w * scale, sh = SCENE.h * scale, sx = M + (tw - sw) / 2
+        c.fillStyle = C.ink
+        c.fillRect(sx - 12, y - 12, sw + 24, sh + 24)
+        pixel(c, lifeSceneAt(life, b.sceneAge, momentOf(life.records.filter((r) => chapterIndex(r.age) === chapterIndex(b.sceneAge!)).flatMap((r) => r.events))).buf, sx, y, scale)
+        frame(c, sx - 12, y - 12, sw + 24, sh + 24, 6, '#3a3b42')
+        y += sh + 70
       } else y += 30
     } else if (b.k === 'h') {
       ensure(120)
@@ -212,7 +251,10 @@ export function drawBook(life: Life, lang: Lang): HTMLCanvasElement[] {
       y += 60
     } else if (b.k === 'p') {
       ctx.font = `400 38px ${SERIF}`
-      for (const l of lines(ctx, b.text, tw)) {
+      const ls = lines(ctx, b.text, tw)
+      // Keep short paragraphs whole rather than leaving a line or two alone on the next page.
+      if (ls.length <= 5) ensure(ls.length * 56)
+      for (const l of ls) {
         ensure(56)
         cur.ctx.font = `400 38px ${SERIF}`
         cur.ctx.fillStyle = INK
@@ -227,12 +269,9 @@ export function drawBook(life: Life, lang: Lang): HTMLCanvasElement[] {
       const head = lines(ctx, b.title, tw - 40)
       ensure(44 + head.length * 52 + Math.min(body.length, 3) * 48)
       const c = cur.ctx
+      label(c, b.tag, M + 40, y, '#b8693a', 26)
       c.fillStyle = C.ember
-      c.font = `500 28px ${FONT}`
-      c.fillText(b.tag.toUpperCase(), M + 40, y)
-      c.beginPath()
-      c.arc(M + 10, y - 10, 8, 0, Math.PI * 2)
-      c.fill()
+      c.fillRect(M + 2, y - 20, 16, 16)
       y += 50
       c.fillStyle = INK
       c.font = `600 40px ${FONT}`
@@ -251,6 +290,7 @@ export function drawBook(life: Life, lang: Lang): HTMLCanvasElement[] {
     } else if (b.k === 'row') {
       ctx.font = `500 34px ${FONT}`
       const right = lines(ctx, b.right, tw - 360)
+      ctx.font = `500 24px ${MONO}`
       ensure(30 + right.length * 46)
       const c = cur.ctx
       c.strokeStyle = RULE
@@ -259,9 +299,8 @@ export function drawBook(life: Life, lang: Lang): HTMLCanvasElement[] {
       c.moveTo(M, y - 40)
       c.lineTo(W - M, y - 40)
       c.stroke()
-      c.fillStyle = SOFT
-      c.font = `400 30px ${FONT}`
-      c.fillText(b.left, M, y)
+      c.font = `500 24px ${MONO}`
+      label(c, lines(c, b.left.toUpperCase(), 330)[0], M, y - 2, SOFT, 24)
       c.fillStyle = INK
       c.font = `500 34px ${FONT}`
       for (const l of right) {
@@ -270,6 +309,7 @@ export function drawBook(life: Life, lang: Lang): HTMLCanvasElement[] {
       }
       y += 30
     } else if (b.k === 'map') {
+      const hyAge = happiestYear(life)?.age
       const cols = 10, gap = 14, size = (tw - gap * (cols - 1)) / cols
       const rows = Math.ceil(life.records.length / cols)
       ensure(Math.min(rows * (size + gap), BOTTOM - TOP))
@@ -283,14 +323,18 @@ export function drawBook(life: Life, lang: Lang): HTMLCanvasElement[] {
           cy = y + row * (size + gap)
         }
         const c = cur.ctx
-        c.fillStyle = `rgba(215,139,85,${happyAlpha(r.happiness)})`
-        c.beginPath()
-        c.roundRect(M + (i % cols) * (size + gap), cy, size, size, 10)
-        c.fill()
+        const cx = M + (i % cols) * (size + gap)
+        c.fillStyle = WARMTH[warmthStep(r.happiness)]
+        c.fillRect(cx, cy, size, size)
+        if (r.events.some((e) => e.important && e.id !== 'born')) {
+          c.fillStyle = PAPER
+          c.fillRect(cx + size / 2 - 7, cy + size / 2 - 7, 14, 14)
+        }
+        if (hyAge === r.age) frame(c, cx - 8, cy - 8, size + 16, size + 16, 6, STEPPE)
         if (r.age % 10 === 0) {
-          c.fillStyle = r.happiness > 55 ? '#fff' : INK
-          c.font = `600 26px ${FONT}`
-          c.fillText(String(r.age), M + (i % cols) * (size + gap) + 14, cy + 38)
+          c.font = `600 22px ${MONO}`
+          c.fillStyle = PAPER
+          c.fillText(String(r.age), cx + 8, cy + 28)
         }
       })
       y += rows * (size + gap) + 30
@@ -298,25 +342,47 @@ export function drawBook(life: Life, lang: Lang): HTMLCanvasElement[] {
       const c = cur.ctx
       c.font = `500 30px ${FONT}`
       let x = M
-      ensure(70)
+      ensure(76)
       for (const t of b.items) {
-        const w = c.measureText(t).width + 44
+        const w = c.measureText(t.title).width + 120
         if (x + w > W - M) {
           x = M
-          y += 70
-          ensure(70)
+          y += 76
+          ensure(76)
         }
-        cur.ctx.strokeStyle = C.ember
-        cur.ctx.lineWidth = 2
-        cur.ctx.beginPath()
-        cur.ctx.roundRect(x, y - 38, w, 54, 27)
-        cur.ctx.stroke()
-        cur.ctx.fillStyle = INK
-        cur.ctx.font = `500 30px ${FONT}`
-        cur.ctx.fillText(t, x + 22, y - 2)
+        const k = cur.ctx
+        frame(k, x, y - 44, w, 62, 4, RULE)
+        k.fillStyle = C.ember
+        k.fillRect(x + 12, y - 32, 62, 38)
+        k.fillStyle = PAPER
+        k.font = `700 22px ${MONO}`
+        k.textAlign = 'center'
+        k.fillText(t.glyph.slice(0, 3), x + 43, y - 6)
+        k.textAlign = 'left'
+        k.fillStyle = INK
+        k.font = `500 30px ${FONT}`
+        k.fillText(t.title, x + 90, y - 2)
         x += w + 14
       }
-      y += 80
+      y += 84
+    } else if (b.k === 'quote') {
+      ctx.font = `italic 400 40px ${SERIF}`
+      const ls = lines(ctx, b.text, tw - 60)
+      ensure((b.tag ? 50 : 0) + ls.length * 58 + 30)
+      const c = cur.ctx
+      if (b.tag) {
+        label(c, b.tag, M, y, b.steppe ? '#4f8a6e' : '#b8693a', 26)
+        y += 54
+      }
+      c.fillStyle = C.ember
+      c.fillRect(M, y - 36, 10, ls.length * 58 - 10)
+      c.fillStyle = INK
+      c.font = `italic 400 40px ${SERIF}`
+      for (const l of ls) {
+        c.fillText(l, M + 50, y)
+        y += 58
+      }
+      y += 36
     } else if (b.k === 'space') {
       y += b.h
     }
@@ -327,12 +393,14 @@ export function drawBook(life: Life, lang: Lang): HTMLCanvasElement[] {
   pages.forEach((pg, i) => {
     if (i === 0) return
     const c = pg.getContext('2d')!
-    c.fillStyle = SOFT
-    c.font = `400 26px ${FONT}`
+    c.fillStyle = RULE
+    c.fillRect(M, H - 120, W - M * 2, 3)
+    c.fillStyle = C.ember
+    c.fillRect(M, H - 92, 14, 14)
     c.textAlign = 'left'
-    c.fillText(`${cover.name} · 1in3M`, M, H - 80)
+    label(c, `${cover.name} · 1in3M`, M + 28, H - 78, SOFT, 24)
     c.textAlign = 'right'
-    c.fillText(String(i + 1), W - M, H - 80)
+    label(c, String(i + 1).padStart(2, '0'), W - M, H - 78, SOFT, 24)
     c.textAlign = 'left'
   })
   return pages

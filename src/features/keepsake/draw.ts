@@ -1,5 +1,7 @@
 import type { EventRecord, Life } from '../../engine/types'
 import type { Lang } from '../../utils/format'
+import type { Buf } from '../pixel/art.js'
+import { paint } from '../pixel/pixel'
 
 /** Shared drawing helpers for the keepsake pack (life book, poster, film). Everything is drawn on the device. */
 export const C = { ink: '#101114', coal: '#17181c', line: '#26272d', paper: '#f3f0e9', ember: '#d78b55', mist: '#85858a', sand: '#e9e2d4', dusk: '#3a3b42' }
@@ -66,9 +68,7 @@ export const yearsWord = (lang: Lang) => (lang === 'mn' ? 'нас' : 'years')
 
 export function brand(ctx: Ctx, x: number, y: number, scale: number, color = C.paper) {
   ctx.fillStyle = C.ember
-  ctx.beginPath()
-  ctx.arc(x + 12 * scale, y - 14 * scale, 12 * scale, 0, Math.PI * 2)
-  ctx.fill()
+  ctx.fillRect(x, y - 26 * scale, 22 * scale, 22 * scale)
   ctx.fillStyle = color
   ctx.font = `600 ${40 * scale}px ${FONT}`
   ctx.textAlign = 'left'
@@ -85,3 +85,40 @@ export function download(blob: Blob, name: string) {
 }
 
 export const toBlob = (c: HTMLCanvasElement, type = 'image/png', q?: number) => new Promise<Blob | null>((res) => c.toBlob((b) => res(b), type, q))
+
+// ——— Pixel-identity helpers shared by the poster, the book and the film ———
+
+export const MONO = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace'
+export const STEPPE = '#7fb59b'
+/** Four warmth steps for the year map, so it reads as pixels rather than a smooth gradient. */
+export const WARMTH = ['#2c2d33', '#5c4131', '#a0653d', C.ember]
+export const warmthStep = (happiness: number) => {
+  const h = Math.max(0, Math.min(100, happiness))
+  return h < 35 ? 0 : h < 55 ? 1 : h < 75 ? 2 : 3
+}
+
+/** A pixel buffer drawn at a whole-number scale, optionally cropped to columns [sx, sx + sw) and rows from sy down. */
+export function pixel(ctx: Ctx, buf: Buf, x: number, y: number, scale: number, sx = 0, sw = buf.w, sy = 0) {
+  const c = document.createElement('canvas')
+  paint(c, buf)
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(c, sx, sy, sw, buf.h - sy, x, y, sw * scale, (buf.h - sy) * scale)
+}
+
+/** A square-cornered border of thickness t, with the corners notched like a pixel sprite's. */
+export function frame(ctx: Ctx, x: number, y: number, w: number, h: number, t: number, color: string) {
+  ctx.fillStyle = color
+  ctx.fillRect(x + t, y, w - 2 * t, t)
+  ctx.fillRect(x + t, y + h - t, w - 2 * t, t)
+  ctx.fillRect(x, y + t, t, h - 2 * t)
+  ctx.fillRect(x + w - t, y + t, t, h - 2 * t)
+}
+
+/** A small uppercase label in the mono face, letter-spaced. */
+export function label(ctx: Ctx, text: string, x: number, y: number, color: string = C.mist, size = 34) {
+  ctx.fillStyle = color
+  ctx.font = `500 ${size}px ${MONO}`
+  ctx.letterSpacing = `${Math.round(size * 0.12)}px`
+  ctx.fillText(text.toUpperCase(), x, y)
+  ctx.letterSpacing = '0px'
+}
