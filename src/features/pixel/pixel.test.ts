@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createLife, runToEnd } from '../../engine/simulation/simulation'
 import type { BirthSetup } from '../../engine/types'
-import { ROW_BUDGET, familyAt, fitRow, homeKind, memberWidth } from './pixel'
+import { PLACE_LABEL, ROW_BUDGET, SCENE, drawPlace, familyAt, fitRow, homeKind, memberWidth, placePeople, sceneForYear, type PlaceKind } from './pixel'
+import { initialKin } from '../../engine/family/kin'
 
 const MN: BirthSetup = { version: 1, mode: 'mongolia', gender: 'random', decade: 'random', realism: 'balanced' }
 
@@ -81,6 +82,49 @@ describe('who is in the picture', () => {
         const roles = familyAt(life.character, life.state.kin, life.state.age, at).members.map((m) => (m as { role?: string }).role).filter(Boolean)
         expect(roles.some((r) => r === 'grandmother' || r === 'grandfather')).toBe(false)
       }
+    }
+  })
+})
+
+describe('year scenes (Phase D)', () => {
+  it('a hospital visit comes first, then a big moment, then the place of the day', () => {
+    expect(sceneForYear('s', [{ id: 'child-hospital' }, { id: 'wedding' }], 30, 'Working', 'Teacher')).toEqual({ at: 'place', place: 'hospital', why: 'hospital' })
+    expect(sceneForYear('s', [{ id: 'wedding' }], 30, 'Working', 'Teacher')).toEqual({ at: 'home', moment: 'wedding' })
+    expect(sceneForYear('s', [], 1, 'Early childhood')).toEqual({ at: 'home', moment: null })
+  })
+
+  it('maps what the character does to a place, and keeps some years at home', () => {
+    const kinds = new Set<string>()
+    let home = 0
+    for (let age = 20; age < 60; age++) {
+      const w = sceneForYear('life-x', [], age, 'Working', 'Software developer')
+      if (w.at === 'place') kinds.add(w.place)
+      else home++
+    }
+    expect([...kinds]).toEqual(['office'])
+    expect(home).toBeGreaterThan(8)
+    expect(home).toBeLessThan(32)
+    const pick = (act: string, occ?: string, age = 30) => { for (let s = 0; s < 50; s++) { const w = sceneForYear(`k${s}`, [], age, act, occ); if (w.at === 'place') return w.place } return null }
+    expect(pick('Working', 'Teacher')).toBe('classroom')
+    expect(pick('Working', 'Miner')).toBe('mine')
+    expect(pick('Working', 'Nurse')).toBe('hospital')
+    expect(pick('Working', 'Construction worker')).toBe('construction')
+    expect(pick('At school', undefined, 10)).toBe('classroom')
+    expect(pick('Early childhood', undefined, 4)).toBe('kindergarten')
+    expect(pick('Studying', undefined, 20)).toBe('campus')
+    expect(pick('Working', 'Herder')).toBeNull()
+    expect(sceneForYear('same', [], 33, 'Working', 'Teacher')).toEqual(sceneForYear('same', [], 33, 'Working', 'Teacher'))
+  })
+
+  it('every place draws with the character in it', () => {
+    const ch = createLife('scene-places', { version: 1, mode: 'mongolia', gender: 'random', decade: 'random', realism: 'balanced' }).character
+    const kin = initialKin(ch)
+    for (const place of Object.keys(PLACE_LABEL) as PlaceKind[]) {
+      const people = placePeople(ch, place, place === 'kindergarten' ? 4 : place === 'classroom' ? 10 : 30, undefined, kin, 0)
+      expect(people.filter((m) => m.me).length, place).toBe(1)
+      const buf = drawPlace(place, 7, false, false, people)
+      expect(buf.w).toBe(SCENE.w)
+      expect(new Set(buf.px).size, place).toBeGreaterThan(12)
     }
   })
 })

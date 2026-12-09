@@ -3,7 +3,7 @@ import { useI18n } from '../../app/i18n'
 import { who } from '../../engine/family/kin'
 import type { Character, Life } from '../../engine/types'
 import { initialKin } from '../../engine/family/kin'
-import { drawScene, familyAt, homeKind, lifeSceneAt, momentOf, paint, portraitOf, skyFor, ART, type FamilyAt } from './pixel'
+import { drawPlace, drawScene, familyAt, homeKind, lifeSceneAt, paint, placePeople, portraitOf, sceneForYear, skyFor, ART, PLACE_LABEL, type FamilyAt } from './pixel'
 import type { Buf } from './art.js'
 
 const crisp = { imageRendering: 'pixelated' as const }
@@ -67,19 +67,44 @@ export function BirthScene({ ch }: { ch: Character }) {
   )
 }
 
-/** The life screen's scene: the home and the people around the character this year. */
+/** The life screen's scene: most years the place where the day is spent, big years and some others at home. */
 export function LifeScene({ life }: { life: Life }) {
   const { pick } = useI18n()
   const age = life.state.age
-  const kinKey = [life.state.kin.mother, life.state.kin.father, ...life.state.kin.grandparents, ...life.state.kin.siblings, life.state.kin.partner, ...life.state.kin.kids].map((k) => (k ? `${k.name}${k.alive ? 1 : 0}` : '')).join()
-  // A big year (a wedding, a baby, a move abroad) shows its moment in the scene.
-  const moment = momentOf(life.records[life.records.length - 1]?.events ?? [])
+  const ch = life.character
+  const last = life.records[life.records.length - 1]
+  const kinKey = [life.state.kin.mother, life.state.kin.father, ...life.state.kin.siblings, life.state.kin.partner, ...life.state.kin.kids].map((k) => (k ? `${k.name}${k.alive ? 1 : 0}` : '')).join()
+  const where = useMemo(
+    () => sceneForYear(ch.seed, last?.events, last?.age ?? 0, last?.activity.en ?? '', last?.occupation?.en, life.state.businessKind),
+    [ch.seed, last, life.state.businessKind],
+  )
+  const moment = where.at === 'home' ? where.moment : null
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const data = useMemo(() => lifeSceneAt(life, age, moment), [life.character.seed, age, kinKey, life.state.location.name.en, moment])
+  const home = useMemo(() => (where.at === 'home' ? lifeSceneAt(life, age, moment) : null), [ch.seed, age, kinKey, life.state.location.name.en, moment, where.at])
+  const place = useMemo(() => {
+    if (where.at !== 'place') return null
+    const { night, winter } = skyFor(ch.seed, ch.identity.birthYear + age)
+    const members = placePeople(ch, where.place, age, last?.occupation?.en, life.state.kin, life.state.age)
+    return drawPlace(where.place, ART.hash(`${ch.seed}|${where.place}`), night, winter, members)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ch, where, age, kinKey])
+  const top = last ? [...last.events].sort((a, b) => Number(!!b.important) - Number(!!a.important))[0] : undefined
+  if (where.at === 'place' && place) {
+    const sub = where.why === 'work' ? (life.state.employment ? pick(life.state.employment.employer) : last?.occupation ? pick(last.occupation) : '') : pick(life.state.location.name)
+    return (
+      <div className="overflow-hidden rounded-3xl border border-line bg-coal">
+        <PixelCanvas buf={place} label={pick(PLACE_LABEL[where.place])} />
+        <div className="p-4 sm:p-5">
+          <p className="font-medium">{pick(PLACE_LABEL[where.place])}{sub ? ` · ${sub}` : ''}</p>
+          {top && <p className="mt-2 text-label text-mist">{pick(top.title)}</p>}
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="overflow-hidden rounded-3xl border border-line bg-coal">
-      <PixelCanvas buf={data.buf} label={pick({ mn: 'Гэр орон ба ойр дотны хүмүүс', en: 'Home and the people around you' })} />
-      <Caption ch={life.character} members={data.members} home={pick(life.state.location.name)} />
+      <PixelCanvas buf={home!.buf} label={pick({ mn: 'Гэр орон ба ойр дотны хүмүүс', en: 'Home and the people around you' })} />
+      <Caption ch={ch} members={home!.members} home={pick(life.state.location.name)} />
     </div>
   )
 }

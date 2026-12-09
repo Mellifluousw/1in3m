@@ -3,10 +3,12 @@ export type Buf = { w: number; h: number; px: Uint32Array; sprite: (s: Buf, x: n
 export type Member = { stage?: 'baby' | 'kid' | 'teen' | 'adult' | 'elder'; gender?: 'female' | 'male'; seed: number; skin?: string; hair?: string; deel?: number; cane?: boolean; me?: boolean; kind?: 'pet'; pet?: 'dog' | 'cat' | 'horse' }
 export type MomentKind = 'wedding' | 'graduation' | 'newborn' | 'abroad' | 'business' | 'retire' | 'study' | 'home'
 export type SceneKind = 'ger-steppe' | 'ger-district' | 'apartment' | 'house' | 'rural-house' | 'city'
+export type PlaceKind = 'kindergarten' | 'classroom' | 'office' | 'hospital' | 'shop' | 'workshop' | 'studio' | 'cafe' | 'campus' | 'mine' | 'construction'
 export interface Art {
   person(o: Member): Buf
   pet(kind: 'dog' | 'cat' | 'horse', seed: number): Buf
-  scene(o: { kind: SceneKind; seed: number; night?: boolean; winter?: boolean; w?: number; h?: number; homeX?: number; horse?: boolean }): { buf: Buf; ground: number }
+  scene(o: { kind: SceneKind | 'none'; seed: number; night?: boolean; winter?: boolean; w?: number; h?: number; homeX?: number; horse?: boolean }): { buf: Buf; ground: number }
+  place(o: { kind: PlaceKind; seed: number; night?: boolean; winter?: boolean; w?: number; h?: number }): { buf: Buf; ground: number }
   family(b: Buf, ground: number, x0: number, members: Member[]): number
   portrait(o: Member): Buf
   moment(b: Buf, kind: MomentKind, ground: number, seed: number, night?: boolean): Buf

@@ -185,7 +185,7 @@ function make(P) {
 
     const hx = Math.round(W * (o.homeX ?? 0.12))
     const home = { 'ger-steppe': ger, 'ger-district': gerDistrict, apartment: apartment, house: woodHouse, 'rural-house': ruralHouse, city: apartment }[o.kind]
-    home(b, hx, gy + 1, night, winter, r)
+    if (home) home(b, hx, gy + 1, night, winter, r)
     // props
     // A horse stands beside the home: the family's own horse, or one on the steppe. Never in the family row.
     if (o.horse === true || (o.kind === 'ger-steppe' && o.horse !== false)) b.sprite(pet('horse', o.seed), Math.max(1, hx - 19), gy + 1 - 15)
@@ -248,6 +248,121 @@ function make(P) {
   function pole(b, x, base, night) {
     b.rect(x, base - 34, x + 2, base, '#5b4636'); b.rect(x - 5, base - 31, x + 7, base - 30, '#5b4636')
     b.line(x - 5, base - 31, x - 60, base - 27, night ? '#2a2c3a' : '#3d3d45'); b.line(x + 7, base - 31, x + 70, base - 26, night ? '#2a2c3a' : '#3d3d45')
+  }
+
+
+  // ---------- places: where the year happens (school, work, hospital). Own art, drawn in code. ----------
+  // Interiors: kindergarten | classroom | office | hospital | shop | workshop | studio | cafe
+  // Outdoors (reuse the sky and ground of scene()): campus | mine | construction
+  function place(o) {
+    const W = o.w || 192, H = o.h || 64, r = R(o.seed), night = !!o.night, winter = !!o.winter
+    if (o.kind === 'campus' || o.kind === 'mine' || o.kind === 'construction') {
+      const s = scene({ kind: 'none', seed: o.seed, night, winter, w: W, h: H, horse: false })
+      const b = s.buf, g = s.ground, x = Math.round(W * 0.03)
+      if (o.kind === 'campus') {
+        const st = ramp(3, 35, 0.15, 0.5, 0.82, 10)
+        b.rect(x, g - 36, x + 62, g, st[1]); b.rect(x, g - 36, x + 3, g, st[0]); b.rect(x + 58, g - 36, x + 62, g, st[2])
+        b.poly([[x - 3, g - 36], [x + 31, g - 47], [x + 65, g - 36]], st[2]); b.poly([[x - 3, g - 36], [x + 31, g - 47], [x + 31, g - 36]], st[1])
+        b.rect(x - 3, g - 37, x + 65, g - 35, st[0])
+        for (let c = 0; c < 6; c++) { const cx = x + 6 + c * 10; b.rect(cx, g - 33, cx + 3, g - 4, st[2]); b.rect(cx, g - 33, cx + 1, g - 4, st[0]) }
+        for (let i = 0; i < 3; i++) b.rect(x - 2 - i * 2, g - 3 + i, x + 64 + i * 2, g - 2 + i, st[i % 2 ? 0 : 1])
+        b.rect(x + 25, g - 44, x + 37, g - 40, '#1e1d29'); b.rect(x + 27, g - 43, x + 35, g - 42, '#e3c04f')
+        if (night) for (let c = 0; c < 5; c++) b.rect(x + 10 + c * 10, g - 28, x + 13 + c * 10, g - 24, '#f0c35a')
+        for (const tx of [x + 74, x + 160]) { b.rect(tx, g - 12, tx + 2, g, '#5a3a26'); b.blob(tx + 1, g - 16, 6, winter ? '#dfe6ee' : night ? '#2f4a36' : '#5f9a5a'); b.blob(tx - 1, g - 18, 4, winter ? '#f3f6fa' : night ? '#3a5a42' : '#79b46c') }
+      } else if (o.kind === 'mine') {
+        const rock = ramp(4, 25, 0.3, 0.25, 0.55, 15)
+        for (let xx = 0; xx < W; xx++) { const top = g - 6 - Math.max(0, 22 - Math.abs(xx - 40) * 0.45) - P.fbm(xx * 0.06, 1, 2, 3) * 6; for (let y = Math.floor(top); y < g; y++) b.pset(xx, y, rock[P.band((y - top) / 24, 4, xx, y)]) }
+        for (let t = 0; t < 5; t++) b.line(6 + t * 12, g - 4 - t * 4, 74 - t * 6, g - 4 - t * 4, rock[0])
+        // headframe and conveyor
+        const hx = x + 80
+        b.line(hx, g, hx + 8, g - 34, '#4a4a55'); b.line(hx + 16, g, hx + 8, g - 34, '#4a4a55'); b.line(hx + 3, g - 12, hx + 13, g - 12, '#4a4a55'); b.line(hx + 5, g - 22, hx + 11, g - 22, '#4a4a55')
+        b.ring(hx + 8, g - 34, 3, 1, '#c8642c')
+        b.line(hx + 16, g - 8, hx + 60, g - 24, '#3a3a40'); b.line(hx + 16, g - 7, hx + 60, g - 23, '#6b6b75')
+        // dump truck
+        const tx = x + 4
+        b.rect(tx, g - 9, tx + 20, g - 3, '#e3a72f'); b.poly([[tx, g - 9], [tx + 4, g - 15], [tx + 16, g - 15], [tx + 20, g - 9]], '#cf8f20'); b.rect(tx + 21, g - 9, tx + 27, g - 3, '#e3a72f'); b.rect(tx + 23, g - 8, tx + 26, g - 6, '#6f8fb0')
+        b.blob(tx + 5, g - 2, 2.6, '#26262c'); b.blob(tx + 22, g - 2, 2.6, '#26262c')
+      } else {
+        // a building going up: concrete frame, scaffolding, a tower crane
+        const c = ramp(3, 210, 0.05, 0.45, 0.72), sx = x + 8
+        for (let f = 0; f < 5; f++) { b.rect(sx, g - 8 - f * 8, sx + 52, g - 7 - f * 8, c[1]); for (let k = 0; k < 5; k++) b.rect(sx + k * 13, g - 8 - (f + 1) * 8, sx + k * 13 + 2, g - 8 - f * 8, c[f > 3 ? 0 : 2]) }
+        for (let yy = g - 40; yy < g; yy += 4) b.line(sx + 54, yy, sx + 60, yy + 4, '#c8642c')
+        b.rect(sx + 54, g - 40, sx + 55, g, '#8a5a3a'); b.rect(sx + 60, g - 40, sx + 61, g, '#8a5a3a')
+        const cx = sx + 74
+        b.rect(cx, g - 44, cx + 2, g, '#e3c04f'); for (let yy = g - 42; yy < g; yy += 4) b.line(cx, yy, cx + 2, yy + 3, '#b8932c')
+        b.rect(cx - 30, g - 46, cx + 36, g - 44, '#e3c04f'); b.rect(cx - 30, g - 44, cx - 24, g - 40, '#4a4a55'); b.line(cx + 28, g - 44, cx + 28, g - 26, '#3a3a40'); b.rect(cx + 26, g - 26, cx + 31, g - 23, '#8a5a3a')
+        b.rect(cx + 2, g - 48, cx + 8, g - 44, '#5f7fa0')
+      }
+      return { buf: b, ground: g }
+    }
+    const b = new P.Buf(W, H)
+    const floorY = H - 12
+    const hue = { kindergarten: 50, classroom: 150, office: 210, hospital: 185, shop: 30, workshop: 25, studio: 280, cafe: 20 }[o.kind] ?? 40
+    const wall = ramp(4, hue, o.kind === 'hospital' || o.kind === 'office' ? 0.1 : 0.22, night ? 0.3 : 0.62, night ? 0.45 : 0.88, 12)
+    for (let y = 0; y < floorY; y++) for (let x = 0; x < W; x++) b.pset(x, y, wall[P.band(0.35 + y / floorY * 0.55, 4, x, y) % 4])
+    b.rect(0, floorY - 4, W, floorY, wall[1]) // skirting
+    const floor = o.kind === 'workshop' ? ramp(3, 210, 0.05, 0.3, 0.45) : o.kind === 'hospital' ? ramp(3, 190, 0.12, 0.6, 0.78) : ramp(3, 28, 0.35, 0.28, 0.48)
+    for (let y = floorY; y < H; y++) for (let x = 0; x < W; x++) b.pset(x, y, floor[((x >> 3) + (y >> 2)) % 2 ? 1 : (y - floorY < 2 ? 2 : 0)])
+    // windows to the outside, sky by time and season
+    const win = (wx, wy, ww, wh) => {
+      b.rect(wx - 1, wy - 1, wx + ww + 1, wy + wh + 1, '#f3f0e9')
+      const sk = night ? '#1f2440' : winter ? '#b8cde0' : '#8fc0e8'
+      b.rect(wx, wy, wx + ww, wy + wh, sk)
+      if (!night) b.rect(wx, wy + wh - 3, wx + ww, wy + wh, winter ? '#eef2f6' : '#7fae6a')
+      else b.pset(wx + 2, wy + 2, '#f4ecc8')
+      b.rect(wx + (ww >> 1), wy, wx + (ww >> 1) + 1, wy + wh, '#f3f0e9')
+    }
+    const lamp = (lx) => { b.rect(lx, 0, lx + 1, 4, '#3a3a40'); b.rect(lx - 3, 4, lx + 4, 6, '#e8e2c8'); if (night) b.blob(lx + 0.5, 9, 6, '#fff1b8', 0.18) }
+    if (o.kind === 'kindergarten') {
+      win(150, 8, 18, 16); lamp(60); lamp(120)
+      const cols = ['#d6574f', '#4f8fd6', '#e3c04f', '#5f9a5a', '#c56fd0']
+      for (let i = 0; i < 8; i++) { b.rect(6 + i * 7, 6, 11 + i * 7, 11, cols[i % 5]); b.pset(8 + i * 7, 8, '#f3f0e9') }
+      for (let i = 0; i < 3; i++) { const dx = 70 + i * 20; b.rect(dx, 10, dx + 14, 22, '#f3f0e9'); b.blob(dx + 5, 15, 2.5, cols[(i + 2) % 5]); b.rect(dx + 2, 19, dx + 12, 20, cols[(i + 3) % 5]) }
+      for (let i = 0; i < 6; i++) b.rect(8 + i * 5, floorY - 4, 12 + i * 5, floorY, cols[(i * 3) % 5])
+      b.rect(4, floorY - 14, 6, floorY, '#8a5a3a'); b.blob(5, floorY - 16, 3, '#e3c04f')
+    } else if (o.kind === 'classroom') {
+      b.rect(8, 6, 74, 30, '#7a5a3a'); b.rect(10, 8, 72, 28, '#2f5a46')
+      for (let i = 0; i < 4; i++) b.line(14, 12 + i * 4, 14 + (r() * 40 | 0) + 10, 12 + i * 4, '#d8e4dc')
+      b.rect(52, 20, 62, 22, '#d8e4dc'); b.rect(10, 28, 72, 29, '#a07850')
+      win(150, 6, 16, 18); win(172, 6, 16, 18); lamp(100)
+      b.ring(90, 12, 4, 1, '#3a3a40'); b.pset(90, 12, '#3a3a40'); b.line(90, 12, 90, 9, '#3a3a40')
+      b.rect(112, 8, 132, 22, '#e3d9b8'); b.blob(118, 14, 3, '#5f9a5a'); b.blob(126, 16, 4, '#4f8fd6')
+      for (let d = 0; d < 3; d++) { const dx = 84 + d * 34; b.rect(dx, floorY - 6, dx + 16, floorY - 5, '#a07850'); b.rect(dx + 1, floorY - 5, dx + 2, floorY, '#7a5a3a'); b.rect(dx + 14, floorY - 5, dx + 15, floorY, '#7a5a3a') }
+    } else if (o.kind === 'office') {
+      for (let i = 0; i < 4; i++) win(10 + i * 24, 6, 18, 22)
+      lamp(130); lamp(170)
+      b.rect(112, 10, 140, 26, '#2a2c3a'); b.rect(114, 12, 138, 24, '#4f8fd6'); for (let i = 0; i < 4; i++) b.rect(117 + i * 5, 22 - i * 2 - (i % 2) * 2, 120 + i * 5, 23, '#e3c04f')
+      b.rect(150, floorY - 18, 152, floorY, '#5a3a26'); b.blob(151, floorY - 21, 4.5, '#5f9a5a')
+      for (let d = 0; d < 2; d++) { const dx = 8 + d * 44; b.rect(dx, floorY - 8, dx + 30, floorY - 7, '#ddd6c8'); b.rect(dx + 2, floorY - 7, dx + 3, floorY, '#8b8d96'); b.rect(dx + 27, floorY - 7, dx + 28, floorY, '#8b8d96'); b.rect(dx + 10, floorY - 16, dx + 20, floorY - 9, '#1e1d29'); b.rect(dx + 11, floorY - 15, dx + 19, floorY - 10, night ? '#8fb0ff' : '#6f8fb0'); b.rect(dx + 14, floorY - 9, dx + 16, floorY - 8, '#1e1d29') }
+    } else if (o.kind === 'hospital') {
+      win(160, 8, 18, 16); lamp(70); lamp(130)
+      b.rect(10, 8, 22, 20, '#f3f0e9'); b.rect(15, 10, 17, 18, '#d6574f'); b.rect(12, 13, 20, 15, '#d6574f')
+      // bed with a curtain rail and a drip stand
+      b.rect(28, 2, 100, 3, '#8b8d96'); for (let x = 28; x < 44; x += 3) b.rect(x, 3, x + 2, 34, '#9fd0cc')
+      b.rect(48, floorY - 10, 96, floorY - 6, '#f3f0e9'); b.rect(48, floorY - 14, 56, floorY - 10, '#dfe6ee'); b.rect(56, floorY - 10, 96, floorY - 7, '#8fc0e8')
+      b.rect(48, floorY - 6, 49, floorY, '#8b8d96'); b.rect(95, floorY - 6, 96, floorY, '#8b8d96')
+      b.rect(102, floorY - 30, 103, floorY, '#8b8d96'); b.rect(100, floorY - 30, 106, floorY - 29, '#8b8d96'); b.rect(104, floorY - 29, 107, floorY - 23, '#cfe8f3')
+      b.rect(120, 10, 138, 22, '#2a2c3a'); b.line(122, 16, 126, 16, '#7fe3a0'); b.line(126, 16, 128, 12, '#7fe3a0'); b.line(128, 12, 130, 20, '#7fe3a0'); b.line(130, 20, 132, 16, '#7fe3a0'); b.line(132, 16, 136, 16, '#7fe3a0')
+    } else if (o.kind === 'shop' || o.kind === 'cafe') {
+      win(150, 6, 30, 20); lamp(60); lamp(110)
+      const cols = ['#d6574f', '#4f8fd6', '#e3c04f', '#5f9a5a', '#c56fd0', '#d78b55']
+      for (let sh = 0; sh < 3; sh++) { const y = 10 + sh * 9; b.rect(6, y, 70, y + 1, '#7a5a3a'); for (let i = 0; i < 12; i++) b.rect(8 + i * 5, y - 5 + (i % 2), 11 + i * 5, y, cols[(i + sh) % 6]) }
+      b.rect(6, floorY - 12, 100, floorY - 10, '#a07850'); b.rect(6, floorY - 10, 100, floorY, '#8a5a3a'); b.rect(8, floorY - 8, 98, floorY - 7, '#a07850')
+      b.rect(80, floorY - 18, 92, floorY - 12, '#2a2c3a'); b.rect(82, floorY - 17, 90, floorY - 14, '#7fe3a0')
+      if (o.kind === 'cafe') { for (let i = 0; i < 4; i++) { b.rect(20 + i * 14, floorY - 15, 25 + i * 14, floorY - 12, '#f3f0e9'); b.blob(22.5 + i * 14, floorY - 18, 1.5, '#e6e8ee', 0.5) } b.rect(76, 4, 110, 12, '#1e1d29'); b.rect(79, 6, 107, 10, '#e3c04f') }
+    } else if (o.kind === 'workshop') {
+      win(140, 6, 22, 16); lamp(80)
+      b.rect(6, 8, 60, 30, '#8a6a4a'); for (let i = 0; i < 6; i++) { b.rect(10 + i * 8, 12, 11 + i * 8, 22, '#3a3a40'); b.rect(9 + i * 8, 11, 12 + i * 8, 13, '#8b8d96') }
+      b.rect(6, floorY - 10, 90, floorY - 8, '#7a5a3a'); b.rect(8, floorY - 8, 10, floorY, '#5a3a26'); b.rect(86, floorY - 8, 88, floorY, '#5a3a26')
+      b.rect(30, floorY - 14, 44, floorY - 10, '#6b6b75'); b.blob(60, floorY - 13, 3, '#c8642c')
+      b.ring(110, 18, 7, 2, '#6b6b75'); for (let a = 0; a < 8; a++) b.pset(110 + Math.round(Math.cos(a) * 9), 18 + Math.round(Math.sin(a) * 9), '#6b6b75')
+    } else if (o.kind === 'studio') {
+      win(10, 6, 30, 22); lamp(120)
+      b.line(60, floorY, 70, floorY - 30, '#7a5a3a'); b.line(80, floorY, 70, floorY - 30, '#7a5a3a'); b.rect(58, floorY - 28, 82, floorY - 12, '#f3f0e9')
+      b.blob(66, floorY - 22, 3, '#4f8fd6'); b.blob(74, floorY - 18, 4, '#e3c04f'); b.line(60, floorY - 14, 80, floorY - 24, '#d6574f')
+      for (let i = 0; i < 3; i++) { b.rect(100 + i * 22, 8, 116 + i * 22, 22, '#3a3a40'); b.rect(101 + i * 22, 9, 115 + i * 22, 21, ['#c56fd0', '#5f9a5a', '#d78b55'][i]) }
+    }
+    return { buf: b, ground: floorY + 1 }
   }
 
   // ---------- moment props: drawn over a home scene to mark a big year ----------
@@ -347,7 +462,7 @@ function make(P) {
     return b
   }
 
-  return { person, pet, scene, family, portrait, moment, lookFor, hash, R }
+  return { person, pet, scene, place, family, portrait, moment, lookFor, hash, R }
 }
 
 export default make

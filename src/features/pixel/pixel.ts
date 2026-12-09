@@ -1,6 +1,7 @@
 import P from '../../vendor/codixel/pixel.js'
-import make, { type Buf, type Member, type MomentKind, type SceneKind } from './art.js'
-export type { MomentKind }
+import make, { type Buf, type Member, type MomentKind, type PlaceKind, type SceneKind } from './art.js'
+export type { MomentKind, PlaceKind }
+import { OCCUPATIONS, type Sector } from '../../data/occupations/occupations'
 import type { Kin, Kinship } from '../../engine/family/kin'
 import type { Bilingual, Character, EventRecord, Life, Settlement } from '../../engine/types'
 
@@ -197,4 +198,84 @@ export function lifeSceneAt(life: Life, at: number, moment: MomentKind | null = 
 export function portraitOf(ch: Character, age: number): Buf {
   const seed = ART.hash(`${ch.seed}|me`)
   return ART.portrait({ ...ART.lookFor(ch.identity.birthplace.countryIso, seed), stage: stageOf(age), gender: ch.identity.gender === 'female' ? 'female' : 'male', seed })
+}
+
+// ——— Phase D: the year's scene can be where life happens (school, work, hospital), not only home ———
+
+export const PLACE_LABEL: Record<PlaceKind, Bilingual> = {
+  kindergarten: { mn: 'Цэцэрлэг', en: 'Kindergarten' }, classroom: { mn: 'Сургууль', en: 'School' }, campus: { mn: 'Их сургууль', en: 'University' },
+  office: { mn: 'Оффис', en: 'Office' }, hospital: { mn: 'Эмнэлэг', en: 'Hospital' }, shop: { mn: 'Дэлгүүр', en: 'Shop' }, cafe: { mn: 'Кафе', en: 'Café' },
+  workshop: { mn: 'Цех', en: 'Workshop' }, studio: { mn: 'Студи', en: 'Studio' }, mine: { mn: 'Уурхай', en: 'Mine' }, construction: { mn: 'Барилгын талбай', en: 'Building site' },
+}
+const SECTOR_PLACE: Record<Sector, PlaceKind | null> = { agri: null, mining: 'mine', education: 'classroom', health: 'hospital', tech: 'office', business: 'office', public: 'office', trade: 'shop', service: 'shop', industry: 'workshop', creative: 'studio' }
+const OCC_PLACE: Record<string, PlaceKind> = { construction: 'construction', cook: 'cafe', driver: 'construction', researcher: 'campus', coach: 'campus', police: 'office' }
+/** Hard health events that take the year's scene to the hospital. */
+const HOSPITAL = ['child-hospital', 'child-serious', 'health-challenge', 'child-arm', 'broken-arm', 'kin-ill']
+
+export type YearScene = { at: 'home'; moment: MomentKind | null } | { at: 'place'; place: PlaceKind; why: 'work' | 'study' | 'hospital' }
+
+/**
+ * Which scene a year gets: a hospital visit first, then a big moment at home, then (most years) the place
+ * where the character spends the day: kindergarten, school, university, or work by occupation. Fixed per
+ * life and year, so a replay looks the same.
+ */
+export function sceneForYear(seed: string, rec: Pick<EventRecord, 'id'>[] | undefined, age: number, activityEn: string, occupationEn?: string, businessKind?: string): YearScene {
+  const events = rec ?? []
+  if (events.some((e) => HOSPITAL.includes(e.id))) return { at: 'place', place: 'hospital', why: 'hospital' }
+  const moment = momentOf(events)
+  if (moment) return { at: 'home', moment }
+  if (age < 3 || ART.hash(`${seed}|where|${age}`) % 5 >= 3) return { at: 'home', moment: null }
+  if (activityEn === 'Early childhood' && age >= 3) return { at: 'place', place: 'kindergarten', why: 'study' }
+  if (activityEn === 'At school') return { at: 'place', place: age < 6 ? 'kindergarten' : 'classroom', why: 'study' }
+  if (activityEn === 'Studying') return { at: 'place', place: 'campus', why: 'study' }
+  if (activityEn === 'Running a business') {
+    const p: PlaceKind | null = businessKind === 'cafe' ? 'cafe' : businessKind === 'online' ? 'office' : businessKind === 'construction' ? 'construction' : businessKind === 'camp' ? null : 'shop'
+    return p ? { at: 'place', place: p, why: 'work' } : { at: 'home', moment: null }
+  }
+  if (activityEn === 'Working' && occupationEn) {
+    const o = OCCUPATIONS.find((x) => x.name.en === occupationEn)
+    const p = o ? (OCC_PLACE[o.id] ?? SECTOR_PLACE[o.sector]) : null
+    if (p) return { at: 'place', place: p, why: 'work' }
+  }
+  return { at: 'home', moment: null }
+}
+
+/** People in a place scene: the character with classmates, pupils or colleagues (generic, seeded). */
+export function placePeople(ch: Character, place: PlaceKind, age: number, occupationEn: string | undefined, kin: Kinship, now: number): Member[] {
+  const iso = ch.identity.birthplace.countryIso
+  const meSeed = ART.hash(`${ch.seed}|me`)
+  const me: Member = { ...ART.lookFor(iso, meSeed), stage: stageOf(age), gender: ch.identity.gender === 'female' ? 'female' : 'male', seed: meSeed, me: true }
+  const other = (i: number, st: Stage): Member => {
+    const seed = ART.hash(`${ch.seed}|${place}|${age}|${i}`)
+    return { ...ART.lookFor(iso, seed), stage: st, gender: seed % 2 ? 'female' : 'male', seed }
+  }
+  if (place === 'hospital') {
+    // Beside the bed: the family member it is about (youngest child or a parent), or a nurse.
+    const kid = [...kin.kids].filter((k) => k.alive).sort((a, b) => a.age - b.age)[0]
+    if (kid) { const k = kinAt(kid, now, age); if (k) { const seed = ART.hash(`${ch.seed}|${k.role}|${k.name}`); return [me, { ...ART.lookFor(iso, seed), stage: stageOf(k.age), gender: k.role === 'daughter' ? 'female' : 'male', seed }] } }
+    return [me, other(1, 'adult')]
+  }
+  const teacher = place === 'classroom' && age >= 18
+  if (teacher || (place === 'campus' && occupationEn)) return [me, other(1, place === 'campus' ? 'adult' : 'kid'), other(2, 'kid'), other(3, 'kid')].slice(0, teacher ? 4 : 3)
+  if (place === 'kindergarten' || place === 'classroom') return [other(1, stageOf(age)), me, other(2, stageOf(age))]
+  return [me, other(1, age < 60 ? 'adult' : 'elder'), ...(place === 'office' || place === 'campus' ? [other(2, 'adult')] : [])]
+}
+
+const placeCache = new Map<string, Buf>()
+export function drawPlace(place: PlaceKind, seed: number, night: boolean, winter: boolean, members: Member[], w = SCENE.w, h = SCENE.h): Buf {
+  const key = `${place}|${seed}|${night}|${winter}`
+  let bg = placeCache.get(key)
+  let ground = place === 'campus' || place === 'mine' || place === 'construction' ? h - 13 : h - 11
+  if (!bg) {
+    const p = ART.place({ kind: place, seed, night, winter, w, h })
+    bg = p.buf
+    ground = p.ground
+    if (placeCache.size > 40) placeCache.clear()
+    placeCache.set(key, bg)
+  }
+  const out = new P.Buf(w, h)
+  out.px.set(bg.px)
+  const width = members.reduce((a, m) => a + memberWidth(m), 0)
+  ART.family(out, ground, Math.min(Math.round(w * 0.5), w - width - 8), members)
+  return out
 }
