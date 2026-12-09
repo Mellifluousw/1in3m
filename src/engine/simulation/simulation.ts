@@ -483,15 +483,16 @@ function dueDecision(life: Life) {
   return DECISIONS.find((d) => !life.decisions.some((x) => x.decisionId === d.id && x.age === life.state.age) && d.due(life.state, ctx))
 }
 
-function applyDecision(life: Life, decisionId: string, optionId: string): Life {
+function applyDecision(life: Life, decisionId: string, optionId: string, auto = false): Life {
   const s = structuredClone(life.state)
   const ctx = makeCtx(life.character, s, life.decisions)
   const d = decisionById(decisionId)
   const valid = d.options(s, ctx).some((o) => o.id === optionId)
   if (!valid) throw new Error(`Option ${optionId} is not available for ${decisionId}`)
   const rec = withUsedTexts(s.usedTexts, () => d.apply(s, ctx, optionId, Rng.from(life.character.seed, 'decision', decisionId, s.age)))
-  const decisions: RecordedDecision[] = [...life.decisions, { age: s.age, decisionId, optionId }]
-  return { ...life, state: s, decisions, pending: null, carry: [...life.carry, rec] }
+  const decisions: RecordedDecision[] = [...life.decisions, auto ? { age: s.age, decisionId, optionId, auto: true } : { age: s.age, decisionId, optionId }]
+  const shown = auto ? { ...rec, why: [...rec.why, b('Энэ жижиг шийдвэрийг дүр өөрөө, зан чанартаа тааруулан гаргасан.', 'A small decision: the character made it on their own, in keeping with their temperament.')] } : rec
+  return { ...life, state: s, decisions, pending: null, carry: [...life.carry, shown] }
 }
 
 /**
@@ -507,7 +508,7 @@ export function settle(life: Life, recorded: RecordedDecision[] = []): Life {
     const done = cur.decisions.filter((x) => x.age === age).length
     const next = recorded.filter((x) => x.age === age)[done]
     if (next) {
-      cur = isAct(next.decisionId) ? applyAct(cur, next.decisionId.slice(ACT_PREFIX.length), next.optionId) : applyDecision(cur, next.decisionId, next.optionId)
+      cur = isAct(next.decisionId) ? applyAct(cur, next.decisionId.slice(ACT_PREFIX.length), next.optionId) : applyDecision(cur, next.decisionId, next.optionId, !!next.auto)
       continue
     }
     const d = dueDecision(cur)
@@ -550,9 +551,9 @@ export function advance(life: Life, recorded: RecordedDecision[] = []): Life {
   return runYear(cur)
 }
 
-export function choose(life: Life, optionId: string): Life {
+export function choose(life: Life, optionId: string, auto = false): Life {
   if (!life.pending) throw new Error('No decision pending')
-  return applyDecision({ ...life, pending: null }, life.pending.id, optionId)
+  return applyDecision({ ...life, pending: null }, life.pending.id, optionId, auto)
 }
 
 /** Rebuild a life exactly from its seed, setup and recorded decisions. */
@@ -571,6 +572,26 @@ export function autoChoose(life: Life, policy: 'random' | 'first' = 'random'): L
   const opts = life.pending.options
   const pick = policy === 'first' ? opts[0] : opts[Rng.from(life.character.seed, 'auto', life.pending.id, life.pending.age).int(0, opts.length - 1)]
   return choose(life, pick.id)
+}
+
+/**
+ * The character answers a decision on their own (recorded as `auto`). Seeded per life and age; temperament
+ * nudges the odds: openness toward the later, bolder options, conscientiousness toward the first, safer ones.
+ */
+export function decideForCharacter(life: Life): Life {
+  if (!life.pending) return life
+  const opts = life.pending.options
+  const n = opts.length
+  const p = life.character.personality
+  const w = opts.map((_, i) => {
+    const pos = n > 1 ? i / (n - 1) - 0.5 : 0
+    return Math.max(0.2, 1 + 0.5 * tz(p, 'openness') * pos - 0.5 * tz(p, 'conscientiousness') * pos)
+  })
+  const r = Rng.from(life.character.seed, 'character-decides', life.pending.id, life.pending.age)
+  let x = r.next() * w.reduce((a, v) => a + v, 0)
+  let i = 0
+  while (i < n - 1 && (x -= w[i]) >= 0) i++
+  return choose(life, opts[i].id, true)
 }
 
 export function runToEnd(life: Life, policy: 'random' | 'first' = 'random'): Life {

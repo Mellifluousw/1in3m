@@ -271,6 +271,8 @@ export interface RecordedDecision {
   age: number
   decisionId: string
   optionId: string
+  /** The character chose on their own (a small decision while the player only answers big ones). */
+  auto?: true
 }
 
 export interface Life {

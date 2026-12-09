@@ -4,7 +4,7 @@ import { Button, LinkButton } from '../../components/ui/Button'
 import { Reveal } from '../../components/ui/Reveal'
 import { GlobeArt, SteppeArt } from '../landing/WorldArt'
 import { loadSetup, saveSetup, type BirthSetup, type GenderPref, type Realism, type SimMode } from './setup'
-import { newSeed } from '../../engine/rng/rng'
+import { Rng, newSeed } from '../../engine/rng/rng'
 import { go } from '../../hooks/useRoute'
 import { loadCurrent, loadHistory, newSaved, runKey, saveCurrent } from '../simulation/lifeStore'
 
@@ -25,6 +25,23 @@ export function StartPage() {
     saveSetup(setup)
     saveCurrent(newSaved(newSeed(), setup))
     go('life')
+  }
+  /** Start at a random age (1–30): the years before are lived by the character on their own. */
+  const jump = async () => {
+    saveSetup(setup)
+    // The engine loads only when needed, so the start page stays light.
+    const [{ createLife }, { stepLife }] = await Promise.all([import('../../engine/simulation/simulation'), import('../simulation/useLife')])
+    for (let tries = 0; tries < 6; tries++) {
+      const seed = newSeed()
+      const target = Rng.from(seed, 'jump-in').int(1, 30)
+      let l = createLife(seed, setup)
+      l = stepLife(l, target, 'none')
+      if (!l.state.alive) continue
+      saveCurrent({ seed, setup, decisions: l.decisions, engineVersion: l.character.engineVersion, years: l.records.length })
+      go('life')
+      return
+    }
+    born()
   }
   const [setup, setSetup] = useState<BirthSetup>(loadSetup)
   const [saved, setSaved] = useState(false)
@@ -92,7 +109,17 @@ export function StartPage() {
           </div>
         </fieldset>
 
-        <div className="mt-12 grid gap-10 rounded-3xl border border-line bg-coal p-7 sm:p-10 lg:grid-cols-[1fr_1fr]">
+        <div className="mt-10 flex flex-wrap items-center gap-3">
+          <Button onClick={born} arrow className="min-h-14 px-8 text-lg">{s.begin}</Button>
+          <Button onClick={jump} variant="ghost">{s.jump}</Button>
+          {resumable && (
+            <LinkButton href="#life" variant="ghost">{t.life.resume}: {t.life.current}</LinkButton>
+          )}
+        </div>
+        <p className="mt-3 max-w-xl text-label text-mist">{s.jumpHelp}</p>
+        <details className="mt-8 rounded-3xl border border-line bg-coal">
+          <summary className="flex min-h-14 cursor-pointer items-center px-7 font-medium text-paper sm:px-10">{s.options}</summary>
+        <div className="grid gap-10 border-t border-line p-7 sm:p-10 lg:grid-cols-[1fr_1fr]">
           <div className="space-y-8">
             {group<GenderPref>('gender', s.gender, s.genderOpts, setup.gender, (gender) => update({ gender }))}
             {group<Realism>('realism', s.realism, s.realismOpts, setup.realism, (realism) => update({ realism }), s.realismHelp[setup.realism])}
@@ -111,12 +138,7 @@ export function StartPage() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center gap-3">
-          <Button onClick={born} arrow>{s.begin}</Button>
-          {resumable && (
-            <LinkButton href="#life" variant="ghost">{t.life.resume}: {t.life.current}</LinkButton>
-          )}
-        </div>
+        </details>
         <p className="mt-4 max-w-xl text-label text-mist">{s.pending}</p>
         <p className="mt-4 h-5 text-label text-ember" role="status">{saved ? s.saved : ''}</p>
         <Suspense fallback={null}>

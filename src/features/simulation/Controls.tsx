@@ -1,5 +1,36 @@
+import { useSyncExternalStore } from 'react'
 import { useI18n } from '../../app/i18n'
-import { SPEEDS, type Speed } from './useLife'
+import { clockStore, monthOf, SPEEDS, type Speed } from './clock'
+import type { AskMode } from './useLife'
+
+/** A thin bar for how far through the current year the clock is (month 1–12). Only this re-renders per frame. */
+export function YearProgress({ year }: { year: number }) {
+  const { t } = useI18n()
+  const p = useSyncExternalStore(clockStore.subscribe, clockStore.progress, () => 0)
+  const m = monthOf(p)
+  return (
+    <div className="flex items-center gap-2 text-[0.75rem] text-mist">
+      <div className="h-1 flex-1 overflow-hidden rounded-full bg-paper/10" role="progressbar" aria-label={t.dash.yearProgress} aria-valuemin={1} aria-valuemax={12} aria-valuenow={m} aria-valuetext={`${year} · ${m}/12`}>
+        <div className="h-full bg-ember" style={{ width: `${p * 100}%` }} />
+      </div>
+      <span className="w-16 shrink-0 text-right tabular-nums">{m}/12 {t.dash.month}</span>
+    </div>
+  )
+}
+
+/** Which decisions stop the game to ask. */
+export function AskPicker({ ask, setAsk }: { ask: AskMode; setAsk: (a: AskMode) => void }) {
+  const { t } = useI18n()
+  const d = t.dash
+  return (
+    <label className="flex items-center gap-2 text-label text-mist">
+      <span>{d.ask}</span>
+      <select value={ask} onChange={(e) => setAsk(e.target.value as AskMode)} className="min-h-11 cursor-pointer rounded-full border border-line bg-ink px-3 text-label text-paper">
+        {(['big', 'all', 'none'] as const).map((k) => <option key={k} value={k}>{d.askOpts[k]}</option>)}
+      </select>
+    </label>
+  )
+}
 
 interface Props {
   playing: boolean

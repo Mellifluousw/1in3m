@@ -163,6 +163,13 @@ function startVocational(s: LifeState, ctx: Ctx): EventRecord {
   return ev('vocational', b('Мэргэжлийн сургуульд орлоо', 'Started vocational school'), b('Анхны өдөр багш чинь гагнуурын машиныг асаахад оч бүх тийш цацрав. Чи инээмсэглэв: энэ чиний зам юм шиг санагдлаа.', 'On the first day the instructor fired up a welding torch and sparks flew everywhere. You grinned: this felt like your path.'), why)
 }
 
+/**
+ * Small decisions (upgrade Phase E): when the player only wants the big questions, the character makes these
+ * on their own. Big ones (school leaving, study, work, marriage, moving abroad, money, business, family care,
+ * retirement) are always asked.
+ */
+export const SMALL_DECISIONS = new Set(['hobby8', 'phone12', 'crush16', 'grief', 'siblingLoan', 'focus15', 'firstSalary', 'midlife45'])
+
 const uniKid = (s: LifeState) => s.kin.kids.find((k) => k.alive && k.child?.studyLeft === 4 && !k.child.uniPaid)
 
 export const DECISIONS: DecisionDef[] = [

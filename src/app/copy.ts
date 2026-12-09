@@ -111,6 +111,7 @@ export const mn = {
     lockedHelp: 'Эдгээрийг сонгох боломжгүй. Сонгоогүй эхлэлийг судлах нь 1in3M-ийн гол санаа.',
     saved: 'Тохиргоо энэ төхөөрөмжид хадгалагдлаа.',
     begin: 'Төрөх',
+    jump: 'Санамсаргүй насанд орох', jumpHelp: 'Өмнөх жилүүдийг дүр өөрөө, өөрийн шийдвэрээр амьдарсан байна. Бүгд он цагийн хэлхээнд бий.', options: 'Сонголтууд (заавал биш)',
     pending: 'Амьдрал чинь энэ төхөөрөмжид хадгалагдана. Бүртгэл, хувийн мэдээлэл шаардахгүй.',
     back: 'Нүүр хуудас руу буцах',
   },
@@ -147,7 +148,7 @@ export const mn = {
     actsKid: '16 наснаас өөрийн мөнгө, цаг заваа хэрхэн зарцуулахаа сонгож эхэлнэ.', actsOld: 'Энэ амьдрал өмнөх дүрмээр эхэлсэн тул эдгээр сонголт байхгүй. Шинэ амьдралд бүгд нээлттэй.',
     actsPaused: 'Эхлээд хүлээгдэж буй шийдвэрээ гаргана уу.', focus: 'Энэ жилийн анхаарал', lifestyle: 'Амьдралын хэв маяг', current: 'одоогийн',
     groups: { spend: 'Худалдан авалт', home: 'Орон байр', money: 'Мөнгө', growth: 'Хөгжил' },
-    childMoney: 'Хүүхдийн мөнгө (сард)', finHistory: 'Санхүүгийн түүх', finCols: { age: 'Нас', income: 'Орлого/сар', expenses: 'Зарлага/сар', savings: 'Хуримтлал', debt: 'Өр' },
+    childMoney: 'Хүүхдийн мөнгө (сард)', ask: 'Надаас асуух', askOpts: { big: 'Том шийдвэрүүд', all: 'Бүх шийдвэр', none: 'Юу ч биш, зүгээр харна' }, month: 'сар', yearProgress: 'Жилийн явц', finHistory: 'Санхүүгийн түүх', finCols: { age: 'Нас', income: 'Орлого/сар', expenses: 'Зарлага/сар', savings: 'Хуримтлал', debt: 'Өр' },
   },
   life: {
     born: 'Шинэ амьдрал',
@@ -323,6 +324,7 @@ export const en: Copy = {
     lockedHelp: 'You can’t pick these. Exploring an unchosen starting point is the whole idea of 1in3M.',
     saved: 'Settings saved on this device.',
     begin: 'Be born',
+    jump: 'Jump in at a random age', jumpHelp: 'The years before were lived by the character, with their own choices. They are all in the timeline.', options: 'Options (not required)',
     pending: 'Your life is saved on this device only. No account or personal data needed.',
     back: 'Back to home',
   },
@@ -359,7 +361,7 @@ export const en: Copy = {
     actsKid: 'From 16 you start choosing how to spend your own money and time.', actsOld: 'This life began under earlier rules, so these choices aren’t available. A new life has them all.',
     actsPaused: 'Make the waiting decision first.', focus: 'This year’s focus', lifestyle: 'Lifestyle', current: 'current',
     groups: { spend: 'Buy', home: 'Home', money: 'Money', growth: 'Growth' },
-    childMoney: 'Child money (monthly)', finHistory: 'Financial history', finCols: { age: 'Age', income: 'Income/mo', expenses: 'Spending/mo', savings: 'Savings', debt: 'Debt' },
+    childMoney: 'Child money (monthly)', ask: 'Ask me about', askOpts: { big: 'Big decisions', all: 'Every decision', none: 'Nothing, just watch' }, month: 'month', yearProgress: 'Year progress', finHistory: 'Financial history', finCols: { age: 'Age', income: 'Income/mo', expenses: 'Spending/mo', savings: 'Savings', debt: 'Debt' },
   },
   life: {
     born: 'A new life',

@@ -17,7 +17,7 @@ import { CareerCard, FinanceHistoryCard } from '../dashboard/CareerCards'
 import { useMedia } from '../../hooks/useMedia'
 import { formatMoney } from '../../utils/money'
 import { Timeline } from '../timeline/Timeline'
-import { Controls, PhoneControls } from './Controls'
+import { AskPicker, Controls, PhoneControls, YearProgress } from './Controls'
 import { LifeScene } from '../pixel/PixelArt'
 import { useLife } from './useLife'
 
@@ -31,7 +31,7 @@ export default function LifePage() {
   const wide = useMedia('(min-width: 1024px)')
   const xl = useMedia('(min-width: 1280px)')
   const [tab, setTab] = useState<(typeof TABS)[number]>('now')
-  const { life, error, stale, playing, setPlaying, speed, setSpeed, step, choose, start, act } = useLife()
+  const { life, error, stale, playing, setPlaying, speed, setSpeed, step, choose, start, act, ask, setAsk } = useLife()
   const [begun, setBegun] = useState(() => !!life && life.records.length > 0)
   // Heavy panels follow the life a beat behind so autoplay stays smooth.
   const deferredLife = useDeferredValue(life)
@@ -136,6 +136,10 @@ export default function LifePage() {
             <Controls {...ctl} />
           </div>
         </div>
+        <div className="wrap-wide flex items-center gap-4 pb-2">
+          <div className="flex-1"><YearProgress year={s.year} /></div>
+          <div className="hidden md:block"><AskPicker ask={ask} setAsk={setAsk} /></div>
+        </div>
       </div>
       <PhoneControls {...ctl} />
 
@@ -184,7 +188,7 @@ export default function LifePage() {
             ))}
           </div>
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-4">
-            {tab === 'now' && <><ThisYearCard life={life} />{actions}<StatusCard life={life} /><ProfileCard life={life} /></>}
+            {tab === 'now' && <><AskPicker ask={ask} setAsk={setAsk} /><ThisYearCard life={life} />{actions}<StatusCard life={life} /><ProfileCard life={life} /></>}
             {tab === 'money' && <><MoneyCard life={life} />{career}<HomeCard life={life} />{details}</>}
             {tab === 'family' && <FamilyPanel life={life} />}
             {tab === 'story' && <><Timeline life={life} /><LifeMapCard life={life} /></>}

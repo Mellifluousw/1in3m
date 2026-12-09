@@ -248,6 +248,29 @@ export const specs = {
     await shot(p, 'choices-desktop')
     expect(!errors.length, errors.join(' | '))
   },
+  async 'quick start: jump in at a random age, then the clock plays at 16× and pauses for decisions'(browser, base) {
+    const errors = []
+    const p = await page(browser, 1440, 900, errors)
+    await p.goto(base + '#start', { waitUntil: 'networkidle' })
+    await p.click('button:has-text("Санамсаргүй насанд орох")')
+    await p.waitForSelector('[data-age]')
+    const age0 = Number(await p.locator('[data-age]').getAttribute('data-age'))
+    expect(age0 >= 1, `jump-in started at age ${age0}`)
+    expect(await p.locator('[role=progressbar]').count(), 'no year progress bar')
+    await p.locator('.sticky [role=radio]:has-text("16×")').click()
+    await p.locator('.sticky button[aria-keyshortcuts=Space]').click()
+    let age = age0
+    for (let i = 0; i < 40 && age < age0 + 2; i++) {
+      if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(100); continue }
+      await p.waitForTimeout(250)
+      if (!(await p.locator('[data-age]').count())) break
+      age = Number(await p.locator('[data-age]').getAttribute('data-age'))
+    }
+    expect(age >= age0 + 2 || !(await p.locator('[data-age]').count()), `clock did not advance: ${age0} → ${age}`)
+    // Speed is remembered for the next visit.
+    expect((await p.evaluate(() => localStorage.getItem('1in3m.speed.v1'))).includes('16'), 'speed not saved')
+    expect(!errors.length, errors.join(' | '))
+  },
   async 'accessibility scan finds no serious problems (axe)'(browser, base) {
     const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
     const problems = []
