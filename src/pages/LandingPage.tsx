@@ -8,7 +8,7 @@ import { TwoWorlds } from '../features/landing/TwoWorlds'
 
 export function LandingPage() {
   return (
-    <main>
+    <main className="margin-rule">
       <Hero />
       <Intro />
       <TwoWorlds />

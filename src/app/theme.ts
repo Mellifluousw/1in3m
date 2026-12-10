@@ -1,8 +1,8 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { load, save } from '../utils/storage'
 
-/** Colour themes. The palettes live in src/index.css (`:root[data-theme=…]`); Dark is the default. */
-export const THEMES = ['dark', 'light', 'midnight', 'steppe'] as const
+/** Colour themes. The palettes live in src/index.css (`:root[data-theme=…]`); Notebook is the default (the @theme tokens). */
+export const THEMES = ['notebook', 'dark', 'light', 'midnight', 'steppe'] as const
 export type Theme = (typeof THEMES)[number]
 
 /** Storage key; index.html reads the same key before first paint so there is no flash of the wrong theme. */
@@ -10,6 +10,7 @@ export const THEME_KEY = '1in3m.theme.v1'
 
 /** Swatches for the picker (ground, surface, accent), mirrored from index.css. */
 export const SWATCH: Record<Theme, [string, string, string]> = {
+  notebook: ['#ecf0f4', '#fcfbf7', '#b8302a'],
   dark: ['#101114', '#17181c', '#d78b55'],
   light: ['#f6f2ea', '#fffdf8', '#a4521c'],
   midnight: ['#070a12', '#0e1220', '#8fb0ff'],
@@ -19,11 +20,11 @@ export const SWATCH: Record<Theme, [string, string, string]> = {
 export const isTheme = (v: unknown): v is Theme => typeof v === 'string' && (THEMES as readonly string[]).includes(v)
 
 export function loadTheme(): Theme {
-  const v = load<{ v: unknown }>(THEME_KEY, { v: 'dark' }).v
-  return isTheme(v) ? v : 'dark'
+  const v = load<{ v: unknown }>(THEME_KEY, { v: 'notebook' }).v
+  return isTheme(v) ? v : 'notebook'
 }
 
-let current: Theme = typeof window === 'undefined' ? 'dark' : loadTheme()
+let current: Theme = typeof window === 'undefined' ? 'notebook' : loadTheme()
 const listeners = new Set<() => void>()
 
 /** Puts the theme on <html> and the browser chrome colour. */
@@ -57,7 +58,7 @@ export type Palette = Record<'ink' | 'coal' | 'line' | 'paper' | 'ember' | 'mist
 export function readPalette(): Palette {
   const keys: (keyof Palette)[] = ['ink', 'coal', 'line', 'paper', 'ember', 'mist', 'good', 'bad', 'health', 'happy', 'mind', 'bond']
   const cs = typeof document === 'undefined' ? null : getComputedStyle(document.documentElement)
-  const fallback: Palette = { ink: '#101114', coal: '#17181c', line: '#26272d', paper: '#f3f0e9', ember: '#d78b55', mist: '#909095', good: '#7cc795', bad: '#e8836f', health: '#6fbf8a', happy: '#d9b45b', mind: '#5fb8b0', bond: '#d9748f' }
+  const fallback: Palette = { ink: '#ecf0f4', coal: '#fcfbf7', line: '#cdd6e1', paper: '#18214f', ember: '#b8302a', mist: '#535e78', good: '#1f6f45', bad: '#ad2c24', health: '#2c8a55', happy: '#b07d0a', mind: '#1c7487', bond: '#b53d66' }
   if (!cs) return fallback
   const out = { ...fallback }
   for (const k of keys) out[k] = cs.getPropertyValue(`--color-${k}`).trim() || fallback[k]
