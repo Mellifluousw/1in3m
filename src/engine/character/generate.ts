@@ -1,7 +1,7 @@
 import { drawPersonality } from './personality'
 import { COUNTRIES, countryByIso, type Country } from '../../data/countries/countries'
 import { AIMAGS, SETTLEMENT_SPLIT } from '../../data/mongolia/places'
-import { KAZAKH_MN, MONGOLIAN, WORLD_NAMES } from '../../data/names/names'
+import { KAZAKH_MN, WORLD_NAMES, mongolianPool } from '../../data/names/names'
 import { OCCUPATIONS, occupationById } from '../../data/occupations/occupations'
 import { clamp } from '../probability/math'
 import { averageMonthlyWage, moneyFor } from '../finance/economy'
@@ -118,10 +118,10 @@ function pickPlace(r: Rng, country: Country, aimag?: string): { place: Place; ai
   }
 }
 
-function makeName(r: Rng, country: Country, gender: Gender, aimagId?: string) {
+function makeName(r: Rng, country: Country, gender: Gender, aimagId: string | undefined, engineVersion: number) {
   if (country.iso3 === 'MNG') {
     const kazakh = aimagId === 'bayanolgii' && r.chance(0.8)
-    const pool = kazakh ? KAZAKH_MN : MONGOLIAN
+    const pool = kazakh ? KAZAKH_MN : mongolianPool(engineVersion)
     const given = r.pick(gender === 'female' ? pool.female : pool.male)
     const father = r.pick(pool.male)
     return { givenName: given, familyName: '', patronymic: father, displayName: `${father.charAt(0)}. ${given}` }
@@ -144,7 +144,7 @@ function makeParent(r: Rng, role: Parent['role'], settlement: Settlement, iso3: 
   return { role, occupationId, eduLevel, age: r.int(20, 38) }
 }
 
-export function generateCharacter(seed: string, setup: BirthSetup): Character {
+export function generateCharacter(seed: string, setup: BirthSetup, engineVersion: number = ENGINE_VERSION): Character {
   const r = Rng.from(seed, 'birth')
   const country = pickCountry(r, setup)
   const { place, aimagId } = pickPlace(r, country, setup.aimag)
@@ -206,7 +206,7 @@ export function generateCharacter(seed: string, setup: BirthSetup): Character {
   const opportunity = Math.round(clamp(0.45 * educationAccess + 0.35 * familyResources + 0.2 * familySupport + r.normal(0, 5), 5, 98))
   const environment = Math.round(clamp((educationAccess + healthcareAccess) / 2 + r.normal(0, 5), 5, 98))
 
-  const name = makeName(r, country, gender, aimagId)
+  const name = makeName(r, country, gender, aimagId, engineVersion)
   const why: Bilingual[] = [
     isMN
       ? { mn: `Төрсөн аймаг/хот (${place.region?.mn ?? ''}) нь 2020 оны тооллогын хүн амаар жинлэгдэж сонгогдсон.`, en: `The chance of being born in ${place.region?.en ?? ''} follows its 2020 census population.` }
@@ -223,7 +223,7 @@ export function generateCharacter(seed: string, setup: BirthSetup): Character {
 
   return {
     seed,
-    engineVersion: ENGINE_VERSION,
+    engineVersion,
     setup,
     identity: {
       ...name,

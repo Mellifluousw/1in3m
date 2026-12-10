@@ -6,12 +6,12 @@ import type { Kinship } from './family/kin'
 export type { Bilingual, SkillId }
 
 /** Bump when rules change in a way that changes outcomes. Saved lives keep their version. */
-export const ENGINE_VERSION = 11
+export const ENGINE_VERSION = 12
 /**
  * Rule sets this build can still replay exactly. New rules are switched on by the life's own engine version
  * (`rulesV7` etc.), so a life started under v6 keeps playing by v6 rules after an update.
  */
-export const SUPPORTED_ENGINE_VERSIONS = [6, 7, 8, 9, 10, 11] as const
+export const SUPPORTED_ENGINE_VERSIONS = [6, 7, 8, 9, 10, 11, 12] as const
 export const isSupportedVersion = (v: number) => (SUPPORTED_ENGINE_VERSIONS as readonly number[]).includes(v)
 
 export type SimMode = 'mongolia' | 'world'

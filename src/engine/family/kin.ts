@@ -1,5 +1,5 @@
 import { countryByIso } from '../../data/countries/countries'
-import { KAZAKH_MN, MONGOLIAN, MORE_GIVEN, MORE_KAZAKH_MN, WORLD_NAMES } from '../../data/names/names'
+import { KAZAKH_MN, MORE_GIVEN, mongolianPool, MORE_KAZAKH_MN, WORLD_NAMES } from '../../data/names/names'
 import { calibrate, individualQ, typicalHealth } from '../mortality/mortality'
 import { clamp } from '../probability/math'
 import { Rng } from '../rng/rng'
@@ -93,7 +93,7 @@ function pool(ch: Character) {
   const iso = ch.identity.birthplace.countryIso
   if (iso === 'MNG') {
     const kaz = KAZAKH_MN.female.includes(ch.identity.givenName) || KAZAKH_MN.male.includes(ch.identity.givenName)
-    return kaz ? KAZAKH_MN : MONGOLIAN
+    return kaz ? KAZAKH_MN : mongolianPool(ch.engineVersion)
   }
   return WORLD_NAMES[iso]
 }

@@ -84,7 +84,7 @@ function initialState(ch: Character): LifeState {
 
 export function createLife(seed: string, setup: BirthSetup, engineVersion: number = ENGINE_VERSION): Life {
   if (!isSupportedVersion(engineVersion)) throw new Error(`Engine v${engineVersion} is not supported by this build.`)
-  const character = { ...generateCharacter(seed, setup), engineVersion }
+  const character = generateCharacter(seed, setup, engineVersion)
   return { character, state: initialState(character), records: [], decisions: [], pending: null, carry: [] }
 }
 
