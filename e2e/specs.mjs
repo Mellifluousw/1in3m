@@ -469,6 +469,15 @@ export const specs = {
     const age0 = Number(await p.locator('[data-age]').getAttribute('data-age'))
     expect(age0 >= 1, `jump-in started at age ${age0}`)
     expect(await p.locator('[role=progressbar]').count(), 'no year progress bar')
+    // A random age can land on a waiting question (e.g. dating from 19) or a reflection pause, which covers the bar.
+    for (let i = 0; i < 10; i++) {
+      if (await p.locator('[data-reflect]').count()) { await p.locator('[data-reflect-go]').click(); await p.waitForTimeout(150); continue }
+      const d = p.locator('[role=dialog]')
+      if (!(await d.count())) break
+      const go = d.locator('[data-talk-continue]')
+      if (await go.count()) await go.click(); else await d.locator('button:not([data-film-sound])').first().click()
+      await p.waitForTimeout(200)
+    }
     await p.locator('.sticky [role=radio]:has-text("16×")').click()
     await p.locator('.sticky button[aria-keyshortcuts=Space]').click()
     let age = age0
