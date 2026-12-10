@@ -52,8 +52,8 @@ export function ShareCard({ life, summary, achievements }: { life: Life; summary
   return (
     <section className="mx-auto mt-14 max-w-3xl rounded-3xl border border-line bg-coal p-6 sm:p-8" aria-labelledby="share-h">
       <h2 id="share-h" className="kicker">{pick({ mn: 'Хуваалцах карт', en: 'Share card' })}</h2>
-      <div className="mt-5 grid gap-6 sm:grid-cols-[220px_1fr] sm:items-start">
-        <canvas ref={ref} className="w-full max-w-[220px] rounded-xl border border-line" aria-label={pick({ mn: 'Хуваалцах картын урьдчилсан харагдац', en: 'Share card preview' })} />
+      <div className="mt-5 grid gap-6 sm:grid-cols-[280px_1fr] sm:items-start">
+        <canvas ref={ref} className="w-full max-w-[280px] rounded-xl border border-line" aria-label={pick({ mn: 'Хуваалцах картын урьдчилсан харагдац', en: 'Share card preview' })} />
         <div>
           <div role="radiogroup" className="flex flex-wrap gap-2">
             {(['feed', 'story'] as CardFormat[]).map((f) => (
