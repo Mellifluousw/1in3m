@@ -9,6 +9,8 @@ import { ShareCard } from '../share/ShareCard'
 import { lazy, Suspense, useMemo } from 'react'
 import { happiestYear, lookingBack } from '../../engine/simulation/reflection'
 import { SameSecond } from '../reflection/Reflection'
+import { PixelCanvas } from '../pixel/PixelArt'
+import { portraitOf } from '../pixel/pixel'
 
 const Keepsakes = lazy(() => import('../keepsake/Keepsakes'))
 
@@ -22,6 +24,7 @@ export function Memorial({ life, onNew, onReplay, onWatch, onLive }: { life: Lif
   const happy = useMemo(() => happiestYear(life), [life])
   const back = useMemo(() => lookingBack(life), [life])
   const id = life.character.identity
+  const portrait = useMemo(() => portraitOf(life.character, life.state.age), [life])
   const rise = (d: number) => (reduce ? {} : { initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 }, transition: { duration: 1.2, delay: d, ease: [0.22, 1, 0.36, 1] as const } })
 
   return (
@@ -29,7 +32,9 @@ export function Memorial({ life, onNew, onReplay, onWatch, onLive }: { life: Lif
       <div className="absolute inset-x-0 top-0 -z-10 h-[70vh] bg-[radial-gradient(60%_60%_at_50%_0%,color-mix(in_oklab,var(--color-ember)_16%,transparent),transparent_70%)]" />
       <div className="wrap pt-32 pb-24 sm:pt-40">
         <motion.div {...rise(0)} className="mx-auto max-w-3xl text-center">
-          <span aria-hidden="true" className="mx-auto mb-8 block h-2.5 w-2.5 rounded-full bg-ember shadow-[0_0_40px_color-mix(in_oklab,var(--color-ember)_70%,transparent)]" />
+          <div className="mx-auto mb-8 w-28 overflow-hidden rounded-xl border-2 border-ember/70 bg-coal shadow-[0_0_60px_color-mix(in_oklab,var(--color-ember)_35%,transparent)] sm:w-32">
+            <PixelCanvas buf={portrait} label={pick({ mn: `${id.displayName}-ийн хөрөг, ${life.state.age} настайдаа`, en: `Portrait of ${id.displayName} at ${life.state.age}` })} />
+          </div>
           <p className="kicker">{l.ended}</p>
           <h1 className="mt-4 text-display font-semibold">{id.displayName}</h1>
           <p className="text-lead mt-5 tabular-nums text-paper/70">

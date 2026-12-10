@@ -3,6 +3,7 @@ import type { Bilingual, Life } from '../../engine/types'
 import type { Lang } from '../../utils/format'
 import { C, FONT, SERIF, WARMTH, brand, frame, highlights, label, warmthStep, wrap, type Ctx, type Moment } from './draw'
 import { lifeSceneAt, momentOf, paint, portraitOf } from '../pixel/pixel'
+import { playScore, score } from './music'
 
 /**
  * The short film: a ~30 second vertical (9:16) recap drawn frame by frame and recorded on the device
@@ -206,9 +207,14 @@ export function drawFrame(ctx: Ctx, plan: FilmPlan, t: number) {
   ctx.textAlign = 'left'
 }
 
+/** The best recording format this browser has, preferring ones that carry the music track. */
 export function recorderType(): { mime: string; ext: string } | null {
   if (typeof MediaRecorder === 'undefined') return null
   for (const [mime, ext] of [
+    ['video/mp4;codecs=avc1,mp4a.40.2', 'mp4'],
+    ['video/mp4;codecs=avc1,opus', 'mp4'],
+    ['video/webm;codecs=vp9,opus', 'webm'],
+    ['video/webm;codecs=vp8,opus', 'webm'],
     ['video/mp4;codecs=avc1', 'mp4'],
     ['video/mp4', 'mp4'],
     ['video/webm;codecs=vp9', 'webm'],
@@ -218,7 +224,17 @@ export function recorderType(): { mime: string; ext: string } | null {
   return null
 }
 
-/** Plays the film on the canvas in real time while recording it. Resolves with the video file. */
+/** An audio context for the film's music, or null where Web Audio is missing (the film is then silent). */
+function musicContext(): AudioContext | null {
+  const AC = typeof window === 'undefined' ? undefined : (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)
+  try {
+    return AC ? new AC() : null
+  } catch {
+    return null
+  }
+}
+
+/** Plays the film on the canvas in real time while recording it, with its music. Resolves with the video file. */
 export function recordFilm(canvas: HTMLCanvasElement, plan: FilmPlan, onProgress: (x: number) => void): Promise<{ blob: Blob; ext: string }> {
   const type = recorderType()
   if (!type || !canvas.captureStream) return Promise.reject(new Error('unsupported'))
@@ -226,14 +242,33 @@ export function recordFilm(canvas: HTMLCanvasElement, plan: FilmPlan, onProgress
   canvas.height = FILM.h
   const ctx = canvas.getContext('2d')!
   const stream = canvas.captureStream(30)
-  const rec = new MediaRecorder(stream, { mimeType: type.mime, videoBitsPerSecond: 6_000_000 })
+  // Music: composed on the device and recorded with the picture. Called from a click, so audio may start.
+  const ac = musicContext()
+  const out = ac?.createMediaStreamDestination()
+  if (ac && out) {
+    void ac.resume()
+    for (const track of out.stream.getAudioTracks()) stream.addTrack(track)
+  }
+  let stopMusic = () => {}
+  const rec = new MediaRecorder(stream, { mimeType: type.mime, videoBitsPerSecond: 6_000_000, audioBitsPerSecond: 160_000 })
   const parts: Blob[] = []
   rec.ondataavailable = (e) => e.data.size && parts.push(e.data)
   return new Promise((resolve, reject) => {
-    rec.onstop = () => resolve({ blob: new Blob(parts, { type: type.mime.split(';')[0] }), ext: type.ext })
-    rec.onerror = () => reject(new Error('record'))
+    const done = () => {
+      stopMusic()
+      void ac?.close()
+    }
+    rec.onstop = () => {
+      done()
+      resolve({ blob: new Blob(parts, { type: type.mime.split(';')[0] }), ext: type.ext })
+    }
+    rec.onerror = () => {
+      done()
+      reject(new Error('record'))
+    }
     drawFrame(ctx, plan, 0)
     rec.start(500)
+    if (ac && out) stopMusic = playScore(ac, out, score(plan.life.character.seed, plan.duration), plan.duration)
     const t0 = performance.now()
     const tick = () => {
       const t = (performance.now() - t0) / 1000
