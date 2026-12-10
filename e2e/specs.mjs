@@ -23,6 +23,7 @@ async function playToEnd(p, pick = 'first') {
   await p.click('button:has-text("Амьдралаа эхлүүлэх")')
   for (let i = 0; i < 220; i++) {
     if (await p.locator('#keep-h').count()) return true
+    if (await p.locator('[data-film]').count()) { await p.locator('[data-film] button:has-text("Алгасах")').click(); await p.waitForTimeout(100); continue }
     if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button')[pick]().click(); await p.waitForTimeout(100); continue }
     await p.click('button:has-text("+10 жил")').catch(() => {})
     await p.waitForTimeout(150)
@@ -196,6 +197,7 @@ export const specs = {
       expect(before === after, `age changed on reload: ${before} → ${after}`)
     }
     for (let i = 0; i < 220 && !(await p.locator('#keep-h').count()); i++) {
+      if (await p.locator('[data-film]').count()) { await p.locator('[data-film] button:has-text("Алгасах")').click(); continue }
       if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); continue }
       await p.click('button:has-text("+10 жил")').catch(() => {}); await p.waitForTimeout(150)
     }
