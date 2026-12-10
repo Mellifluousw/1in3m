@@ -58,7 +58,7 @@ export type Palette = Record<'ink' | 'coal' | 'line' | 'paper' | 'ember' | 'mist
 export function readPalette(): Palette {
   const keys: (keyof Palette)[] = ['ink', 'coal', 'line', 'paper', 'ember', 'mist', 'good', 'bad', 'health', 'happy', 'mind', 'bond']
   const cs = typeof document === 'undefined' ? null : getComputedStyle(document.documentElement)
-  const fallback: Palette = { ink: '#ecf0f4', coal: '#fcfbf7', line: '#cdd6e1', paper: '#18214f', ember: '#b8302a', mist: '#535e78', good: '#1f6f45', bad: '#ad2c24', health: '#2c8a55', happy: '#b07d0a', mind: '#1c7487', bond: '#b53d66' }
+  const fallback: Palette = { ink: '#ecf0f4', coal: '#fcfbf7', line: '#cdd6e1', paper: '#0c1233', ember: '#b8302a', mist: '#535e78', good: '#1f6f45', bad: '#ad2c24', health: '#2c8a55', happy: '#b07d0a', mind: '#1c7487', bond: '#b53d66' }
   if (!cs) return fallback
   const out = { ...fallback }
   for (const k of keys) out[k] = cs.getPropertyValue(`--color-${k}`).trim() || fallback[k]

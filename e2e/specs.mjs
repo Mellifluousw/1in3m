@@ -246,6 +246,8 @@ export const specs = {
     expect((await overflow(p)) <= 0, 'birth page scrolls sideways')
     await p.click('button:has-text("Амьдралаа эхлүүлэх")')
     const bar = p.locator('.phone-bar')
+    // The life page is a lazy chunk: on slow CI runners it can take a moment to mount.
+    await bar.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
     expect(await bar.isVisible(), 'phone control bar missing')
     expect(!(await p.locator('.sticky [role=toolbar]').isVisible()), 'top controls still shown on the phone')
     await p.waitForSelector('.sticky')
