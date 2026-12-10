@@ -1,6 +1,6 @@
 # 1in3M — Нэг амьдрал. Сая боломж.
 
-Interactive life simulator for Mongolian teenagers. See `ARCHITECTURE.md`.
+Iinteractive life simulator for Mongolian teenagers. See `ARCHITECTURE.md`.
 
 ```bash
 npm install
