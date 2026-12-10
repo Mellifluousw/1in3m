@@ -68,7 +68,8 @@ describe('simulation', () => {
     for (let i = 0; i < n; i++) sum += runToEnd(createLife(`le${i}`, MN)).state.age
     const le = COUNTRIES.find((c) => c.iso3 === 'MNG')!.lifeExpectancy
     expect(Math.abs(sum / n - le)).toBeLessThan(6)
-  })
+    // 400 whole lives: about 2 s locally, over 5 s on a shared CI runner, so the default 5 s timeout is too tight.
+  }, 30_000)
 
   it('no single strategy always wins (education choice does not guarantee wealth)', () => {
     let studyRicher = 0, total = 0
