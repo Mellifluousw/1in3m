@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { useI18n } from '../../app/i18n'
 import { Button, LinkButton } from '../../components/ui/Button'
 import { Reveal } from '../../components/ui/Reveal'
-import { GlobeArt, SteppeArt } from '../landing/WorldArt'
+import { CITY_CARD, PixelPostcard, STEPPE_CARD } from '../landing/HeroAlbum'
 import { loadSetup, saveSetup, type BirthSetup, type GenderPref, type Realism, type SimMode } from './setup'
 import { Rng, newSeed } from '../../engine/rng/rng'
 import { go } from '../../hooks/useRoute'
@@ -55,9 +55,9 @@ export function StartPage() {
     setSaved(saveSetup(next))
   }
 
-  const modes: { id: SimMode; name: string; tag: string; Art: () => React.JSX.Element }[] = [
-    { id: 'mongolia', name: t.worlds.mongolia.name, tag: t.worlds.mongolia.tag, Art: SteppeArt },
-    { id: 'world', name: t.worlds.world.name, tag: t.worlds.world.tag, Art: GlobeArt },
+  const modes: { id: SimMode; name: string; tag: string; draw: typeof STEPPE_CARD }[] = [
+    { id: 'mongolia', name: t.worlds.mongolia.name, tag: t.worlds.mongolia.tag, draw: STEPPE_CARD },
+    { id: 'world', name: t.worlds.world.name, tag: t.worlds.world.tag, draw: CITY_CARD },
   ]
 
   const group = <K extends string>(name: string, legend: string, opts: Record<K, string>, value: K, on: (v: K) => void, help?: string) => (
@@ -89,11 +89,11 @@ export function StartPage() {
         <fieldset className="mt-14">
           <legend className="sr-only">{s.mode}</legend>
           <div className="grid gap-5 md:grid-cols-2">
-            {modes.map(({ id, name, tag, Art }) => (
+            {modes.map(({ id, name, tag, draw }) => (
               <label key={id} className="group cursor-pointer">
                 <input type="radio" name="mode" value={id} checked={setup.mode === id} onChange={() => update({ mode: id })} className="peer sr-only" />
                 <div className="overflow-hidden rounded-3xl border-2 border-line transition-colors peer-checked:border-ember group-hover:border-paper/30 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-ember">
-                  <div className="aspect-[21/9]"><Art /></div>
+                  <div className="aspect-[21/9] overflow-hidden"><PixelPostcard draw={draw} w={192} h={108} /></div>
                   <div className="flex items-center justify-between p-6">
                     <div>
                       <p className="text-label text-mist">{tag}</p>
