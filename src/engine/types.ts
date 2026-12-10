@@ -6,12 +6,12 @@ import type { Kinship } from './family/kin'
 export type { Bilingual, SkillId }
 
 /** Bump when rules change in a way that changes outcomes. Saved lives keep their version. */
-export const ENGINE_VERSION = 12
+export const ENGINE_VERSION = 13
 /**
  * Rule sets this build can still replay exactly. New rules are switched on by the life's own engine version
  * (`rulesV7` etc.), so a life started under v6 keeps playing by v6 rules after an update.
  */
-export const SUPPORTED_ENGINE_VERSIONS = [6, 7, 8, 9, 10, 11, 12] as const
+export const SUPPORTED_ENGINE_VERSIONS = [6, 7, 8, 9, 10, 11, 12, 13] as const
 export const isSupportedVersion = (v: number) => (SUPPORTED_ENGINE_VERSIONS as readonly number[]).includes(v)
 
 export type SimMode = 'mongolia' | 'world'
@@ -204,6 +204,13 @@ export interface LifeState {
   lastKidHealth?: number
   /** How many partners the character has met. */
   partnersMet?: number
+  // ——— engine v13: dating ———
+  /** The teenage crush who said yes at 16, remembered so the character can get back in touch later. */
+  firstLove?: string
+  /** The character already tried to get back in touch with their first love. */
+  firstLoveTried?: boolean
+  /** "Not now": no chance meetings up to and including this age. */
+  notLookingUntil?: number
 }
 
 export type BusinessKind = 'shop' | 'cafe' | 'online' | 'construction' | 'camp'
@@ -279,6 +286,8 @@ export interface DecisionOption {
   reply?: Bilingual
   /** Never chosen automatically (safety guard: harsh or hurtful options, if any are ever added). */
   harsh?: true
+  /** Engine v13: the character picks this on their own only rarely (e.g. ending a happy relationship). */
+  rare?: true
 }
 
 /** One line of a dialogue scene: the other person speaking, or a short stage note. */

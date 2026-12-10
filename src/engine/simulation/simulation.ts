@@ -14,7 +14,7 @@ import { MAX_AGE, calibrate, individualQ } from '../mortality/mortality'
 import { clamp } from '../probability/math'
 import { Rng } from '../rng/rng'
 import { ENGINE_VERSION, isSupportedVersion, type BirthSetup, type Character, type EventRecord, type Life, type LifeState, type RecordedDecision, type SkillId, type Stage, type YearRecord } from '../types'
-import { b, isMongolia, makeCtx, rulesV7, rulesV8, rulesV9, rulesV11, type Ctx } from './context'
+import { b, isMongolia, makeCtx, rulesV7, rulesV8, rulesV9, rulesV11, rulesV13, type Ctx } from './context'
 import { childBudget, childrenYear, dependants, partnerYear } from '../family/children'
 import { careerYear, grossPay, reconcile } from '../career/career'
 import { businessType } from '../career/business'
@@ -456,17 +456,23 @@ function runYearOn(life: Life, s: LifeState): Life {
 
   const er = Rng.from(ch.seed, 'events', s.age)
   const v11 = rulesV11(ctx)
+  const v13 = rulesV13(ctx)
   for (const e of EVENTS) {
     let p = e.p(s, ctx)
     if (e.severe && ctx.balanced) p *= 0.5
     // v11: childhood health events at most once every three years; after three partners, new ones are rarer.
     if (v11 && KID_HEALTH.has(e.id) && s.lastKidHealth !== undefined && s.age - s.lastKidHealth < 3) p = 0
     if (v11 && e.id === 'partner' && (s.partnersMet ?? 0) >= 3) p *= 0.3
+    // v13: dating is mostly a choice now, so chance meetings are rarer, and none after "not now"; no wedding in
+    // the first two years of a relationship (the one-year question comes first).
+    if (v13 && e.id === 'partner') p = s.notLookingUntil !== undefined && s.age <= s.notLookingUntil ? 0 : p * 0.8
+    if (v13 && e.id === 'wedding' && s.age - (s.kin.partner?.since ?? -99) < 2) p = 0
     if (p > 0 && er.chance(p)) {
       const res = e.apply(s, ctx, er)
       out.push({ id: e.id, category: e.category, ...res })
       if (v11 && KID_HEALTH.has(e.id)) s.lastKidHealth = s.age
       if (v11 && e.id === 'partner') s.partnersMet = (s.partnersMet ?? 0) + 1
+      if (v13 && e.id === 'partner' && s.kin.partner) { s.kin.partner.since = s.age; s.kin.partner.met = 'chance' }
     }
   }
   if (rulesV8(ctx)) {
@@ -695,7 +701,7 @@ export function decideForCharacter(life: Life): Life {
   const p = life.character.personality
   const w = opts.map((_, i) => {
     const pos = n > 1 ? i / (n - 1) - 0.5 : 0
-    return Math.max(0.2, 1 + 0.5 * tz(p, 'openness') * pos - 0.5 * tz(p, 'conscientiousness') * pos)
+    return Math.max(0.2, 1 + 0.5 * tz(p, 'openness') * pos - 0.5 * tz(p, 'conscientiousness') * pos) * (opts[i].rare ? 0.25 : 1)
   })
   const r = Rng.from(life.character.seed, 'character-decides', life.pending.id, life.pending.age)
   let x = r.next() * w.reduce((a, v) => a + v, 0)

@@ -2,7 +2,7 @@ import { COUNTRIES, countryByIso } from '../../data/countries/countries'
 import { OCCUPATIONS } from '../../data/occupations/occupations'
 import { clamp } from '../probability/math'
 import { Rng } from '../rng/rng'
-import { b, decided, isMongolia, rulesV7, rulesV8, rulesV11, wageAt, type Ctx } from '../simulation/context'
+import { b, decided, isMongolia, rulesV7, rulesV8, rulesV11, rulesV13, wageAt, type Ctx } from '../simulation/context'
 import { UNI_FEE } from '../family/children'
 import { BUSINESSES, businessType } from '../career/business'
 import { changeEmployer } from '../career/career'
@@ -12,6 +12,7 @@ import { MN_ECONOMY } from '../../data/mongolia/places'
 import { EXAM, TEACHER_GRANT } from '../../data/mongolia/education'
 import { vary } from '../simulation/texts'
 import { SMALL_TALKS, TALKS } from '../dialogue/scenes'
+import { DATING } from './dating'
 import { applyDestination, applyReturn, destinationOptions, RETURN_QUESTION_AFTER, returnOptions } from './migration'
 
 /** Working less for the rest of the year: wage, deductions and take-home pay all shrink together. */
@@ -243,10 +244,12 @@ export const DECISIONS: DecisionDef[] = [
       opt('friends', 'Найзууд хэвээр үлдэх', 'Stay friends', 'Аюулгүй, гэхдээ "хэрвээ" гэсэн бодол үлдэнэ.', 'Safe, but a "what if" stays.'),
       opt('exam', 'ЭЕШ-даа төвлөрөх', 'Focus on exams', 'Сурлага сайжирна.', 'Better grades.'),
     ],
-    apply: (s, _ctx, o, r) => {
+    apply: (s, ctx, o, r) => {
       if (o === 'ask') {
         if (r.chance(0.55)) {
           s.happiness = clamp(s.happiness + 8); s.relationships = clamp(s.relationships + 4)
+          // v13: remembered, so the character may get back in touch as an adult (dating.ts).
+          if (rulesV13(ctx)) s.firstLove = nameFor(ctx.ch, Rng.from(ctx.seed, 'crush'), ctx.ch.identity.gender === 'female' ? 'male' : 'female')
           return ev('crush16', b('Тийм гэлээ!', 'They said yes!'), b('Кино юуны тухай байсныг чи огт санахгүй. Харин гэр лүүгээ алхсаар инээсээр байснаа санана.', 'You don’t remember what the film was about. You only remember smiling all the way home.'))
         }
         s.happiness = clamp(s.happiness - 3); bump(s, 'trade', 2)
@@ -363,7 +366,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'proposal',
     // v11: the same partner is asked at most twice; after that you simply stay together (or marry later on your own).
-    due: (s, ctx) => s.partner && !s.married && s.age >= 22 && !!s.kin.partner && !ctx.decisions.some((d) => d.decisionId === 'proposal' && s.age - d.age < 3) && (!rulesV11(ctx) || (s.kin.partner.asked ?? 0) < 2),
+    due: (s, ctx) => s.partner && !s.married && s.age >= 22 && !!s.kin.partner && !ctx.decisions.some((d) => d.decisionId === 'proposal' && s.age - d.age < 3) && (!rulesV11(ctx) || (s.kin.partner.asked ?? 0) < 2) && (!rulesV13(ctx) || s.age - (s.kin.partner.since ?? -99) >= 2),
     title: () => b('Гэрлэх үү?', 'Get married?'),
     text: (s) => b(`${s.kin.partner?.name} бид хоёр хэдэн жил хамт байна. Нэг орой тэр "Бид цаашид яах вэ?" гэж асуув.`, `You and ${s.kin.partner?.name} have been together a while. One evening they ask: "So where are we going?"`),
     options: () => [
@@ -793,6 +796,8 @@ export const DECISIONS: DecisionDef[] = [
       return ev('keep-working', b('Ажлаа үргэлжлүүлэв', 'Kept working'), b('"Би одоохондоо ядраагүй" гэж даргадаа хэлэв. Залуу хамт олон чинь чамаас зөвлөгөө авах дуртай.', '"I’m not tired yet," you told your boss. The younger staff love asking you for advice.'))
     },
   },
+  // ——— Dating (engine v13): looking for someone, and the one-year question ———
+  ...DATING,
   // ——— Dialogue scenes (engine v10): asked after the year's other decisions ———
   ...TALKS,
 ]

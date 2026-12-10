@@ -8,6 +8,7 @@ import fixture8 from './__fixtures__/v8-lives.json'
 import fixture9 from './__fixtures__/v9-lives.json'
 import fixture10 from './__fixtures__/v10-lives.json'
 import fixture11 from './__fixtures__/v11-lives.json'
+import fixture12 from './__fixtures__/v12-lives.json'
 import { fingerprint, playWithActs } from './fingerprint'
 import { act, advance, autoChoose, createLife, replay, runToEnd } from './simulation'
 
@@ -83,6 +84,18 @@ describe('engine compatibility', () => {
     }
     const old = createLife('v11-names', { version: 1, mode: 'mongolia', gender: 'random', decade: 'random', realism: 'balanced' }, 11)
     if (!KAZAKH_MN.male.includes(old.character.identity.patronymic ?? '')) expect(MONGOLIAN.male).toContain(old.character.identity.patronymic)
+  })
+
+  it('v12 lives (names by sex) replay exactly as they did under the v12 engine, before dating became a choice', () => {
+    for (const [seed, fp] of Object.entries(fixture12 as Record<string, string>)) {
+      const [, mode, n] = seed.split('-')
+      const i = Number(n)
+      const policy = i % 3 === 0 ? 'first' : 'random'
+      const life = playWithActs(createLife(seed, { version: 1, mode: mode as 'mongolia' | 'world', gender: 'random', decade: 'random', realism: i % 2 ? 'balanced' : 'realistic' }, 12), policy, advance, (l) => autoChoose(l, policy), act)
+      expect(fingerprint(life), seed).toBe(fp)
+      expect(fingerprint(replay(seed, life.character.setup, life.decisions, 12)), seed).toBe(fp)
+      expect(life.decisions.some((d) => d.decisionId === 'dating' || d.decisionId === 'together'), seed).toBe(false)
+    }
   })
 
   it('a v6 save in progress restores under v6 rules, and replay() accepts it', () => {

@@ -43,6 +43,51 @@ async function playToFilm(p) {
 }
 
 export const specs = {
+  async 'dating: a single adult is asked "Найз охинтой/залуутай болох уу?" and the answer joins the story (desktop + phone)'(browser, base) {
+    const errors = []
+    for (const [w, h] of [[1440, 900], [375, 812]]) {
+      const p = await page(browser, w, h, errors)
+      await born(p, base)
+      await p.click('button:has-text("Амьдралаа эхлүүлэх")')
+      const plus = w < 768 ? p.locator('.phone-bar button:has-text("+1 жил")') : p.locator('.sticky button:has-text("+1 жил")')
+      let found = false
+      for (let i = 0; i < 120 && !found; i++) {
+        if (await p.locator('[data-reflect]').count()) { await p.locator('[data-reflect-go]').click(); await p.waitForTimeout(150); continue }
+        const d = p.locator('[role=dialog]')
+        if (await d.count()) {
+          const title = await d.locator('h2').first().innerText().catch(() => '')
+          if (/Найз (охинтой|залуутай) болох уу\?/.test(title)) { found = true; break }
+          const go = d.locator('[data-talk-continue]')
+          if (await go.count()) await go.click(); else await d.locator('button:not([data-film-sound])').first().click()
+          await p.waitForTimeout(120); continue
+        }
+        if (!(await plus.count())) break
+        await plus.click(); await p.waitForTimeout(120)
+      }
+      if (!found && !(await plus.count())) continue // a life that ended young
+      expect(found, 'the dating question never came up')
+      const d = p.locator('[role=dialog]')
+      expect((await d.locator('button:not([data-film-sound])').count()) >= 4, 'the dating question has fewer than four answers')
+      expect(await d.locator('button:has-text("Найзынхаа танилцуулсан хүнтэй уулзах")').count(), 'no “meet someone a friend introduces” answer')
+      await p.waitForTimeout(500)
+      await shot(p, `dating-${w}`)
+      await d.locator('button:has-text("Найзынхаа танилцуулсан хүнтэй уулзах")').click(); await p.waitForTimeout(300)
+      for (let i = 0; i < 8 && (await p.locator('[role=dialog]').count()); i++) {
+        const dd = p.locator('[role=dialog]'); const go = dd.locator('[data-talk-continue]')
+        if (await go.count()) await go.click(); else await dd.locator('button:not([data-film-sound])').first().click()
+        await p.waitForTimeout(150)
+      }
+      if (await p.locator('[data-reflect]').count()) await p.locator('[data-reflect-go]').click()
+      await plus.click(); await p.waitForTimeout(300)
+      for (let i = 0; i < 8 && (await p.locator('[role=dialog]').count()); i++) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(150) }
+      if (w < 768) await p.click('[role=tab]:has-text("Түүх")').catch(() => {})
+      await p.waitForTimeout(400)
+      const told = await p.locator('text=/Найз охинтой боллоо|Найз залуутай боллоо|Энэ удаад болсонгүй/').count()
+      expect(told >= 1, 'the dating answer is not in the story')
+      expect((await overflow(p)) <= 1, `page overflows sideways at ${w}`)
+    }
+    expect(!errors.length, errors.join(' | '))
+  },
   async 'reflection pauses at 5 and 15 show the chapter and same-second peers, and can be turned off (desktop + phone)'(browser, base) {
     const errors = []
     for (const [w, h] of [[1440, 900], [375, 812]]) {
