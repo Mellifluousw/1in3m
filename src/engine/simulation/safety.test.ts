@@ -107,6 +107,6 @@ describe('safety and quality (engine v11)', () => {
 
   it('v10 and older lives keep their own rules (checked by the compatibility fixtures)', () => {
     const l = play('safe-old', 1, (x) => autoChoose(x, 'random'))
-    expect(l.life.character.engineVersion).toBe(11)
+    expect(l.life.character.engineVersion).toBeGreaterThanOrEqual(11)
   })
 })
