@@ -1,45 +1,59 @@
 @import "tailwindcss";
 
 /* 1in3M design tokens. Colours are the brand palette; never add new hues ad hoc. */
-@theme {
-  --color-ink: #101114;        /* deep charcoal: page ground */
-  --color-coal: #17181c;       /* soft black: raised surfaces */
-  --color-line: #26272d;       /* hairlines on dark */
-  --color-paper: #f3f0e9;      /* warm white: primary text */
-  --color-ember: #d78b55;      /* muted orange: the one accent */
-  --color-ember-deep: #b8703f;
-  --color-mist: #909095;       /* muted grey: secondary text */
+@theme static {
+  /* Notebook (default): a Mongolian school exercise book. Pale grid page, pasted-in paper,
+     ballpoint-navy writing, the red margin line as the accent, marigold for tape and highlights. */
+  --color-ink: #ecf0f4;        /* page ground: grid paper */
+  --color-coal: #fcfbf7;       /* raised surface: a pasted-in sheet */
+  --color-line: #cdd6e1;       /* rules and borders */
+  --color-paper: #0c1233;      /* main text: ballpoint navy-black */
+  --color-ember: #b8302a;      /* the red margin line: the one accent */
+  --color-ember-deep: #96241f;
+  --color-mist: #535e78;       /* secondary text */
+  --color-marigold: #f2b632;   /* tape, highlighter; decoration only, never text */
+  --color-khadag: #3a6fc4;     /* the blue of the grid */
   /* Semantic colours: money up/down and the four life meters. Every theme sets its own. */
-  --color-good: #7cc795;
-  --color-bad: #e8836f;
-  --color-health: #6fbf8a;
-  --color-happy: #d9b45b;
-  --color-mind: #5fb8b0;
-  --color-bond: #d9748f;
+  --color-good: #1f6f45;
+  --color-bad: #ad2c24;
+  --color-health: #2c8a55;
+  --color-happy: #b07d0a;
+  --color-mind: #1c7487;
+  --color-bond: #b53d66;
 
-  --font-sans: "Onest", "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Alegreya Sans", "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Alegreya", Georgia, "Times New Roman", serif;
+  --font-hand: "Caveat", "Segoe Print", "Comic Sans MS", cursive;
 
   /* Four type sizes plus a display size for the hero. */
-  --text-label: 0.8125rem;
+  --text-label: 0.875rem;
   --text-label--line-height: 1.4;
-  --text-body: 1.0625rem;
+  --text-body: 1.125rem;
   --text-body--line-height: 1.6;
-  --text-lead: clamp(1.125rem, 1.4vw, 1.3125rem);
+  --text-lead: clamp(1.1875rem, 1.5vw, 1.375rem);
   --text-lead--line-height: 1.55;
-  --text-title: clamp(2rem, 4.2vw, 3.25rem);
+  --text-title: clamp(2.25rem, 4.4vw, 3.5rem);
   --text-title--line-height: 1.06;
-  --text-display: clamp(2.5rem, 6.4vw, 5.5rem);
+  --text-display: clamp(2.75rem, 5.4vw, 4.875rem);
   --text-display--line-height: 1.02;
 
   --ease-cine: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /*
- * Themes (Phase A). The tokens above are the Dark theme; the others override them on <html data-theme>.
+ * Themes (Phase A). The tokens above are the Notebook theme (default); the others override them on <html data-theme>.
  * Names stay semantic: ink = page ground, coal = raised surface, paper = main text, ember = accent.
  */
-:root { color-scheme: dark; }
+:root { color-scheme: light; --radius-3xl: 0.5rem; --radius-2xl: 0.375rem; --radius-xl: 0.3125rem; }
+:root[data-theme='dark'] {
+  color-scheme: dark; --radius-3xl: 1.5rem; --radius-2xl: 1rem; --radius-xl: 0.75rem;
+  --color-ink: #101114; --color-coal: #17181c; --color-line: #26272d; --color-paper: #f3f0e9;
+  --color-ember: #d78b55; --color-ember-deep: #b8703f; --color-mist: #909095;
+  --color-good: #7cc795; --color-bad: #e8836f;
+  --color-health: #6fbf8a; --color-happy: #d9b45b; --color-mind: #5fb8b0; --color-bond: #d9748f;
+}
 :root[data-theme='light'] {
+  --radius-3xl: 1.5rem; --radius-2xl: 1rem; --radius-xl: 0.75rem;
   color-scheme: light;
   --color-ink: #f6f2ea; --color-coal: #fffdf8; --color-line: #e2dacb; --color-paper: #12110f;
   --color-ember: #a4521c; --color-ember-deep: #86410f; --color-mist: #665f55;
@@ -47,12 +61,16 @@
   --color-health: #3f9a5e; --color-happy: #b98a1c; --color-mind: #2b8f88; --color-bond: #c0506e;
 }
 :root[data-theme='midnight'] {
+  color-scheme: dark;
+  --radius-3xl: 1.5rem; --radius-2xl: 1rem; --radius-xl: 0.75rem;
   --color-ink: #070a12; --color-coal: #0e1220; --color-line: #1c2236; --color-paper: #e6eaf3;
   --color-ember: #8fb0ff; --color-ember-deep: #6d8fe0; --color-mist: #8b94aa;
   --color-good: #6fd39a; --color-bad: #ef8a7a;
   --color-health: #63c98f; --color-happy: #e2c26a; --color-mind: #5cc4d6; --color-bond: #e07fa6;
 }
 :root[data-theme='steppe'] {
+  color-scheme: dark;
+  --radius-3xl: 1.5rem; --radius-2xl: 1rem; --radius-xl: 0.75rem;
   --color-ink: #0e1412; --color-coal: #151d1a; --color-line: #24302b; --color-paper: #eef0e5;
   --color-ember: #d8b46a; --color-ember-deep: #b8954d; --color-mist: #8f9b92;
   --color-good: #8fd19a; --color-bad: #e8907a;
@@ -66,10 +84,12 @@
     font-size: var(--text-body);
     line-height: 1.6;
     overflow-x: clip;
-    font-feature-settings: "ss01", "cv11";
   }
   *, *::before, *::after { min-width: 0; }
-  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.01em; }
+  h1, h2 { font-family: var(--font-serif); font-weight: 800; letter-spacing: -0.012em; }
+  /* Numbers line up in tables and meters, even in a humanist face. */
+  body { font-variant-numeric: lining-nums; }
   p { text-wrap: pretty; }
   ::selection { background: var(--color-ember); color: var(--color-ink); }
   button:not(:disabled), [role='button'], [role='radio'], [role='tab'], label:has(input), summary, select { cursor: pointer; }
@@ -85,11 +105,45 @@
   .wrap-wide { @apply mx-auto w-full max-w-[1480px] px-4 sm:px-6 lg:px-8; }
   .band { @apply py-24 sm:py-32; }
   .kicker { @apply text-label text-ember font-medium; }
+  /* Handwriting: a margin note in red pen. Only for short notes and captions, never for body text. */
+  .hand { font-family: var(--font-hand); font-weight: 600; letter-spacing: 0; line-height: 1.15; }
+  /* A strip of translucent tape holding a paper or photo onto the page. */
+  .tape {
+    position: absolute; height: 1.6rem; width: 5.5rem; pointer-events: none;
+    background: color-mix(in oklab, var(--color-marigold) 62%, transparent);
+    box-shadow: 0 1px 0 color-mix(in oklab, var(--color-paper) 8%, transparent);
+    clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%);
+  }
   .hairline { @apply border-t border-line; }
   .grain {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
     opacity: 0.06; mix-blend-mode: overlay; pointer-events: none;
   }
+}
+
+/*
+ * Notebook paper: the grid of a school exercise book on the page ground, the red margin rule on
+ * landing pages (.margin-rule), handwritten kickers. Only in the Notebook theme.
+ */
+:root:is([data-theme='notebook'], :not([data-theme])) {
+  --grid: color-mix(in oklab, var(--color-khadag) 13%, transparent);
+  & body, & section.bg-ink, & main.bg-ink {
+    background-color: var(--color-ink);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 22px 22px;
+    background-position: -1px -1px;
+  }
+  & .kicker {
+    display: inline-block; font-family: var(--font-hand); font-weight: 700; font-size: 1.75rem; line-height: 1.1;
+    rotate: -1.5deg; transform-origin: left center;
+  }
+  & .margin-rule { position: relative; }
+  & .margin-rule::before {
+    content: ''; position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none; width: 2px;
+    left: max(0.5rem, calc((100% - 1240px) / 2 + 0.75rem));
+    background: color-mix(in oklab, var(--color-ember) 42%, transparent);
+  }
+  & .grain { display: none; }
 }
 
 /* Room for the phone control bar, so it never covers the last lines of the page or the footer. */

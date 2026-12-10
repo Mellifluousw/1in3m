@@ -2,10 +2,10 @@ import type { ComponentProps, ReactNode } from 'react'
 
 type Variant = 'primary' | 'ghost' | 'quiet'
 const base =
-  'inline-flex min-h-12 items-center justify-center gap-3 rounded-full px-7 text-label font-semibold tracking-[0.06em] transition-[background,color,border-color,transform] duration-300 ease-cine active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100'
+  'inline-flex min-h-12 items-center justify-center gap-3 rounded-full px-7 text-label font-bold tracking-[0.04em] transition-[background,color,border-color,transform] duration-300 ease-cine active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100'
 const variants: Record<Variant, string> = {
-  primary: 'bg-ember text-ink hover:bg-paper',
-  ghost: 'border border-paper/25 text-paper hover:border-paper hover:bg-paper/5',
+  primary: 'bg-ember text-coal hover:bg-paper',
+  ghost: 'border-2 border-paper/30 text-paper hover:border-paper hover:bg-paper/5',
   quiet: 'px-0 text-paper/80 hover:text-ember tracking-normal font-medium',
 }
 

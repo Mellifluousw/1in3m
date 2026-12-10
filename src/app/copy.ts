@@ -1,6 +1,6 @@
 /** All interface copy. Mongolian is the primary language; English mirrors it key for key (tested). */
 export const mn = {
-  nav: { intro: 'Санаа', worlds: 'Хоёр ертөнц', how: 'Хэрхэн', stats: 'Статистик', compare: 'Харьцуулалт', start: 'Эхлэх', menu: 'Цэс', close: 'Хаах', lang: 'English', langShort: 'EN', theme: 'Өнгөний загвар', themes: { dark: 'Харанхуй', light: 'Цайвар', midnight: 'Шөнө дунд', steppe: 'Тал нутаг' } },
+  nav: { intro: 'Санаа', worlds: 'Хоёр ертөнц', how: 'Хэрхэн', stats: 'Статистик', compare: 'Харьцуулалт', start: 'Эхлэх', menu: 'Цэс', close: 'Хаах', lang: 'English', langShort: 'EN', theme: 'Өнгөний загвар', themes: { notebook: 'Дэвтэр', dark: 'Харанхуй', light: 'Цайвар', midnight: 'Шөнө дунд', steppe: 'Тал нутаг' } },
   hero: {
     slogan: 'Нэг амьдрал. Сая боломж.',
     title: 'Чи хаана төрсөн бол амьдрал чинь ямар байх байсан бэ?',
@@ -8,6 +8,9 @@ export const mn = {
     primary: 'АМЬДРАЛАА ЭХЛҮҮЛЭХ',
     secondary: 'ХЭРХЭН АЖИЛЛАДАГ ВЭ?',
     caption: 'Цэг бүр нэг хүн. Тэдний нэг нь чи.',
+    albumLabel: 'Нэг амьдралын дөрвөн агшин',
+    album: ['0 нас. Гэртээ ирсэн өдөр', '6 нас. Анхны хонх', '27 нас. Хурим', '74 нас. Өвгөн, хүү хоёртойгоо'],
+    note: 'Дараагийн амьдрал чинь огт өөр байна.',
     scroll: 'Доош гүйлгэх',
   },
   intro: {
@@ -166,7 +169,7 @@ export const mn = {
     housing: 'Орон байр', settlement: 'Суурьшил', educationAccess: 'Боловсролын хүртээмж', healthcareAccess: 'Эрүүл мэндийн хүртээмж', geography: 'Газар зүй',
     settlements: { capital: 'Нийслэл', city: 'Хот', aimagCentre: 'Аймгийн төв', soumCentre: 'Сумын төв', countryside: 'Хөдөө', urban: 'Хот', rural: 'Хөдөө' },
     attrs: { familyResources: 'Гэр бүлийн нөөц', health: 'Эрүүл мэнд', opportunity: 'Боломжийн хүртээмж', familySupport: 'Гэр бүлийн дэмжлэг', environment: 'Орчны нөхцөл' },
-    begin: 'Амьдралаа эхлүүлэх',
+    begin: 'АМЬДРАЛАА ЭХЛҮҮЛЭХ',
     another: 'Өөр амьдрал',
     fictional: 'Энэ хүн зохиомол. Нэр, түүх нь санамсаргүйгээр үүссэн бөгөөд бодит хүнтэй давхцвал санамсаргүй хэрэг.',
     moneyNote: 'Мөнгөн дүн',
@@ -217,7 +220,7 @@ export const mn = {
 export type Copy = typeof mn
 
 export const en: Copy = {
-  nav: { intro: 'Idea', worlds: 'Two worlds', how: 'How it works', stats: 'Statistics', compare: 'Compare', start: 'Start', menu: 'Menu', close: 'Close', lang: 'Монгол', langShort: 'МН', theme: 'Colour theme', themes: { dark: 'Dark', light: 'Light', midnight: 'Midnight', steppe: 'Steppe' } },
+  nav: { intro: 'Idea', worlds: 'Two worlds', how: 'How it works', stats: 'Statistics', compare: 'Compare', start: 'Start', menu: 'Menu', close: 'Close', lang: 'Монгол', langShort: 'МН', theme: 'Colour theme', themes: { notebook: 'Notebook', dark: 'Dark', light: 'Light', midnight: 'Midnight', steppe: 'Steppe' } },
   hero: {
     slogan: 'One life. Millions of possibilities.',
     title: 'Where would your life have taken you if you were born somewhere else?',
@@ -225,6 +228,9 @@ export const en: Copy = {
     primary: 'START YOUR LIFE',
     secondary: 'HOW DOES IT WORK?',
     caption: 'Every dot is a person. One of them is you.',
+    albumLabel: 'Four moments from one life',
+    album: ['Age 0. The day I came home', 'Age 6. First bell', 'Age 27. The wedding', 'Age 74. With my husband and son'],
+    note: 'Your next life will be nothing like this one.',
     scroll: 'Scroll down',
   },
   intro: {

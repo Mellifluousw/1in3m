@@ -16,9 +16,9 @@ const ratio = (a: string, b: string) => {
   const [x, y] = [lum(hex(a)), lum(hex(b))].sort((p, q) => q - p)
   return (x + 0.05) / (y + 0.05)
 }
-/** Token values for a theme, read from index.css (Dark from @theme, others from their override block). */
+/** Token values for a theme, read from index.css (Notebook from @theme, others from their override block). */
 function tokens(t: string): Record<string, string> {
-  const block = t === 'dark' ? css.slice(css.indexOf('@theme'), css.indexOf('}', css.indexOf('@theme'))) : css.slice(css.indexOf(`[data-theme='${t}']`), css.indexOf('}', css.indexOf(`[data-theme='${t}']`)))
+  const block = t === 'notebook' ? css.slice(css.indexOf('@theme'), css.indexOf('}', css.indexOf('@theme'))) : css.slice(css.indexOf(`[data-theme='${t}']`), css.indexOf('}', css.indexOf(`[data-theme='${t}']`)))
   return Object.fromEntries([...block.matchAll(/--color-([a-z-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]))
 }
 
@@ -47,7 +47,7 @@ describe('colour themes', () => {
 
   it('the first-paint script uses the same storage key and theme names', () => {
     expect(html).toContain(THEME_KEY)
-    for (const t of THEMES.filter((x) => x !== 'dark')) expect(html).toContain(t)
+    for (const t of THEMES.filter((x) => x !== 'notebook')) expect(html).toContain(t)
   })
 
   it('rejects unknown themes and builds rgba from tokens', () => {
