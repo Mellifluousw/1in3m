@@ -148,6 +148,19 @@ export const specs = {
     expect((await p.locator('[data-film] h2').innerText()) !== first, 'Next did not change the slide')
     await back.click(); await p.waitForTimeout(800)
     expect((await p.locator('[data-film] h2').innerText()) === first, 'Back did not return')
+    // The slides move (even with reduced motion on, as the person asked): the scene's camera keeps pushing in.
+    await p.emulateMedia({ reducedMotion: 'reduce' })
+    await p.locator('[data-film] button:has-text("Дараах")').click(); await p.waitForTimeout(900)
+    const cam = () => p.locator('[data-film] canvas[role=img]').evaluate((c) => getComputedStyle(c.parentElement).transform)
+    const c1 = await cam(); await p.waitForTimeout(1200)
+    expect(c1 !== (await cam()), 'film scene does not move')
+    await back.click(); await p.waitForTimeout(800)
+    await p.emulateMedia({ reducedMotion: 'no-preference' })
+    // Music can be turned off and back on.
+    const music = p.locator('[data-film-sound]')
+    expect((await music.getAttribute('aria-pressed')) === 'true', 'music is not on by default')
+    await music.click(); expect((await music.getAttribute('aria-pressed')) === 'false', 'music did not turn off')
+    await music.click()
     await shot(p, 'film-desktop')
     for (let i = 0; i < total - 1; i++) { await p.locator('[data-film] button:has-text("Дараах")').click(); await p.waitForTimeout(700) }
     expect(await p.locator('[data-film] h2').count(), 'film closed early')
