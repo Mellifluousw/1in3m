@@ -16,6 +16,33 @@ export const MONGOLIAN = {
 }
 
 /** Kazakh names, used for most births in Bayan-Ölgii (MODEL ASSUMPTION: 80%). */
+/**
+ * Engine v12: Mongolian given names split by sex using the National Statistics Office (1212.mn) data, read
+ * 2026-12-10. Sources: the "Хамгийн түгээмэл нэр" top-50 in the population and household database
+ * (https://www.1212.mn/mn/statistic/fun-statistic/given-name; that table has no sex column, so only names that
+ * are clearly one sex are used) and NSO's top names for newborn boys and girls (2017, 2020, 2023, 2024).
+ * Names used for both sexes (Лхагвасүрэн, Пүрэвсүрэн, Бямбасүрэн, Мягмарсүрэн, Азжаргал, Мөнхжаргал,
+ * Алтангэрэл, Дөлгөөн) are left out so a name never reads as the wrong sex. Хүслэн is a girl's name here: the
+ * NSO newborn tables list it under girls almost everywhere.
+ */
+export const MONGOLIAN_V12 = {
+  male: [
+    // 1212.mn top-50, all ages
+    'Бат-Эрдэнэ', 'Тэмүүлэн', 'Төгөлдөр', 'Билгүүн', 'Мөнх-Эрдэнэ', 'Отгонбаяр', 'Батбаяр', 'Ананд', 'Мөнхбат', 'Гантулга', 'Анхбаяр', 'Ганзориг', 'Ганболд', 'Батжаргал', 'Энхбаяр', 'Баярсайхан', 'Баттулга', 'Ганбаатар', 'Тэмүүжин',
+    // NSO top names for newborn boys
+    'Эрхэс', 'Хангай', 'Тэнүүн', 'Түшиг', 'Анар', 'Түвшинбаяр', 'Ирмүүн', 'Чингүүн', 'Итгэл', 'Оргил', 'Соёмбо', 'Мөнхсүлд', 'Ариунболд', 'Билэгт', 'Мөнхбаяр', 'Одбаяр',
+  ],
+  female: [
+    // 1212.mn top-50, all ages
+    'Мишээл', 'Номин-Эрдэнэ', 'Хулан', 'Дөлгөөнөө', 'Энхжин', 'Нандин-Эрдэнэ', 'Амин-Эрдэнэ', 'Хүслэн', 'Алтанцэцэг', 'Болормаа', 'Анужин', 'Оюунчимэг', 'Энхжаргал', 'Хонгорзул', 'Энхтуяа', 'Эрдэнэчимэг', 'Мөнхцэцэг', 'Энэрэл', 'Наранцэцэг', 'Уянга', 'Батцэцэг', 'Нарантуяа', 'Оюунцэцэг', 'Баярмаа',
+    // NSO top names for newborn girls
+    'Сондор', 'Эгшиглэн', 'Анхилуун', 'Цэлмүүн', 'Цэлмэг', 'Аялгуу', 'Амингоо', 'Анударь', 'Маргад', 'Мөнхжин', 'Номин',
+  ],
+}
+
+/** The Mongolian name pool a life uses: v12+ lives get the 1212.mn-checked pool, older lives keep theirs. */
+export const mongolianPool = (engineVersion: number) => (engineVersion >= 12 ? MONGOLIAN_V12 : MONGOLIAN)
+
 export const KAZAKH_MN = {
   male: ['Ерлан', 'Нурлан', 'Асхат', 'Бауыржан', 'Серік', 'Айбек', 'Дәулет', 'Мұрат'],
   female: ['Айгерім', 'Гүлнар', 'Динара', 'Жанар', 'Сәуле', 'Әйгерім', 'Аружан', 'Мөлдір'],

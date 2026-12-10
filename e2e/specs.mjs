@@ -23,7 +23,8 @@ async function playToEnd(p, pick = 'first') {
   await p.click('button:has-text("Амьдралаа эхлүүлэх")')
   for (let i = 0; i < 220; i++) {
     if (await p.locator('#keep-h').count()) return true
-    if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])')[pick]().click(); await p.waitForTimeout(100); continue }
+    if (await p.locator('[data-film]').count()) { await p.locator('[data-film] button:has-text("Алгасах")').click(); await p.waitForTimeout(100); continue }
+    if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button')[pick]().click(); await p.waitForTimeout(100); continue }
     await p.click('button:has-text("+10 жил")').catch(() => {})
     await p.waitForTimeout(150)
   }
@@ -35,7 +36,7 @@ async function playToFilm(p) {
   await p.click('button:has-text("Амьдралаа эхлүүлэх")')
   for (let i = 0; i < 260; i++) {
     if (await p.locator('[data-film]').count()) return true
-    if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(100); continue }
+    if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(100); continue }
     await p.click('button:has-text("+10 жил")').catch(() => {})
     await p.waitForTimeout(150)
   }
@@ -53,7 +54,7 @@ export const specs = {
       let seen = false
       for (let i = 0; i < 30 && !seen; i++) {
         if (await p.locator('[data-reflect]').count()) { seen = true; break }
-        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(150); continue }
+        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150); continue }
         if (!(await p.locator('.sticky').count())) break
         await plus.click(); await p.waitForTimeout(200)
       }
@@ -70,7 +71,7 @@ export const specs = {
       expect(!(await p.locator('[data-reflect]').count()), 'the pause at 5 came back after a reload')
       // Next pause at 15, then turn them off.
       for (let i = 0; i < 30 && !(await p.locator('[data-reflect]').count()); i++) {
-        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(150); continue }
+        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150); continue }
         if (!(await p.locator('.sticky').count())) break
         await plus.click(); await p.waitForTimeout(200)
       }
@@ -81,7 +82,7 @@ export const specs = {
       expect(!(await p.locator('[data-reflect-toggle]').first().isChecked()), 'the setting did not turn off')
       for (let i = 0; i < 12; i++) {
         expect(!(await p.locator('[data-reflect]').count()), 'a pause came up after turning them off')
-        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(150); continue }
+        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150); continue }
         if (!(await p.locator('.sticky').count())) break
         await plus.click(); await p.waitForTimeout(150)
       }
@@ -101,7 +102,7 @@ export const specs = {
         if (await d.count()) {
           const cast = await d.getAttribute('data-talk')
           if (cast) { talk = cast; break }
-          await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(120); continue
+          await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(120); continue
         }
         await plus.click(); await p.waitForTimeout(120)
       }
@@ -119,9 +120,9 @@ export const specs = {
       const title = await d.locator('h2').innerText()
       await go.click(); await p.waitForTimeout(400)
       // The conversation joins the year's story once the year has run.
-      for (let i = 0; i < 6 && (await p.locator('[role=dialog]').count()); i++) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(150) }
+      for (let i = 0; i < 6 && (await p.locator('[role=dialog]').count()); i++) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
       await plus.click(); await p.waitForTimeout(300)
-      while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(150) }
+      while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
       if (w < 768) await p.click('[role=tab]:has-text("Түүх")').catch(() => {})
       await p.waitForTimeout(400)
       expect((await p.locator(`text=${title}`).count()) >= 1, `timeline does not show the conversation “${title}”`)
@@ -187,7 +188,7 @@ export const specs = {
     await shot(p, 'birth-desktop')
     await p.click('button:has-text("Амьдралаа эхлүүлэх")')
     await p.click('button:has-text("+10 жил")'); await p.waitForTimeout(300)
-    if (await p.locator('[role=dialog]').count()) await p.locator('[role=dialog] button:not([data-film-sound])').first().click()
+    if (await p.locator('[role=dialog]').count()) await p.locator('[role=dialog] button').first().click()
     // A random life can end in childhood; the reload check needs a life still in progress.
     if (await p.locator('.sticky').count()) {
       const before = await p.locator('[data-age]').getAttribute('data-age')
@@ -196,7 +197,8 @@ export const specs = {
       expect(before === after, `age changed on reload: ${before} → ${after}`)
     }
     for (let i = 0; i < 220 && !(await p.locator('#keep-h').count()); i++) {
-      if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); continue }
+      if (await p.locator('[data-film]').count()) { await p.locator('[data-film] button:has-text("Алгасах")').click(); continue }
+      if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); continue }
       await p.click('button:has-text("+10 жил")').catch(() => {}); await p.waitForTimeout(150)
     }
     expect(await p.locator('#keep-h').count(), 'memorial not reached')
@@ -252,17 +254,17 @@ export const specs = {
     expect(header.height < 110, `phone header is ${header.height}px tall`)
     await bar.locator('select').selectOption('8')
     await bar.locator('button:has-text("+5 жил")').click(); await p.waitForTimeout(300)
-    if (await p.locator('[role=dialog]').count()) await p.locator('[role=dialog] button:not([data-film-sound])').first().click()
+    if (await p.locator('[role=dialog]').count()) await p.locator('[role=dialog] button').first().click()
     expect(await p.locator('canvas[role=img]').count(), 'life scene missing')
     expect((await overflow(p)) <= 0, 'life page scrolls sideways')
     for (let i = 0; i < 12; i++) {
-      if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); continue }
+      if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); continue }
       await bar.locator('button:has-text("+5 жил")').click().catch(() => {}); await p.waitForTimeout(150)
     }
     if (!(await p.locator('#keep-h').count())) {
       // On the phone the life screen is split into tabs; the timeline is under Story.
       for (const [tab, heading] of [['Санхүү', '#moneycard-h'], ['Гэр бүл', '#fam-h'], ['Одоо', '#status-h'], ['Түүх', '#tl-h']]) {
-        while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(150) }
+        while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
         await p.click(`[role=tab]:has-text("${tab}")`)
         expect(await p.locator(heading).isVisible(), `${tab} tab does not show ${heading}`)
       }
@@ -375,10 +377,10 @@ export const specs = {
       await p.click('button:has-text("Амьдралаа эхлүүлэх")')
       const ageNow = async () => ((await p.locator('[data-age]').count()) ? Number(await p.locator('[data-age]').getAttribute('data-age')) : 999)
       for (let i = 0; i < 40 && (await ageNow()) < 22; i++) {
-        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(100); continue }
+        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(100); continue }
         await p.click('.sticky button:has-text("+1 жил")').catch(() => {}); await p.waitForTimeout(80)
       }
-      while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(150) }
+      while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
       const age = await ageNow()
       ready = age >= 22 && age < 999 && (await p.locator('#acts-h').count()) > 0
     }
@@ -396,7 +398,7 @@ export const specs = {
     await p.reload(); await p.waitForSelector('section[aria-labelledby=acts-h]')
     expect((await p.locator('section[aria-labelledby=acts-h] fieldset button:has-text("Ажилдаа зүтгэх")').getAttribute('aria-pressed')) === 'true', 'focus lost on reload')
     await p.click('.sticky button:has-text("+1 жил")'); await p.waitForTimeout(300)
-    while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(150) }
+    while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
     if (await p.locator('#career-h').count()) expect(await p.locator('section[aria-labelledby=career-h] dd').count(), 'career card is empty')
     if (await p.locator('#finhist-h').count()) expect(await p.locator('section[aria-labelledby=finhist-h] tbody tr').count() >= 1, 'financial history is empty')
     // Engine v9: insurance and the budget are real choices, and the year's money change is explained line by line.
@@ -406,7 +408,7 @@ export const specs = {
     const food = p.locator('section[aria-labelledby=acts-h] fieldset:has(legend:has-text("Хоол хүнс")) button:has-text("Эрүүл, чанартай")')
     if (await food.count() && await food.isEnabled()) { await food.click(); expect((await food.getAttribute('aria-pressed')) === 'true', 'food budget did not change') }
     await p.click('.sticky button:has-text("+1 жил")'); await p.waitForTimeout(300)
-    while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(150) }
+    while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
     expect(await p.locator('#flows-h').count(), 'no "why your net worth changed" card')
     expect(await p.locator('section[aria-labelledby=flows-h] li').count() >= 3, 'money flows card has too few lines')
     await eshot(p.locator('section[aria-labelledby=flows-h]'), 'flows-card')
@@ -426,7 +428,7 @@ export const specs = {
     await p.locator('.sticky button[aria-keyshortcuts=Space]').click()
     let age = age0
     for (let i = 0; i < 40 && age < age0 + 2; i++) {
-      if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(100); continue }
+      if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(100); continue }
       await p.waitForTimeout(250)
       if (!(await p.locator('[data-age]').count())) break
       age = Number(await p.locator('[data-age]').getAttribute('data-age'))
@@ -454,10 +456,10 @@ export const specs = {
       // A random life can end young; stop when the memorial shows instead of the life screen.
       const ageNow = async () => ((await p.locator('.sticky .text-ember').count()) ? Number(await p.locator('[data-age]').getAttribute('data-age')) : 999)
       for (let i = 0; i < 30 && (await ageNow()) < 26; i++) {
-        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); continue }
+        if (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); continue }
         await plus.click(); await p.waitForTimeout(150)
       }
-      while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(150) }
+      while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button').first().click(); await p.waitForTimeout(150) }
       await p.waitForTimeout(800)
       await p.addScriptTag({ content: axe })
       const v = await p.evaluate(async () => (await window.axe.run(document)).violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.id} (${x.nodes.map((n) => n.target.join(' ')).slice(0, 3).join('; ')})`))
