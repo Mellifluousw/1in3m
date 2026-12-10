@@ -1,3 +1,4 @@
+import { toTop } from '../app/scroll'
 import { useEffect, useMemo, useState } from 'react'
 import { useI18n } from '../app/i18n'
 import { Button } from '../components/ui/Button'
@@ -22,7 +23,7 @@ const b = (mn: string, en: string) => ({ mn, en })
 export default function ExplorePage() {
   const { pick, lang } = useI18n()
   useEffect(() => {
-    window.scrollTo(0, 0)
+    toTop()
   }, [])
   const order = useMemo(() => explorerOrder(lang), [lang])
   const [iso, setIso] = useState('KOR')

@@ -41,12 +41,12 @@ export function DecisionModal({ prompt, onChoose }: { prompt: DecisionPrompt; on
   )
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/80 p-3 backdrop-blur-sm sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="dec-h" data-talk={talk ? talk.cast : undefined}>
+    <div className="fixed inset-0 z-[70] flex items-end justify-center overflow-hidden bg-ink/85 p-2 sm:items-center sm:bg-ink/80 sm:p-6 sm:backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="dec-h" data-talk={talk ? talk.cast : undefined}>
       <motion.div
         initial={reduce ? false : { opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-line bg-coal p-6 sm:p-9"
+        className="max-h-[calc(100dvh-1rem)] w-full min-w-0 max-w-2xl overflow-y-auto overscroll-contain rounded-3xl border border-line bg-coal p-5 [overflow-wrap:anywhere] sm:max-h-[92dvh] sm:p-9"
       >
         <p className="kicker">{talk ? t.life.talk : t.life.decision} · {t.life.age} {prompt.age}</p>
         <h2 id="dec-h" className="mt-3 text-2xl font-semibold sm:text-3xl">{pick(prompt.title)}</h2>
@@ -82,7 +82,7 @@ export function DecisionModal({ prompt, onChoose }: { prompt: DecisionPrompt; on
                         ref={i === 0 ? first : undefined}
                         type="button"
                         onClick={() => (o.reply ? setSaid({ key, o }) : onChoose(o.id))}
-                        className="group flex min-h-14 w-full cursor-pointer flex-col items-start rounded-2xl border border-line px-5 py-3.5 text-left transition-colors hover:border-ember hover:bg-ember/5"
+                        className="group flex min-h-14 w-full cursor-pointer flex-col items-start rounded-2xl border border-line px-4 py-3 sm:px-5 sm:py-3.5 text-left transition-colors hover:border-ember hover:bg-ember/5"
                       >
                         <span className="font-medium group-hover:text-ember">“{pick(o.label)}”</span>
                         <span className="text-label text-mist">{pick(o.hint)}</span>
@@ -96,14 +96,14 @@ export function DecisionModal({ prompt, onChoose }: { prompt: DecisionPrompt; on
         ) : (
           <>
             <p className="mt-3 text-paper/70">{pick(prompt.text)}</p>
-            <ul className="mt-7 space-y-2.5">
+            <ul className="mt-5 space-y-2.5 sm:mt-7">
               {prompt.options.map((o, i) => (
                 <li key={o.id}>
                   <button
                     ref={i === 0 ? first : undefined}
                     type="button"
                     onClick={() => onChoose(o.id)}
-                    className="group flex min-h-14 w-full flex-col items-start rounded-2xl border border-line px-5 py-3.5 text-left transition-colors hover:border-ember hover:bg-ember/5"
+                    className="group flex min-h-14 w-full cursor-pointer flex-col items-start rounded-2xl border border-line px-4 py-3 sm:px-5 sm:py-3.5 text-left transition-colors hover:border-ember hover:bg-ember/5"
                   >
                     <span className="font-medium group-hover:text-ember">{pick(o.label)}</span>
                     <span className="text-label text-mist">{pick(o.hint)}</span>

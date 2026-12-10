@@ -5,9 +5,9 @@ export function Meter({ label, value, accent = false, delta, color, compact = fa
   const reduce = useReducedMotion()
   const v = Math.max(0, Math.min(100, Math.round(value)))
   return (
-    <div className={compact ? 'grid grid-cols-[5.5rem_1fr_auto] items-center gap-3' : ''}>
+    <div className={compact ? 'grid grid-cols-[minmax(0,5.5rem)_minmax(1.5rem,1fr)_auto] items-center gap-3' : ''}>
       <div className={compact ? 'contents text-label' : 'flex items-baseline justify-between gap-3 text-label'}>
-        <span className="text-paper/70">{label}</span>
+        <span className="min-w-0 text-paper/70 [overflow-wrap:anywhere]">{label}</span>
         <span className={`tabular-nums text-paper ${compact ? 'order-3 min-w-10 text-right' : ''}`}>
           {v}
           {delta !== undefined && delta !== 0 && (
