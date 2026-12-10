@@ -84,6 +84,25 @@ describe('who is in the picture', () => {
       }
     }
   })
+
+  it('draws brothers and sisters only before 18; from 18 only parents, partner, children and the character', async () => {
+    const { familyAt, SIBLINGS_UNTIL } = await import('./pixel')
+    expect(SIBLINGS_UNTIL).toBe(18)
+    let sawSibBefore = false
+    for (let i = 0; i < 40; i++) {
+      const life = runToEnd(createLife(`fam-sibs-${i}`, { version: 1, mode: 'mongolia', gender: 'random', decade: 'random', realism: 'realistic' }))
+      for (const at of [5, 12, 17, 18, 19, 30, 50, 70]) {
+        if (at > life.state.age) continue
+        const roles = familyAt(life.character, life.state.kin, life.state.age, at).members.map((m) => (m as { role?: string }).role).filter(Boolean)
+        const sib = roles.some((r) => r === 'brother' || r === 'sister')
+        if (at >= 18) {
+          expect(sib, `age ${at}`).toBe(false)
+          expect(roles.every((r) => ['me', 'mother', 'father', 'partner', 'son', 'daughter'].includes(r!)), roles.join()).toBe(true)
+        } else if (sib) sawSibBefore = true
+      }
+    }
+    expect(sawSibBefore).toBe(true)
+  })
 })
 
 describe('year scenes (Phase D)', () => {
