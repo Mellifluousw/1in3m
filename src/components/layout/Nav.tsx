@@ -33,39 +33,42 @@ export function Nav() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 transition-[background,border-color] duration-500 ${
-        solid || open ? 'border-b border-line bg-ink/92 backdrop-blur-md' : 'border-b border-transparent'
+        solid || open ? 'border-b border-line bg-ink/95 md:bg-ink/92 md:backdrop-blur-md' : 'border-b border-transparent'
       }`}
     >
-      <nav className="wrap flex h-16 items-center justify-between gap-6" aria-label="Main">
-        <a href="#top" className="inline-flex min-h-11 items-center text-lg" onClick={() => setOpen(false)}>
+      <nav className="wrap flex h-[64px] items-center max-sm:px-[16px] justify-between gap-2 sm:gap-6" aria-label="Main">
+        <a href="#top" className="inline-flex min-h-11 shrink-0 items-center text-lg" onClick={() => setOpen(false)}>
           <Logo />
         </a>
-        <ul className="hidden items-center gap-7 lg:flex">
+        <ul className="hidden min-w-0 items-center gap-7 xl:flex">
           {SECTIONS.map((s) => (
             <li key={s}>
-              <a href={`#${s}`} className="inline-flex min-h-11 items-center text-label text-paper/70 transition-colors hover:text-paper">
+              <a href={`#${s}`} className="inline-flex min-h-11 min-w-11 items-center justify-center text-label text-paper/70 transition-colors hover:text-paper">
                 {t.nav[s]}
               </a>
             </li>
           ))}
         </ul>
-        <div className="flex items-center gap-1 sm:gap-2">
-          <ThemePicker />
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+          {/* On phones the theme and language buttons live in the menu, so large text never pushes the menu button off screen. */}
+          <div className="hidden sm:block"><ThemePicker /></div>
           <button
             type="button"
             onClick={toggle}
-            className="min-h-11 min-w-11 rounded-full px-3 text-label font-medium text-paper/70 hover:text-paper"
+            className="hidden min-h-11 min-w-11 rounded-full px-3 text-label font-medium text-paper/70 hover:text-paper sm:block"
             aria-label={`${t.nav.langShort} · ${t.nav.lang}`}
             title={t.nav.lang}
           >
             {t.nav.langShort}
           </button>
-          <LinkButton href="#start" className="hidden min-h-10 px-5 sm:inline-flex">
-            {t.nav.start}
-          </LinkButton>
+          <span className="hidden sm:contents">
+            <LinkButton href="#start" className="min-h-11 px-5">
+              {t.nav.start}
+            </LinkButton>
+          </span>
           <button
             type="button"
-            className="flex min-h-11 min-w-11 items-center justify-center lg:hidden"
+            className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center xl:hidden"
             aria-expanded={open}
             aria-controls="mobile-menu"
             aria-label={open ? t.nav.close : t.nav.menu}
@@ -86,7 +89,7 @@ export function Nav() {
             animate={{ opacity: 1, height: '100dvh' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden bg-ink lg:hidden"
+            className="overflow-y-auto bg-ink xl:hidden"
           >
             <ul className="wrap flex flex-col pt-6">
               {SECTIONS.map((s, i) => (
@@ -96,7 +99,18 @@ export function Nav() {
                   </a>
                 </motion.li>
               ))}
-              <li className="pt-8">
+              <li className="flex flex-wrap items-center gap-3 border-b border-line py-4 sm:hidden">
+                <ThemePicker />
+                <button
+                  type="button"
+                  onClick={toggle}
+                  className="min-h-11 rounded-full border border-line px-4 text-label font-medium text-paper"
+                  aria-label={`${t.nav.langShort} · ${t.nav.lang}`}
+                >
+                  {t.nav.lang}
+                </button>
+              </li>
+              <li className="pt-8 pb-10">
                 <LinkButton href="#start" onClick={() => setOpen(false)} className="w-full" arrow>
                   {t.hero.primary}
                 </LinkButton>

@@ -1,10 +1,11 @@
+import { toTop } from '../app/scroll'
 import { useEffect } from 'react'
 import { useI18n } from '../app/i18n'
 
 export function PrivacyPage() {
   const { t } = useI18n()
   useEffect(() => {
-    window.scrollTo(0, 0)
+    toTop()
   }, [])
   return (
     <main className="min-h-screen bg-ink pt-28 pb-24 sm:pt-36">

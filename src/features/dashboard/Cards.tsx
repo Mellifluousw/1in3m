@@ -24,9 +24,9 @@ export function Card({ title, meta, children, id, className = '' }: { title: str
 }
 
 const Row = ({ k, v }: { k: string; v: ReactNode }) => (
-  <div className="grid grid-cols-[6.5rem_1fr] gap-3 py-1 text-label">
-    <dt className="text-mist">{k}</dt>
-    <dd className="font-medium text-paper">{v}</dd>
+  <div className="flex flex-wrap gap-x-3 py-1 text-label">
+    <dt className="w-[6.5rem] shrink-0 text-mist">{k}</dt>
+    <dd className="min-w-0 flex-[1_1_7rem] font-medium text-paper [overflow-wrap:anywhere]">{v}</dd>
   </div>
 )
 
@@ -63,7 +63,7 @@ export function ProfileCard({ life }: { life: Life }) {
         <Row
           k={d.background}
           v={
-            <span className="inline-flex items-center gap-1" aria-label={`${l.economics[ch.family.economic]} (${dots}/4)`}>
+            <span className="inline-flex flex-wrap items-center gap-1" aria-label={`${l.economics[ch.family.economic]} (${dots}/4)`}>
               {[1, 2, 3, 4].map((i) => <span key={i} aria-hidden="true" className={`h-2 w-2 rounded-full ${i <= dots ? 'bg-paper' : 'bg-paper/15'}`} />)}
               <span className="ml-1.5 font-normal text-mist">{l.economics[ch.family.economic]}</span>
             </span>

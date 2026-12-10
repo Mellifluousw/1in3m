@@ -23,7 +23,7 @@ export function MoneyPanel({ life }: { life: Life }) {
         <h2 id="money-h" className="text-lg font-semibold">{l.money}</h2>
         <div className="flex rounded-full border border-line p-1 text-label" role="radiogroup" aria-label={l.real}>
           {[false, true].map((n) => (
-            <button key={String(n)} type="button" role="radio" aria-checked={nominal === n} onClick={() => setNominal(n)} className={`min-h-9 rounded-full px-3 ${nominal === n ? 'bg-paper text-ink' : 'text-paper/70'}`}>
+            <button key={String(n)} type="button" role="radio" aria-checked={nominal === n} onClick={() => setNominal(n)} className={`min-h-11 rounded-full px-3 ${nominal === n ? 'bg-paper text-ink' : 'text-paper/70'}`}>
               {n ? l.nominal.split(' (')[0] : l.real.split(' (')[0]}
             </button>
           ))}

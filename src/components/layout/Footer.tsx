@@ -13,7 +13,7 @@ export function Footer() {
           <p className="mt-3 text-label text-mist">{t.footer.tagline}</p>
         </div>
         <p className="max-w-xl text-label text-mist">{t.footer.disclaimer}</p>
-        <ul className="flex gap-6 text-label md:flex-col md:gap-3">
+        <ul className="flex flex-wrap gap-x-6 gap-y-1 text-label md:flex-col md:gap-3">
           <li><a className="inline-flex min-h-11 items-center text-paper/70 hover:text-paper" href="#top">{t.footer.home}</a></li>
           <li><a className="inline-flex min-h-11 items-center text-paper/70 hover:text-paper" href="#explore">{t.footer.explore}</a></li>
           <li><a className="inline-flex min-h-11 items-center text-paper/70 hover:text-paper" href="#sources">{t.footer.sources}</a></li>

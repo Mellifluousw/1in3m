@@ -34,7 +34,7 @@ export function Statistics() {
         <Reveal className="mt-16 grid gap-10 rounded-3xl border border-line bg-ink p-7 sm:p-12 lg:grid-cols-[1fr_1fr] lg:items-center">
           <div>
           <p className="text-lead text-paper/70">{t.stats.ratioLead}</p>
-          <p className="my-2 font-semibold tabular-nums text-ember" style={{ fontSize: 'clamp(4rem, 12vw, 9rem)', lineHeight: 1 }}>
+          <p className="my-2 font-semibold [overflow-wrap:anywhere] tabular-nums text-ember" style={{ fontSize: 'clamp(min(4rem, 15vw), 12vw, 9rem)', lineHeight: 1 }}>
             {formatNumber(PEOPLE_PER_MONGOLIAN.value, lang)}
           </p>
           <p className="text-lead max-w-xl">{t.stats.ratioTail}</p>
@@ -52,7 +52,7 @@ export function Statistics() {
                 <p className="text-label text-paper/60">
                   {pick(stat.label)} · {pick(stat.coverageLabel)}
                 </p>
-                <p className="mt-4 text-4xl font-semibold tabular-nums whitespace-nowrap">
+                <p className="mt-4 text-4xl font-semibold tabular-nums [overflow-wrap:anywhere]">
                   {display}
                   {stat.id !== 'pop-wld' && stat.id !== 'pop-mng' && <span className="ml-2 text-base font-normal text-mist">{pick(stat.unit)}</span>}
                 </p>

@@ -32,9 +32,9 @@
   --text-body--line-height: 1.6;
   --text-lead: clamp(1.1875rem, 1.5vw, 1.375rem);
   --text-lead--line-height: 1.55;
-  --text-title: clamp(2.25rem, 4.4vw, 3.5rem);
+  --text-title: clamp(min(2.25rem, 12vw), 4.4vw, 3.5rem);
   --text-title--line-height: 1.06;
-  --text-display: clamp(2.75rem, 5.4vw, 4.875rem);
+  --text-display: clamp(min(2.75rem, 14vw), 5.4vw, 4.875rem);
   --text-display--line-height: 1.02;
 
   --ease-cine: cubic-bezier(0.22, 1, 0.36, 1);
@@ -84,9 +84,11 @@
     font-size: var(--text-body);
     line-height: 1.6;
     overflow-x: clip;
+    /* A word wider than its box (big system text on a small phone) breaks instead of pushing the page sideways. */
+    overflow-wrap: break-word;
   }
   *, *::before, *::after { min-width: 0; }
-  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.01em; }
+  h1, h2, h3 { text-wrap: balance; overflow-wrap: break-word; letter-spacing: -0.01em; }
   h1, h2 { font-family: var(--font-serif); font-weight: 800; letter-spacing: -0.012em; }
   /* Numbers line up in tables and meters, even in a humanist face. */
   body { font-variant-numeric: lining-nums; }
@@ -109,7 +111,7 @@
   .hand { font-family: var(--font-hand); font-weight: 600; letter-spacing: 0; line-height: 1.15; }
   /* A strip of translucent tape holding a paper or photo onto the page. */
   .tape {
-    position: absolute; height: 1.6rem; width: 5.5rem; pointer-events: none;
+    position: absolute; height: 1.6rem; width: min(5.5rem, 60%); pointer-events: none;
     background: color-mix(in oklab, var(--color-marigold) 62%, transparent);
     box-shadow: 0 1px 0 color-mix(in oklab, var(--color-paper) 8%, transparent);
     clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%);
@@ -134,7 +136,7 @@
     background-position: -1px -1px;
   }
   & .kicker {
-    display: inline-block; font-family: var(--font-hand); font-weight: 700; font-size: 1.75rem; line-height: 1.1;
+    display: inline-block; max-width: 100%; overflow-wrap: anywhere; font-family: var(--font-hand); font-weight: 700; font-size: 1.75rem; line-height: 1.1;
     rotate: -1.5deg; transform-origin: left center;
   }
   & .margin-rule { position: relative; }
@@ -148,5 +150,5 @@
 
 /* Room for the phone control bar, so it never covers the last lines of the page or the footer. */
 @media (width < 48rem) {
-  body:has(.phone-bar) { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
+  body:has(.phone-bar) { padding-bottom: var(--phone-bar-h, calc(7.5rem + env(safe-area-inset-bottom))); }
 }

@@ -1,3 +1,4 @@
+import { toTop } from '../app/scroll'
 import { useEffect } from 'react'
 import { useI18n } from '../app/i18n'
 import { INDICATORS, US_DEFLATOR_SOURCE } from '../data/countries/countries'
@@ -7,7 +8,7 @@ import { formatNumber } from '../utils/format'
 export function SourcesPage() {
   const { t, pick, lang } = useI18n()
   useEffect(() => {
-    window.scrollTo(0, 0)
+    toTop()
   }, [])
   const s = t.stats
   return (

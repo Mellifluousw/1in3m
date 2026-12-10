@@ -17,7 +17,7 @@ export function SourceNote({ stat, className = '' }: { stat: Statistic; classNam
           {stat.source.name}
         </a>
       )}
-      <span className="whitespace-nowrap"> · {s.year} {stat.dataYear}</span>
+      <span className="inline-block"> · {s.year} {stat.dataYear}</span>
       <span> · {s.updated} {stat.lastUpdated ?? s.unknown}</span>
       {stat.note && <span className="mt-1 block text-mist/80">{pick(stat.note)}</span>}
     </p>

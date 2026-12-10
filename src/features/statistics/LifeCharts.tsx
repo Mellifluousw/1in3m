@@ -27,7 +27,7 @@ function LifeChartsInner({ life }: { life: Life }) {
         <h2 id="charts-h" className="text-lg font-semibold">{l.charts}</h2>
         <div className="flex rounded-full border border-line p-1 text-label" role="tablist">
           {(['money', 'attrs'] as const).map((k) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-9 rounded-full px-3 ${tab === k ? 'bg-paper text-ink' : 'text-paper/70'}`}>
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-11 rounded-full px-3 ${tab === k ? 'bg-paper text-ink' : 'text-paper/70'}`}>
               {k === 'money' ? l.chartMoney : l.chartAttrs}
             </button>
           ))}

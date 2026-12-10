@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
+import { toTop } from '../../app/scroll'
 import { useI18n } from '../../app/i18n'
 import { Button, LinkButton } from '../../components/ui/Button'
 import { Reveal } from '../../components/ui/Reveal'
@@ -47,7 +48,7 @@ export function StartPage() {
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
-    window.scrollTo(0, 0)
+    toTop()
   }, [])
   const update = (patch: Partial<BirthSetup>) => {
     const next = { ...setup, ...patch }

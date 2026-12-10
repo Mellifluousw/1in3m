@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { useI18n } from '../../app/i18n'
 import { clockStore, monthOf, SPEEDS, type Speed } from './clock'
 import type { AskMode } from './useLife'
@@ -64,40 +64,65 @@ function PlayIcon({ playing }: { playing: boolean }) {
 }
 
 /**
- * The phone control bar, fixed to the bottom of the screen: play/pause, +1, +5 and a speed menu.
- * One row of thumb-sized buttons instead of two rows of controls at the top.
+ * The phone bar, fixed to the bottom of the screen within thumb reach: the section tabs
+ * (Now / Money / Family / Story) and play/pause, +1, +5 and a speed menu.
+ * Buttons wrap onto a second row when the phone's text size is large, so nothing is pushed off screen.
+ * The page keeps room for the bar through the --phone-bar-h variable.
  */
-export function PhoneControls({ playing, setPlaying, speed, setSpeed, step, disabled }: Props) {
+export function PhoneControls({ playing, setPlaying, speed, setSpeed, step, disabled, tabs }: Props & { tabs?: ReactNode }) {
   const { t } = useI18n()
   const l = t.life
+  const bar = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = bar.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const root = document.documentElement
+    const ro = new ResizeObserver(() => root.style.setProperty('--phone-bar-h', `${Math.ceil(el.getBoundingClientRect().height)}px`))
+    ro.observe(el)
+    return () => { ro.disconnect(); root.style.removeProperty('--phone-bar-h') }
+  }, [])
+  // Fixed 44 px targets (not rem) so a large system text size grows the words, not the bar.
+  // Under ~17rem of room (big text or a tiny phone) the year buttons drop the word "жил" and Play shows its icon only.
+  const small = 'inline-flex min-h-[44px] min-w-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-full border border-line px-2 text-label font-medium tabular-nums text-paper transition-colors disabled:cursor-not-allowed disabled:opacity-40'
+  const [n1, ...w1] = l.plus1.split(' ')
+  const [n5, ...w5] = l.plus5.split(' ')
   return (
     <div
-      className="phone-bar fixed inset-x-0 bottom-0 z-50 border-t border-line bg-ink/95 px-3 pt-2 backdrop-blur-md md:hidden"
-      style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+      ref={bar}
+      className="phone-bar fixed inset-x-0 bottom-0 z-50 border-t border-line bg-ink px-3 pt-1.5 md:hidden"
+      style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
     >
-      <div className="mx-auto flex max-w-md items-center gap-2" role="toolbar" aria-label="Simulation controls">
-        <button
-          type="button"
-          onClick={() => setPlaying(!playing)}
-          disabled={disabled}
-          className={`${btn} flex-1 gap-2 px-3 ${playing ? 'border-paper bg-paper !text-ink' : 'border-ember bg-ember !text-ink'}`}
-          aria-pressed={playing}
-        >
-          <PlayIcon playing={playing} />
-          {playing ? l.pause : l.play}
-        </button>
-        <button type="button" className={`${btn} px-3`} onClick={() => step(1)} disabled={disabled}>{l.plus1}</button>
-        <button type="button" className={`${btn} px-3`} onClick={() => step(5)} disabled={disabled}>{l.plus5}</button>
-        <label className="relative">
-          <span className="sr-only">{l.speedMenu}</span>
-          <select
-            value={speed}
-            onChange={(e) => setSpeed(Number(e.target.value) as Speed)}
-            className="min-h-11 min-w-14 cursor-pointer appearance-none rounded-full border border-line bg-ink px-3 text-center text-label tabular-nums text-paper"
+      <div className="@container mx-auto max-w-md space-y-1.5">
+        {tabs}
+        <div className="flex items-stretch gap-1.5" role="toolbar" aria-label="Simulation controls">
+          <button
+            type="button"
+            onClick={() => setPlaying(!playing)}
+            disabled={disabled}
+            aria-label={playing ? l.pause : l.play}
+            className={`inline-flex min-h-[44px] min-w-[52px] flex-[2_1_0] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2 text-label font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${playing ? 'border-paper bg-paper text-ink' : 'border-ember bg-ember text-ink'}`}
+            aria-pressed={playing}
           >
-            {SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}
-          </select>
-        </label>
+            <PlayIcon playing={playing} />
+            <span className="hidden @min-[17rem]:inline" aria-hidden="true">{playing ? l.pause : l.play}</span>
+          </button>
+          <button type="button" className={small} onClick={() => step(1)} disabled={disabled} aria-label={l.plus1}>
+            <span aria-hidden="true">{n1}<span className="hidden @min-[17rem]:inline"> {w1.join(' ')}</span></span>
+          </button>
+          <button type="button" className={small} onClick={() => step(5)} disabled={disabled} aria-label={l.plus5}>
+            <span aria-hidden="true">{n5}<span className="hidden @min-[17rem]:inline"> {w5.join(' ')}</span></span>
+          </button>
+          <label className="relative flex min-w-[44px] flex-1">
+            <span className="sr-only">{l.speedMenu}</span>
+            <select
+              value={speed}
+              onChange={(e) => setSpeed(Number(e.target.value) as Speed)}
+              className="min-h-[44px] w-full cursor-pointer appearance-none rounded-full border border-line bg-ink px-1 text-center text-label tabular-nums text-paper"
+            >
+              {SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}
+            </select>
+          </label>
+        </div>
       </div>
     </div>
   )
@@ -125,7 +150,17 @@ export function Controls({ playing, setPlaying, speed, setSpeed, step, disabled 
           {n === 1 ? l.plus1 : n === 5 ? l.plus5 : l.plus10}
         </button>
       ))}
-      <div className="ml-auto flex items-center gap-1 rounded-full border border-line p-1" role="radiogroup" aria-label={l.speed}>
+      <label className="xl:hidden">
+        <span className="sr-only">{l.speedMenu}</span>
+        <select
+          value={speed}
+          onChange={(e) => setSpeed(Number(e.target.value) as Speed)}
+          className="min-h-11 min-w-14 cursor-pointer rounded-full border border-line bg-ink px-3 text-center text-label tabular-nums text-paper"
+        >
+          {SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}
+        </select>
+      </label>
+      <div className="ml-auto hidden items-center gap-1 rounded-full border border-line p-1 xl:flex" role="radiogroup" aria-label={l.speed}>
         {SPEEDS.map((s) => (
           <button
             key={s}
