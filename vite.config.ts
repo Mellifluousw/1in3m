@@ -6,5 +6,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
-  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+  // Engine tests play hundreds of whole lives; shared CI runners need more than vitest's default 5 s.
+  test: { environment: 'node', include: ['src/**/*.test.ts'], testTimeout: 30_000 },
 } as never)
