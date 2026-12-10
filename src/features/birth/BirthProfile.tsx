@@ -74,7 +74,7 @@ export function BirthProfile({ ch, onBegin, onAnother }: { ch: Character; onBegi
         </section>
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_1.2fr]">
+      <div className="mt-5">
         <section className={card} aria-labelledby="p-start">
           <h2 id="p-start" className="mb-5 text-lg font-semibold">{l.start}</h2>
           <div className="space-y-4">
@@ -91,20 +91,6 @@ export function BirthProfile({ ch, onBegin, onAnother }: { ch: Character; onBegi
           <p className="mt-4 text-xs leading-relaxed text-mist">
             {pick({ mn: 'Зан чанар амьдралыг бага зэрэг түлхэнэ, шийддэггүй. Чиглэл нь судалгаанаас, хэмжээ нь загварын таамаглал.', en: 'Personality nudges a life; it does not decide it. Directions follow research; sizes are model assumptions.' })}{' '}
             {PERSONALITY_SOURCES.map((x, i) => <span key={i}>{i ? '; ' : ''}<a href={x.url} target="_blank" rel="noreferrer" title={x.name} className="underline decoration-paper/30 underline-offset-2 hover:text-ember">{x.short}</a></span>)}
-          </p>
-        </section>
-        <section className={card} aria-labelledby="p-why">
-          <h2 id="p-why" className="mb-4 text-lg font-semibold">{l.why}</h2>
-          <ul className="space-y-3 text-paper/75">
-            {ch.why.map((w, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="mt-[0.6em] h-1.5 w-1.5 flex-none rounded-full bg-ember" aria-hidden="true" />
-                {pick(w)}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-6 text-label text-mist">
-            {l.moneyNote}: {pick(ch.money.label)}
           </p>
         </section>
       </div>
