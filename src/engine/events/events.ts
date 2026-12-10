@@ -5,7 +5,7 @@ import { vary } from '../simulation/texts'
 import { familyNames, freshName, nameFor, type Kin } from '../family/kin'
 import { economyYear } from '../finance/economy'
 import { clamp } from '../probability/math'
-import { b, isMongolia, type Ctx, rulesV7, rulesV8 } from '../simulation/context'
+import { b, isMongolia, type Ctx, rulesV7, rulesV8, rulesV13 } from '../simulation/context'
 import { Rng } from '../rng/rng'
 import { divorceChance, newChild, newPartner } from '../family/children'
 import type { Bilingual, EventRecord, LifeState } from '../types'
@@ -469,6 +469,25 @@ export const EVENTS: EventDef[] = [
         ['Өглөө бүр 30 минут алхаж эхлэв. Гурван сарын дараа шат өгсөхөд амьсгаадахаа больсон.', 'You started walking thirty minutes every morning. Three months later the stairs no longer left you breathless.'],
         [`Гэрийнхээ ойролцоох фитнесс клубт бүртгүүлж, долоо хоногт гурав очдог болов.`, `You joined a gym in ${city(s).en} and kept going three times a week.`],
       ]), why: [] }
+    },
+  },
+  // ——— Engine v13: an unmarried relationship can end; likelier when the bond is weak. Told gently. ———
+  {
+    id: 'breakup', category: 'family', p: (s, ctx) => {
+      const P = s.kin.partner
+      if (!rulesV13(ctx) || !s.partner || s.married || !P?.alive || P.since === undefined || s.age - P.since < 1) return 0
+      const bond = P.mate?.bond ?? 65
+      return bond < 45 ? 0.18 : bond < 60 ? 0.05 : 0.015
+    },
+    apply: (s, _ctx, r) => {
+      const n = he(s)
+      s.partner = false; s.kin.partner = null
+      s.happiness = clamp(s.happiness - 7)
+      return { title: b('Салсан', 'A break-up'), text: vary(r, [
+        [`${n} бид хоёрын хооронд аажмаар хүйтэн салхи орж ирэв. Нэг орой та хоёр тайван ярилцаад, тус тусдаа явахаар шийдэв.`, `Slowly a distance grew between you and ${n}. One evening you talked it through calmly and decided to go your own ways.`],
+        [`${n} өөр хотод ажил олж, холын харилцаа удаан тэссэнгүй. Сүүлчийн дуудлага дээр хоёулаа "чамд амжилт хүсье" гэв.`, `${n} found work in another city, and the long-distance relationship didn’t last. On the last call you both said, "I wish you well."`],
+        [`Хэдэн сар маргалдсаны эцэст ${com(n)} салав. Ээж чинь ирж, чамд дуртай хоолыг чинь хийж өгөв.`, `After months of arguing you and ${n} broke up. Your mother came over and cooked your favourite meal.`],
+      ]), why: [reason('Харилцаа сул байх тусам салах магадлал өснө (загварын таамаг).', 'The weaker the bond, the likelier a break-up (model assumption).')] }
     },
   },
 ]

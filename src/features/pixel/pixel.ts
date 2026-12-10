@@ -53,6 +53,9 @@ function kinAt(k: Kin, now: number, at: number): Kin | null {
  * The people to draw at character age `at`: parents, partner, the character, siblings,
  * children and the pet, oldest first. `now` is the age the Kinship snapshot belongs to.
  */
+/** Brothers and sisters are drawn only before this age of the character. */
+export const SIBLINGS_UNTIL = 18
+
 export function familyAt(ch: Character, kin: Kinship, now: number, at: number, opts: { partnerFrom?: number; countryside?: boolean } = {}): FamilyAt {
   const iso = ch.identity.birthplace.countryIso
   const seedOf = (k: { name: string; role: string }) => ART.hash(`${ch.seed}|${k.role}|${k.name}`)
@@ -65,7 +68,8 @@ export function familyAt(ch: Character, kin: Kinship, now: number, at: number, o
   const pick = (ks: (Kin | null | undefined)[]) => ks.map((k) => (k ? kinAt(k, now, at) : null)).filter((k): k is Kin => !!k)
   const parents = pick([kin.mother, kin.father])
   const partner = kin.partner && at >= (opts.partnerFrom ?? 99) ? pick([kin.partner]) : []
-  const sibs = pick(kin.siblings).sort((a, b) => b.age - a.age)
+  // From 18 the picture is the character's own household: parents, partner and children. Brothers and sisters only while growing up.
+  const sibs = at >= SIBLINGS_UNTIL ? [] : pick(kin.siblings).sort((a, b) => b.age - a.age)
   const kids = pick(kin.kids).sort((a, b) => b.age - a.age)
   const meSeed = ART.hash(`${ch.seed}|me`)
   const me: FamilyAt['members'][number] = { age: at, ...ART.lookFor(iso, meSeed), stage: stageOf(at), gender: ch.identity.gender === 'female' ? 'female' : 'male', seed: meSeed, me: true, name: ch.identity.givenName, role: 'me', deel: iso === 'MNG' && at >= 60 && opts.countryside ? 200 : 0, cane: at > 72 }
@@ -83,7 +87,7 @@ export const memberWidth = (m: Member) => (m.kind === 'pet' ? 11 : m.stage === '
 /** Room for the family to the right of the home (it starts at 36% of the scene width), with a small margin. */
 export const ROW_BUDGET = SCENE.w - Math.round(SCENE.w * 0.36) - 4
 
-/** Who stays in the picture when the family is too big: the character, partner and children first, then parents, siblings, grandparents. */
+/** Who stays in the picture when the family is too big: the character, partner and children first, then parents, siblings. */
 const KEEP_ORDER = ['me', 'partner', 'son', 'daughter', 'mother', 'father', 'sister', 'brother', 'grandmother', 'grandfather']
 
 /** Drops the least close relatives until the row fits `budget` pixels, keeping the row's order. */

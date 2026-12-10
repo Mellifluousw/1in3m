@@ -34,6 +34,12 @@ export interface Kin {
   told?: string[]
   /** Engine v11: how often this partner has been asked the marriage question. */
   asked?: number
+  /** Engine v13: the character's age when this partner and they got together. */
+  since?: number
+  /** Engine v13: how they met (chance, a friend's introduction, going out, an app, first love). */
+  met?: 'chance' | 'friend' | 'out' | 'app' | 'firstLove'
+  /** Engine v13: the one-year "where is this going" question has been answered. */
+  checked?: boolean
 }
 
 export type ChildStage = 'baby' | 'kindergarten' | 'school' | 'student' | 'working' | 'looking' | 'home'

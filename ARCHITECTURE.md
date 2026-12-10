@@ -103,3 +103,17 @@ Plain hash routes so the build runs on any static host: `#start`, `#sources`, `#
   After 5 years abroad: settle for good or go home.
 - **Country Explorer** (`#explore`, `pages/ExplorePage.tsx`): any two countries side by side from the engine's own
   sourced data (incl. take-home share of the average wage) and a "be born here" button.
+
+## 16. Dating as a choice (engine v13)
+
+- **Looking for someone** (`engine/decisions/dating.ts`, decision `dating`): single adults (19–45, not at school)
+  are asked "Look for a girlfriend/boyfriend?" at most 4 times in a life, at least 4 years apart. Options: not now
+  (no chance meetings for 2 years, small career/study boost), a friend's introduction, a dating app, getting out
+  more (club, volunteering). A crush who said yes at 16 is remembered (`LifeState.firstLove`) and can be written
+  to once, up to age 30. Chances are model assumptions (social life and extraversion raise them).
+- **A year in** (decision `together`, once per partner): no rush, move in together (closer; some friction), or part
+  as friends. Ending a relationship is marked `rare`, so the character seldom picks it on autopilot.
+- **Consequences**: happiness, bond (`Kin.mate.bond`), gentle break-ups of unmarried couples (event `breakup`,
+  likelier when the bond is weak), and no wedding or proposal in the first two years together. Chance meetings
+  still happen, at 0.8× the old rate. Partner words and names follow the partner's sex.
+- Lives started under v12 or earlier replay unchanged (`__fixtures__/v12-lives.json`).
