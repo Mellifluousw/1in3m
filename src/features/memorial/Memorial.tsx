@@ -99,18 +99,18 @@ export function Memorial({ life, onNew, onReplay, onWatch, onLive }: { life: Lif
           )}
         </motion.section>
 
+        <Suspense fallback={null}>
+          <Keepsakes life={life} />
+        </Suspense>
+
+        <ShareCard life={life} summary={s} achievements={badges} />
+
         <Benchmarks life={life} />
         <section className="mx-auto mt-14 max-w-5xl rounded-3xl border border-line p-6 sm:p-8" aria-labelledby="peers-h">
           <h2 id="peers-h" className="kicker">{pick({ mn: 'Нэг секундэд төрсөн хүмүүсийн амьдрал', en: 'Lives of those born in the same second' })}</h2>
           <div className="mt-4"><SameSecond life={life} onLive={onLive} /></div>
         </section>
         <Replay life={life} onReplay={onReplay} onNew={onNew} />
-
-        <Suspense fallback={null}>
-          <Keepsakes life={life} />
-        </Suspense>
-
-        <ShareCard life={life} summary={s} achievements={badges} />
 
         <div className="mx-auto mt-16 max-w-3xl">
           <Timeline life={life} compact />
