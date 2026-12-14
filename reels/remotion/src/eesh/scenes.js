@@ -46,13 +46,37 @@ export const lamp = (parent, x, y, z, { color = '#ffb565', power = 40, shade = '
   add(g, ball(0.22), glowing(color, 2.2), 0, -0.55, 0).castShadow = false
   const L = new THREE.PointLight(color, power, dist, 1.6); L.position.set(0, -0.8, 0); g.add(L); return g
 }
-export const aptBlock = (parent, x, z, { w = 12, h = 26, d = 8, color = '#d8c9b4', win = '#5a7088', yaw = 0 } = {}) => {
+// a Soviet-style apartment block (Ulaanbaatar khoroolol): panel seams, framed windows (a few lit), balconies, entrance canopy, roof parapet and water tank
+export const aptBlock = (parent, x, z, { w = 12, h = 26, d = 8, color = '#d8c9b4', win = '#5a7088', yaw = 0, balconies = true } = {}) => {
   const g = group(parent, x, 0, z); g.rotation.y = yaw * D
-  const map = paint(256, Math.round(256 * h / w), (c, W, H) => { c.fillStyle = color; c.fillRect(0, 0, W, H); const cols = Math.round(w / 2), rows = Math.round(h / 2.6)
-    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const lit = ((i * 7 + j * 13) % 9) === 0; c.fillStyle = lit ? '#ffd58a' : win; c.fillRect(i * W / cols + W / cols * 0.2, j * H / rows + H / rows * 0.25, W / cols * 0.6, H / rows * 0.5); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0, j * H / rows, W, 3) } })
-  map.wrapS = THREE.RepeatWrapping; map.repeat.set(4, 1) // the block's u runs around all four sides
-  add(g, block(w, h, d, { r: 0.08 }), plastic('#ffffff', { map }), 0, h / 2, 0); add(g, block(w + 0.4, 0.5, d + 0.4, { r: 0.08 }), '#8c8478', 0, h + 0.2, 0); return g
+  const cols = Math.max(3, Math.round(w / 2.2)), rows = Math.max(3, Math.round(h / 2.8)), seed = Math.round(x * 13 + z * 7)
+  const faceTex = (cw) => paint(64 * cols, 64 * rows, (c, W, H) => {
+    const cw2 = W / cols, rh = H / rows; c.fillStyle = color; c.fillRect(0, 0, W, H)
+    const grd = c.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, 'rgba(255,255,255,.08)'); grd.addColorStop(1, 'rgba(0,0,0,.18)'); c.fillStyle = grd; c.fillRect(0, 0, W, H)
+    c.fillStyle = 'rgba(0,0,0,.10)'; for (let j = 0; j <= rows; j++) c.fillRect(0, j * rh - 1, W, 2); for (let i = 0; i <= cols; i++) c.fillRect(i * cw2 - 1, 0, 2, H)
+    for (let i = 0; i < cw; i++) for (let j = 1; j < rows; j++) {
+      const lit = ((i * 7 + j * 13 + seed) % 11) === 0, wx = i * cw2 + cw2 * 0.22, wy = j * rh + rh * 0.22, ww = cw2 * 0.56, wh = rh * 0.52
+      c.fillStyle = '#f2efe8'; c.fillRect(wx - 3, wy - 3, ww + 6, wh + 6)
+      const gl = c.createLinearGradient(wx, wy, wx + ww, wy + wh); gl.addColorStop(0, lit ? '#ffe2a0' : '#8fb0cc'); gl.addColorStop(1, lit ? '#f0a860' : win); c.fillStyle = gl; c.fillRect(wx, wy, ww, wh)
+      c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(wx + ww / 2 - 1, wy, 2, wh); c.fillRect(wx, wy + wh * 0.35, ww, 2)
+      if (((i * 5 + j * 3 + seed) % 7) === 0) { c.fillStyle = '#c75a4a'; c.fillRect(wx, wy, ww * 0.4, wh) } // curtains
+    }
+    c.fillStyle = 'rgba(40,30,20,.35)'; c.fillRect(0, H - rh, W, rh) // ground floor
+  })
+  const map = faceTex(cols); map.wrapS = THREE.RepeatWrapping; map.repeat.set(4, 1) // the block's u runs around all four sides
+  add(g, block(w, h, d, { r: 0.08 }), plastic('#ffffff', { map }), 0, h / 2, 0)
+  add(g, block(w + 0.5, 0.6, d + 0.5, { r: 0.06 }), '#8c8478', 0, h + 0.3, 0); add(g, block(w + 0.4, 0.8, d + 0.4, { r: 0.06 }), '#7d756a', 0, 0.4, 0)
+  add(g, block(2.4, 2, 2.4, { r: 0.1 }), '#9aa1a8', w * 0.25, h + 1.6, -d * 0.1); add(g, tube(0.5, 1.4), '#6f767d', -w * 0.25, h + 1.3, 0)
+  const rh = h / rows, cw = w / cols
+  if (balconies) for (let j = 2; j < rows; j += 1) for (let i = 0; i < cols; i += 2) if (((i + j + seed) % 3) !== 0) {
+    const bx = -w / 2 + (i + 0.5) * cw, by = j * rh + 0.1
+    add(g, block(cw * 0.9, 0.18, 0.9, { r: 0.04 }), '#e9e4da', bx, by, d / 2 + 0.45)
+    add(g, block(cw * 0.9, rh * 0.38, 0.08, { r: 0.03 }), ((i + j) % 4) ? '#cfc8bb' : '#8fa6b8', bx, by + rh * 0.19, d / 2 + 0.88)
+  }
+  add(g, block(3, 0.2, 1.6, { r: 0.05 }), '#5a5e66', 0, 3, d / 2 + 0.8); add(g, block(1.6, 2.6, 0.1, { r: 0.04 }), '#3d4a5a', 0, 1.3, d / 2 + 0.02)
+  return g
 }
+export const fog = (scene, color, near = 30, far = 120) => { scene.fog = new THREE.Fog(color, near, far) }
 export const flag = (parent, x, z, t0 = 0) => { const g = group(parent, x, 0, z); add(g, tube(0.12, 12), '#d8d8d8', 0, 6, 0); const f = group(g, 0, 10.8, 0)
   const map = paint(300, 150, (c) => { c.fillStyle = '#c4272f'; c.fillRect(0, 0, 300, 150); c.fillStyle = '#015197'; c.fillRect(100, 0, 100, 150) })
   const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.8, 12, 1), new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: 0.8 })); m.position.x = 1.8; f.add(m)
@@ -106,12 +130,12 @@ export const S2 = {
   stage: { sky: '#7cc6ff', shadow: [-24, 24, 24, -30] },
   make(stage) {
     const { scene, camera } = stage
-    makeStreet(scene, { road: 0.01, length: 80 })
+    makeStreet(scene, { road: 0.01, length: 80 }); fog(scene, '#bfe0f5', 30, 110)
     const school = PROPS.house(scene, 0, -16, 0, '#f2d27a', '#2f6bb0'); school.scale.set(1.9, 1, 1)
     sign(scene, 'СУРГУУЛЬ', 0, 9.5, -11.8, 9, 1.6, '#2f6bb0', '#ffffff')
     PROPS.tree(scene, -11, -10, 1.2); PROPS.tree(scene, 11, -9, 1.1); PROPS.bush(scene, -7, -6); PROPS.bush(scene, 7, -6)
     PROPS.cloud(scene, -8, 22, -30, 1.4); PROPS.cloud(scene, 9, 25, -34, 1.2)
-    aptBlock(scene, -16, -30, { w: 14, h: 22 }); aptBlock(scene, 15, -32, { w: 12, h: 28, color: '#c9b8a6' })
+    aptBlock(scene, -16, -30, { w: 14, h: 22 }); aptBlock(scene, 15, -32, { w: 12, h: 28, color: '#e6b8a8' }); aptBlock(scene, -2, -48, { w: 22, h: 30, color: '#b9cbd8' }); aptBlock(scene, 26, -50, { w: 14, h: 36, color: '#e8d6a0' })
     const wave = flag(scene, 7.5, -8)
     for (let i = -6; i <= 6; i++) if (Math.abs(i) > 1) { add(scene, block(0.25, 1.6, 0.25, { r: 0.05 }), '#e8e2d6', i * 1.6, 0.8, -6.5) }
     add(scene, block(19, 0.2, 0.2, { r: 0.05 }), '#e8e2d6', 0, 1.3, -6.5)
@@ -136,8 +160,8 @@ export const S3 = {
   stage: { sky: '#8fd3ff', shadow: [-24, 24, 24, -30] },
   make(stage) {
     const { scene, camera } = stage
-    makeStreet(scene, { road: 0.01, length: 80 })
-    aptBlock(scene, -14, -34, { w: 16, h: 24, yaw: 12 }); aptBlock(scene, 15, -36, { w: 14, h: 30, color: '#e0cfb2', yaw: -14 }); aptBlock(scene, 0, -52, { w: 22, h: 34, color: '#c7b39c' })
+    makeStreet(scene, { road: 0.01, length: 80 }); fog(scene, '#bfe0f5', 30, 120)
+    aptBlock(scene, -14, -34, { w: 16, h: 24, yaw: 12 }); aptBlock(scene, 15, -36, { w: 14, h: 30, color: '#e0cfb2', yaw: -14 }); aptBlock(scene, 0, -52, { w: 22, h: 34, color: '#b9cbd8' }); aptBlock(scene, -30, -56, { w: 14, h: 28, color: '#e6b8a8', yaw: 20 }); aptBlock(scene, 30, -60, { w: 16, h: 40, color: '#e8d6a0', yaw: -20 })
     const sw = group(scene, -9, 0, -5); for (const x of [-2, 2]) add(sw, tube(0.12, 5.2), '#ff5040', x, 2.6, 0, 0, 0, x * 4); add(sw, tube(0.12, 4.6), '#ff5040', 0, 5.1, 0, 0, 0, 90); add(sw, block(1.4, 0.15, 0.6, { r: 0.05 }), '#ffc928', 0, 1.2, 0)
     add(scene, block(4, 0.5, 4, { r: 0.15 }), '#e8d28a', 9, 0.25, -3)
     PROPS.tree(scene, -14, -6); PROPS.tree(scene, 14, -8, 1.2); PROPS.cloud(scene, 4, 24, -34, 1.5)
@@ -184,12 +208,13 @@ export const S4 = {
     const flying = add(table, block(0.75, 0.05, 0.42, { r: 0.02, shade: 0 }), bill, 0, 3, 0)
     sign(scene, 'ДАВТЛАГА  ₮', -5, 5.6, -8.75, 4.4, 1.1, '#ffffff', '#c8323c')
     const M = mom(), F = dad(), T = temuulen(17); scene.add(M.root, F.root, T.root)
+    for (const x of [-1.9, 1.9]) PROPS.chair(scene, x, -2.8, 0, '#7a4a2a') // parents sit on real chairs, clear of the table
     return (t) => {
       const c = (t * 3.2) % 1 // dad flicks one bill per beat
-      pose(F, { ...POSES.sit(t), x: 1.9, z: -1.6, y: 0.1, armR: [70 + 25 * Math.sin(c * Math.PI), 10, 40], armL: [55, 6, 40], head: [14, 0, 0], face: face('focus', t, 2) })
+      pose(F, { ...POSES.sit(t), x: 1.9, z: -2.7, y: 0.1, armR: [70 + 25 * Math.sin(c * Math.PI), 10, 40], armL: [55, 6, 40], head: [14, 0, 0], face: face('focus', t, 2) })
       flying.position.set(lerp(1.4, 0.5, c), 2.85 + 0.6 * Math.sin(c * Math.PI), lerp(-0.4, 0.4, c)); flying.rotation.z = Math.sin(c * Math.PI) * 0.6
-      pose(M, { ...POSES.sit(t, 1), x: -1.9, z: -1.6, y: 0.1, armL: [60, 4, 70], armR: [40, 4, 80], head: [10, 12, -6], face: face('worry', t, 3) })
-      pose(T, { ...POSES.stand(t, 2), x: 0, z: -4.4, head: [22, 0, 0], armL: [10, 8, 20], armR: [10, 8, 20], face: face('worry', t, 1) })
+      pose(M, { ...POSES.sit(t, 1), x: -1.9, z: -2.7, y: 0.1, armL: [60, 4, 70], armR: [40, 4, 80], head: [10, 12, -6], face: face('worry', t, 3) })
+      pose(T, { ...POSES.stand(t, 2), x: 0, z: -5.4, head: [22, 0, 0], armL: [10, 8, 20], armR: [10, 8, 20], face: face('worry', t, 1) })
       look(camera, [lerp(1.2, 0.4, t / 2), lerp(12.5, 11.5, t / 2), lerp(14, 11.5, easeOut(t / 2)), 0, 3.6, -2.2])
     }
   },

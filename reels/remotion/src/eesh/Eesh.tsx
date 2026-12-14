@@ -13,7 +13,7 @@ import { S1, S2, S3, S4, S5, S6, setNow } from './scenes.js'
 import { S7, S8, S9, S10, S11, S12A, S12B } from './scenes2.js'
 
 export const FPS = 30
-export const SLOW = 2 // user: planned times felt like 2x speed, so every scene plays at half speed
+export const SLOW = 1.6 // user: planned times felt 2x too fast, then half speed felt 1.25x too slow
 const FONT = "'MontserratX', sans-serif"
 // Text stays inside x 0..850 (right 230 px clear) and y 230..1440.
 const SAFE_CX = 425, SAFE_W = 790

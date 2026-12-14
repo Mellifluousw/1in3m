@@ -1,7 +1,7 @@
 // ЭЕШ Reel scenes 7-13. Same kit and people as scenes.js. Neither path wins: A is hard but new, B is lonely but improving.
 import * as THREE from 'three'
 import { D, clamp, lerp, smooth, easeOut, back, block, ball, tube, add, group, paint, plastic, glowing, makeKid, mix, POSES, PROPS, makeRoom, makeStreet, INK } from './kit.js'
-import { temuulen, mom, dad, pen, lamp, aptBlock, paper, face, walk, look, sign, pose, hop } from './scenes.js'
+import { temuulen, mom, dad, pen, lamp, aptBlock, paper, face, walk, look, sign, pose, hop, fog } from './scenes.js'
 import { wobble } from './kit.js'
 
 const FONT = (px) => `900 ${px}px 'MontserratX'`
@@ -21,14 +21,14 @@ export const S7 = {
   stage: { sky: '#2b2a3a', sun: 0.9 },
   make(stage) {
     const { scene, camera } = stage
-    home(scene)
+    home(scene, { table: false }); PROPS.chair(scene, 0, 1.1, 0, '#7a4a2a')
     const T = temuulen(17), M = mom(); scene.add(T.root, M.root)
     const phone = group(T.elbowR, 0, -0.95, 0.4); add(phone, block(0.5, 0.9, 0.08, { r: 0.05 }), '#222', 0, 0, 0, 70)
     return (t) => {
       pose(T, { ...POSES.sit(t), x: 0, z: 1.2, y: 0.1, armL: [50, 6, 60], armR: [70, 4, 80], head: [18 - 6 * smooth(1, 1.8, t), 0, 0], face: face(t < 1 ? 'sad' : 'worry', t) })
-      pose(M, { ...POSES.stand(t, 1), x: 2.3, z: -0.6, armL: [20, 8, 30], armR: [60, 10, 50], head: [14, -22, 4], face: face(talking(t), t, 2) })
+      pose(M, { ...POSES.stand(t, 1), x: 2.3, z: -1.0, armL: [20, 8, 30], armR: [60, 10, 50], head: [14, -22, 4], face: face(talking(t), t, 2) })
       if (t < 1) look(camera, [lerp(-0.6, -0.3, t), 5.0, lerp(7.4, 6.6, easeOut(t)), 0, 4.2, -0.4]) // his face
-      else look(camera, [lerp(2.9, 2.7, t - 1), 5.0, lerp(5.0, 4.2, easeOut(t - 1)), 2.3, 4.7, -0.6]) // close on mom's face
+      else look(camera, [lerp(2.9, 2.7, t - 1), 5.0, lerp(4.6, 3.8, easeOut(t - 1)), 2.3, 4.7, -1.0]) // close on mom's face
     }
   },
 }
@@ -50,9 +50,9 @@ export const S8 = {
     }))
     scr.position.set(0, 1, 0.06); lid.add(scr); lid.rotation.x = -14 * D
     const glow = new THREE.PointLight('#bcd6ff', 6, 6, 1.8); glow.position.set(0, 4, 1.6); tb.add(glow)
-    const T = temuulen(17); scene.add(T.root)
+    const T = temuulen(17); scene.add(T.root); PROPS.chair(scene, 0, 3.1, 180, '#7a4a2a')
     return (t) => {
-      pose(T, { ...POSES.sit(t), x: 0, z: 2.6, y: 0.1, yaw: 180, armL: [64, 6, 60], armR: [64 + 6 * Math.sin(t * 5), 6, 60], head: [16, 0, 0] })
+      pose(T, { ...POSES.sit(t), x: 0, z: 3.0, y: 0.1, yaw: 180, armL: [64, 6, 60], armR: [64 + 6 * Math.sin(t * 5), 6, 60], head: [16, 0, 0] })
       if (t < 1.2) look(camera, [lerp(2.6, 2.0, t), 5.2, lerp(-4.6, -4.0, t), 0, 4.6, 2.2]) // his face lit by the screen
       else { const k = easeOut((t - 1.2) / 1.8); look(camera, [lerp(2.9, 2.1, k), lerp(6.6, 5.8, k), lerp(6.2, 4.4, k), -0.2, 3.9, -0.7]) } // over his shoulder onto the screen
     }
@@ -76,8 +76,9 @@ export const S9 = {
 
 // ------------------------------------------------------------ 10. Path A montage: airport, Seoul, class by day, dishes by night, a first friend
 function seoulBlock(parent, x, z, h, sign1, color) {
-  const b = aptBlock(parent, x, z, { w: 8, h, d: 6, color: '#4a4f66', win: '#20243a' })
-  const s = sign(parent, sign1, x, h * 0.55, z + 3.05, 5, 1.2, color, '#ffffff'); s.material = new THREE.MeshBasicMaterial({ map: s.material.map, color: new THREE.Color(1.6, 1.6, 1.6) })
+  const b = aptBlock(parent, x, z, { w: 8, h, d: 6, color: '#4a4f66', win: '#20243a', balconies: false })
+  const side = x < 0 ? 1 : -1 // signs hang on the street side of the block
+  for (const y of [h * 0.3, h * 0.62]) { const s = sign(parent, sign1, x + side * 4.06, y, z, 4.6, 1.3, color, '#ffffff'); s.rotation.y = side * Math.PI / 2; s.material = new THREE.MeshBasicMaterial({ map: s.material.map, color: new THREE.Color(1.7, 1.7, 1.7), fog: false }) }
   return b
 }
 export const S10 = {
@@ -111,10 +112,10 @@ export const S10 = {
     const shots = [['#9ccbea', 0], ['#141a33', 80], ['#a8d8f0', 160], ['#0f1426', 240], ['#e8a274', 320]]
     return (t) => {
       const i = clamp(Math.floor(t), 0, 4), u = t - i, X = shots[i][1]
-      scene.background.set(shots[i][0]); sun.intensity = i === 1 || i === 3 ? 0.5 : 2.2
+      scene.background.set(shots[i][0]); if (!scene.fog) fog(scene, shots[i][0], 30, 120); scene.fog.color.set(shots[i][0]); sun.intensity = i === 1 || i === 3 ? 0.5 : 2.2
       sun.position.set(X - 26, 20, 12); sun.target.position.set(X, 0, 0); sun.target.updateMatrixWorld()
       T.root.visible = true
-      if (i === 0) { pose(T, { ...walk(u, 9, 'focus'), x: lerp(-2, 0.4, u), z: 1, yaw: 70, armR: [8, 30, 8] }); bag.position.x = lerp(-0.6, 1.8, u); look(camera, [X + 1, 5, 11 - u, X, 3.4, 0]) }
+      if (i === 0) { pose(T, { ...walk(u, 9, 'focus'), x: lerp(-2, 0.4, u), z: 1, yaw: 70, armL: [-25, 12, 8] }); bag.position.x = lerp(-2, 0.4, u) - 1.5; bag.rotation.z = -0.25; look(camera, [X + 1, 5, 11 - u, X, 3.4, 0]) }
       if (i === 1) { pose(T, { ...walk(u, 8, 'shock', 1), x: X, z: lerp(4, 0, u), yaw: 180, head: [-24, 0, 0] }); look(camera, [X + 3, 3 + u, 13, X, 9, -10]) }
       if (i === 2) { pose(T, { ...POSES.sit(u), x: X - 1, z: -2.6, y: 0.05, armL: [55, 4, 70], armR: [62, 4, 60], face: face('focus', u) }); pose(mate, { ...POSES.sit(u, 2), x: 1.4, z: -2.6, y: 0.05, face: face('smile', u, 2) }); look(camera, [X + 0.5, 6.5, 8 - u, X, 4.2, -2]) }
       if (i === 3) { pose(T, { ...POSES.stand(u), x: X, z: -6.4, armL: [60, 10, 40 + 20 * Math.sin(u * 14)], armR: [60, 10, 40 - 20 * Math.sin(u * 14)], head: [24, 0, 0], face: 'tired' }); look(camera, [X + 1.5, 6.2, 3.5 - u, X, 4, -5]) }
@@ -140,18 +141,18 @@ export const S11 = {
     const score = group(tb, 1.6, 2.78, 0.2); const sp = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.1), screen(320, 220, (g, W, H) => { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = INK; g.font = FONT(30); g.fillText('СОРИЛ', 20, 44); g.fillStyle = '#9aa3b0'; g.font = FONT(44); g.fillText('520', 20, 120); g.fillStyle = '#22a06b'; g.font = FONT(64); g.fillText('→ 610', 110, 130) }))
     sp.rotation.x = -Math.PI / 2; score.add(sp)
     const cup = group(scene, 0, 0, 0); add(cup, tube(0.28, 0.5, { top: 0.32 }), '#f4efe6', 0, 0.25, 0)
-    const T = temuulen(17), M = mom(); pen(T); scene.add(T.root, M.root)
+    const T = temuulen(17), M = mom(); pen(T); scene.add(T.root, M.root); PROPS.chair(scene, 0, -2.6, 0, '#7a4a2a')
     const phone = group(T.elbowL, 0, -0.95, 0.35); add(phone, block(0.55, 0.95, 0.08, { r: 0.06 }), '#222', 0, 0, 0, 70)
     const st = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.86), screen(120, 216, (g, W, H) => { const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#ff7eb3'); s.addColorStop(1, '#7c4dff'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = FONT(18); g.fillText('Сөүл ✈', 14, 40); g.beginPath(); g.arc(60, 120, 30, 0, Math.PI * 2); g.fill() }))
     st.position.set(0, 0.03, 0.05); st.rotation.x = -Math.PI / 2 + 20 * D; phone.add(st)
     return (t) => {
       const ph = t < 1.5 ? 0 : t < 3 ? 1 : t < 4 ? 2 : 3
       phone.visible = false // the story itself is drawn as a phone overlay in Eesh.tsx
-      pose(T, { ...POSES.sit(t), x: 0, z: -1.8, y: 0.1, armL: ph === 1 ? [80, 8, 70] : [55, 4, 70], armR: [62 + 5 * Math.sin(t * 10), 4, 60], head: [ph === 1 ? 26 : 20, ph === 2 ? 30 : 0, 0], face: face(ph === 0 ? 'focus' : ph === 1 ? 'sad' : ph === 2 ? 'soft' : 'smile', t) })
+      pose(T, { ...POSES.sit(t), x: 0, z: -2.5, y: 0.1, armL: ph === 1 ? [80, 8, 70] : [55, 4, 70], armR: [62 + 5 * Math.sin(t * 10), 4, 60], head: [ph === 1 ? 26 : 20, ph === 2 ? 30 : 0, 0], face: face(ph === 0 ? 'focus' : ph === 1 ? 'sad' : ph === 2 ? 'soft' : 'smile', t) })
       const mk = smooth(3, 3.7, t)
-      const out = smooth(3.75, 4.15, t); M.root.visible = t > 2.9 && t < 4.15; pose(M, { ...walk(t, 7, 'soft', 1), x: lerp(5, 1.4, mk) + out * 4, z: lerp(1, -0.4, mk), yaw: -110, armR: [80, 6, 40] })
-      cup.position.set(lerp(4.6, 0.3, mk), 2.75 + (t < 3.7 ? 1.3 : 0), lerp(1.4, 0.9, mk)); cup.visible = t > 2.9
-      const cams = [[2.5, 7.2, 8.5, 0, 4, -1.6], [0.4, 5.4, 3.6, 0, 4.4, -1.8], [4, 7, 7.5, 0.6, 4.4, -1], [1.8, 6.6, 1.6, 1.6, 2.8, 0.15]]
+      const out = smooth(3.75, 4.15, t); M.root.visible = t > 2.9 && t < 4.15; pose(M, { ...walk(t, 7, 'soft', 1), x: lerp(7, 4.2, mk) + out * 4, z: lerp(1, -0.6, mk), yaw: -100, armR: [80, 6, 40] })
+      cup.position.set(lerp(6.4, 0.3, mk), 2.75 + (t < 3.7 ? 1.3 : 0), lerp(1.2, 0.9, mk)); cup.visible = t > 2.9
+      const cams = [[2.5, 7.2, 8.5, 0, 4, -2.2], [0.4, 5.4, 3.2, 0, 4.4, -2.5], [4, 7, 7.5, 0.6, 4.4, -1], [1.8, 6.6, 1.6, 1.6, 2.8, 0.15]]
       const c = cams[ph], push = (t - [0, 1.5, 3, 4][ph]) * 0.3
       look(camera, [c[0], c[1], c[2] - push, c[3], c[4], c[5]])
     }
@@ -163,7 +164,7 @@ export const S12A = {
   stage: { sky: '#141a33', sun: 0.6 },
   make(stage) {
     const { scene, camera } = stage
-    makeStreet(scene, { road: 8, length: 60 }); seoulBlock(scene, -9, -12, 24, '카페', '#ff3d7f'); seoulBlock(scene, 9, -14, 30, '노래방', '#7c4dff')
+    makeStreet(scene, { road: 8, length: 60 }); fog(scene, '#141a33', 25, 90); seoulBlock(scene, -9, -12, 24, '카페', '#ff3d7f'); seoulBlock(scene, 9, -14, 30, '노래방', '#7c4dff')
     const T = temuulen(17); scene.add(T.root)
     return (t) => { pose(T, { ...POSES.stand(t), x: 0, z: 0, yaw: lerp(0, 60, smooth(0.8, 1.8, t)), face: face('soft', t) }); look(camera, [1.4, 5.2, 9, 1.4, 4.4, 0]) }
   },
