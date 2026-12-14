@@ -44,9 +44,8 @@ export const S8 = {
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.8), screen(560, 360, (g, W, H) => {
       g.fillStyle = '#f4f6fb'; g.fillRect(0, 0, W, H); g.fillStyle = '#2f6bb0'; g.fillRect(0, 0, W, 54)
       g.fillStyle = '#fff'; g.font = FONT(30); g.fillText('ИХ СУРГУУЛЬ · ТЭНЦСЭН', 20, 38)
-      const rows = [['МУИС', '✓'], ['ШУТИС', '✓'], ['СОЛОНГОС · Сөүл', '✈']]
+      const rows = [['МУИС', '✓'], ['ШУТИС', '✓'], ['ГАДААД · Хэл', '✈']]
       rows.forEach(([a, b], i) => { g.fillStyle = i === 2 ? '#ffe3e3' : '#ffffff'; g.fillRect(16, 72 + i * 92, W - 32, 78); g.fillStyle = INK; g.font = FONT(32); g.fillText(a, 34, 122 + i * 92); g.fillStyle = i === 2 ? '#c8323c' : '#22a06b'; g.fillText(b, W - 70, 122 + i * 92) })
-      g.save(); g.translate(W - 120, 300); g.fillStyle = '#c8323c'; g.beginPath(); g.arc(0, 0, 26, Math.PI, 0); g.fill(); g.fillStyle = '#2f6bb0'; g.beginPath(); g.arc(0, 0, 26, 0, Math.PI); g.fill(); g.restore()
     }))
     scr.position.set(0, 1, 0.06); lid.add(scr); lid.rotation.x = -14 * D
     const glow = new THREE.PointLight('#bcd6ff', 6, 6, 1.8); glow.position.set(0, 4, 1.6); tb.add(glow)
@@ -94,11 +93,11 @@ export const S10 = {
     const bag = group(air, 1.6, 0, 1); add(bag, block(1.6, 2.2, 0.9, { r: 0.18 }), '#e8392f', 0, 1.3, 0); add(bag, tube(0.06, 1.2), '#333', 0, 2.9, 0); for (const x of [-0.5, 0.5]) add(bag, ball(0.14), '#222', x, 0.15, 0)
     // set 1 Seoul at night (x 80)
     const seoul = group(scene, 80, 0, 0); makeStreet(seoul, { road: 8, length: 60 })
-    seoulBlock(seoul, -10, -10, 22, '카페', '#ff3d7f'); seoulBlock(seoul, 10, -12, 28, '노래방', '#7c4dff'); seoulBlock(seoul, -11, -26, 30, '편의점', '#00b4d8'); seoulBlock(seoul, 11, -30, 34, '치킨', '#ff8c1a')
+    seoulBlock(seoul, -10, -10, 22, 'CAFE', '#ff3d7f'); seoulBlock(seoul, 10, -12, 28, 'KARAOKE', '#7c4dff'); seoulBlock(seoul, -11, -26, 30, '24/7', '#00b4d8'); seoulBlock(seoul, 11, -30, 34, 'CHICKEN', '#ff8c1a')
     const tower = group(seoul, 0, 0, -60); add(tower, tube(0.6, 30, { top: 0.3 }), '#dfe6ee', 0, 15, 0); add(tower, ball(1.6), glowing('#ffe0a8', 1.4), 0, 26, 0)
     // set 2 language class (x 160)
     const cls = group(scene, 160, 0, 0); add(cls, block(24, 0.4, 24, { r: 0.05, shade: 0 }), '#c99566', 0, -0.2, 0); add(cls, block(24, 12, 0.4), '#e9e2d3', 0, 6, -8)
-    const board = sign(cls, '가 나 다 라', 0, 6.4, -7.7, 9, 3.2, '#2f5e46', '#ffffff')
+    const board = sign(cls, 'A B C D', 0, 6.4, -7.7, 9, 3.2, '#2f5e46', '#ffffff')
     PROPS.desk(cls, 0, -1); const mate = makeKid({ skin: '#f2c8a4', shirt: '#ff8c1a', pants: '#2e3240', hair: ['bob', '#3a2418'] }); cls.add(mate.root)
     // set 3 kitchen at night (x 240)
     const kit = group(scene, 240, 0, 0); add(kit, block(24, 0.4, 24, { r: 0.05, shade: 0 }), '#6e7a86', 0, -0.2, 0); add(kit, block(24, 12, 0.4), '#9aa7b2', 0, 6, -9)
@@ -107,7 +106,7 @@ export const S10 = {
     for (let i = 0; i < 4; i++) add(kit, tube(0.6, 0.1, { seg: 24 }), '#e8eef4', -2.6, 2.9 + i * 0.12, -4.0)
     lamp(kit, 0, 8.4, -3, { color: '#d8ecff', power: 60 })
     // set 4 first friend (x 320), street at dusk
-    const fr = group(scene, 320, 0, 0); makeStreet(fr, { road: 8, length: 60 }); seoulBlock(fr, -10, -12, 24, '편의점', '#00b4d8'); seoulBlock(fr, 10, -14, 26, '카페', '#ff3d7f')
+    const fr = group(scene, 320, 0, 0); makeStreet(fr, { road: 8, length: 60 }); seoulBlock(fr, -10, -12, 24, '24/7', '#00b4d8'); seoulBlock(fr, 10, -14, 26, 'CAFE', '#ff3d7f')
     const friend = makeKid({ skin: '#c98b62', shirt: '#22c08b', pants: '#3a3f55', hair: ['curly', '#1d1414'], hat: ['cap', '#222831'] }); fr.add(friend.root)
     const shots = [['#9ccbea', 0], ['#141a33', 80], ['#a8d8f0', 160], ['#0f1426', 240], ['#e8a274', 320]]
     return (t) => {
@@ -143,7 +142,7 @@ export const S11 = {
     const cup = group(scene, 0, 0, 0); add(cup, tube(0.28, 0.5, { top: 0.32 }), '#f4efe6', 0, 0.25, 0)
     const T = temuulen(17), M = mom(); pen(T); scene.add(T.root, M.root); PROPS.chair(scene, 0, -2.6, 0, '#7a4a2a')
     const phone = group(T.elbowL, 0, -0.95, 0.35); add(phone, block(0.55, 0.95, 0.08, { r: 0.06 }), '#222', 0, 0, 0, 70)
-    const st = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.86), screen(120, 216, (g, W, H) => { const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#ff7eb3'); s.addColorStop(1, '#7c4dff'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = FONT(18); g.fillText('Сөүл ✈', 14, 40); g.beginPath(); g.arc(60, 120, 30, 0, Math.PI * 2); g.fill() }))
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.86), screen(120, 216, (g, W, H) => { const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#ff7eb3'); s.addColorStop(1, '#7c4dff'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = FONT(18); g.fillText('Гадаад ✈', 14, 40); g.beginPath(); g.arc(60, 120, 30, 0, Math.PI * 2); g.fill() }))
     st.position.set(0, 0.03, 0.05); st.rotation.x = -Math.PI / 2 + 20 * D; phone.add(st)
     return (t) => {
       const ph = t < 1.5 ? 0 : t < 3 ? 1 : t < 4 ? 2 : 3
@@ -164,7 +163,7 @@ export const S12A = {
   stage: { sky: '#141a33', sun: 0.6 },
   make(stage) {
     const { scene, camera } = stage
-    makeStreet(scene, { road: 8, length: 60 }); fog(scene, '#141a33', 25, 90); seoulBlock(scene, -9, -12, 24, '카페', '#ff3d7f'); seoulBlock(scene, 9, -14, 30, '노래방', '#7c4dff')
+    makeStreet(scene, { road: 8, length: 60 }); fog(scene, '#141a33', 25, 90); seoulBlock(scene, -9, -12, 24, 'CAFE', '#ff3d7f'); seoulBlock(scene, 9, -14, 30, 'KARAOKE', '#7c4dff')
     const T = temuulen(17); scene.add(T.root)
     return (t) => { pose(T, { ...POSES.stand(t), x: 0, z: 0, yaw: lerp(0, 60, smooth(0.8, 1.8, t)), face: face('soft', t) }); look(camera, [1.4, 5.2, 9, 1.4, 4.4, 0]) }
   },

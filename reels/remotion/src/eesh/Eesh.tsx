@@ -211,7 +211,7 @@ const StoryPhone: React.FC<{ k: number }> = ({ k }) => {
         <div style={{ position: 'absolute', top: 40, left: 18, display: 'flex', alignItems: 'center', gap: 12, fontFamily: FONT, fontWeight: 900, fontSize: 30, color: '#fff' }}>
           <div style={{ width: 54, height: 54, borderRadius: 27, background: '#ffc928', border: '4px solid #fff' }} />{['Болд', 'Сараа', 'Тэмүүжин'][Math.min(2, Math.floor(u * 3))]}
         </div>
-        <div style={{ position: 'absolute', top: 200, width: '100%', textAlign: 'center', fontFamily: FONT, fontWeight: 900, fontSize: 54, color: '#fff', lineHeight: 1.1 }}>{['Сөүл ✈', 'Анхны өдөр', 'Шинэ найзууд'][Math.min(2, Math.floor(u * 3))]}</div>
+        <div style={{ position: 'absolute', top: 200, width: '100%', textAlign: 'center', fontFamily: FONT, fontWeight: 900, fontSize: 54, color: '#fff', lineHeight: 1.1 }}>{['Гадаад ✈', 'Анхны өдөр', 'Шинэ найзууд'][Math.min(2, Math.floor(u * 3))]}</div>
         <div style={{ position: 'absolute', bottom: 40, left: 30, right: 30, height: 160, borderRadius: 24, background: 'rgba(255,255,255,.18)' }} />
       </div>
     </div>
