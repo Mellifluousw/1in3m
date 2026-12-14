@@ -8,7 +8,7 @@ import { getAudioDurationInSeconds } from '@remotion/media-utils'
 // @ts-expect-error plain JS kit
 import { makeStage } from './kit.js'
 // @ts-expect-error plain JS scenes
-import { S1, S2, S3, S4, S5, S6 } from './scenes.js'
+import { S1, S2, S3, S4, S5, S6, setNow } from './scenes.js'
 // @ts-expect-error plain JS scenes
 import { S7, S8, S9, S10, S11, S12A, S12B } from './scenes2.js'
 
@@ -82,7 +82,7 @@ const Inner: React.FC<{ world: NonNullable<Scene['world']>; t: number; dur: numb
   }, [gl, world, dur])
   const tRef = useRef(t); tRef.current = t
   useEffect(() => { invalidate() }, [t, invalidate]) // Studio: draw only when the frame changes, not 60x a second
-  useFrame(() => { r.stage.final.uniforms.seed.value = Math.floor(tRef.current * 30) % 97; r.draw(tRef.current); r.stage.render() }, 1)
+  useFrame(() => { r.stage.final.uniforms.seed.value = Math.floor(tRef.current * 30) % 97; setNow(tRef.current); r.draw(tRef.current); r.stage.render() }, 1)
   return null
 }
 const World: React.FC<{ world: NonNullable<Scene['world']>; dur: number; k: number; style?: React.CSSProperties }> = ({ world, dur, k, style }) => {
@@ -100,7 +100,7 @@ const chunks = (text: string) => {
   for (const w of text.split(' ')) { const last = out[out.length - 1]; if (last && (last + ' ' + w).length <= 15 && !/[.?!]$/.test(last)) out[out.length - 1] = last + ' ' + w; else out.push(w) }
   return out
 }
-const OUTLINE: React.CSSProperties = { color: '#fff', WebkitTextStroke: '18px #111', paintOrder: 'stroke fill', fontFamily: FONT, fontWeight: 900 }
+const OUTLINE: React.CSSProperties = { color: '#fff', WebkitTextStroke: '13px #111', paintOrder: 'stroke fill', fontFamily: FONT, fontWeight: 900 }
 const Caption: React.FC<{ text: string; frames: number }> = ({ text, frames }) => {
   const f = useCurrentFrame(), cs = chunks(text), w = cs.map((c) => c.length + 4), sum = w.reduce((a, b) => a + b, 0)
   let acc = 0, i = 0
@@ -109,7 +109,7 @@ const Caption: React.FC<{ text: string; frames: number }> = ({ text, frames }) =
   const pop = interpolate(f - start, [0, 4, 7], [0.7, 1.08, 1], { extrapolateRight: 'clamp', extrapolateLeft: 'clamp' })
   return (
     <div style={{ position: 'absolute', left: SAFE_CX - SAFE_W / 2, width: SAFE_W, top: 1130, height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ ...OUTLINE, fontSize: Math.min(108, SAFE_W / (0.66 * cs[i].length)), whiteSpace: 'nowrap', lineHeight: 1.05, textAlign: 'center', transform: `scale(${pop})` }}>{cs[i]}</div>
+      <div style={{ ...OUTLINE, fontSize: Math.min(78, SAFE_W / (0.66 * cs[i].length)), whiteSpace: 'nowrap', lineHeight: 1.05, textAlign: 'center', transform: `scale(${pop})` }}>{cs[i]}</div>
     </div>
   )
 }

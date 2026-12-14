@@ -2,6 +2,9 @@
 // Changes: ES module exports, makeStage() takes an existing renderer (from @remotion/three), no SVG captions.
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
 export const W = 1080, H = 1920;
 
 // ------------------------------------------------------------ maths
@@ -31,7 +34,7 @@ function track(t, keys) {
 
 // ------------------------------------------------------------ renderer look: soft bright light, soft shadows, a small glow on anything brighter than white
 function makeStage(renderer, { sky = '#bfe3ff', sunFrom = [-8, 22, 17], sun = 1.85, hemi = 1.3, ground = '#e6cfae', shadow = [-12, 12, 16, -22], glow = .55, env = .32 } = {}) {
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(sky);
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), .05).texture; scene.environmentIntensity = env;
@@ -66,15 +69,19 @@ function makeStage(renderer, { sky = '#bfe3ff', sunFrom = [-8, 22, 17], sun = 1.
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), final); quad.frustumCulled = false;
   const ps = new THREE.Scene(); ps.add(quad); const pc = new THREE.Camera();
   const run = (m, to, a, b, c, dx = 0, dy = 0) => { quad.material = m; m.uniforms.a.value = a; m.uniforms.b.value = b; m.uniforms.c.value = c; m.uniforms.d.value.set(dx, dy); renderer.setRenderTarget(to); renderer.render(ps, pc); };
+  // ambient occlusion (ЭЕШ reel): contact darkening in corners, under chins, between blocks
+  const composer = new EffectComposer(renderer, rt); composer.renderToScreen = false; composer.setPixelRatio(1); composer.setSize(W, H);
+  composer.addPass(new RenderPass(scene, camera));
+  const ao = new GTAOPass(scene, camera, W, H); ao.blendIntensity = 1; ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.6, thickness: 1.2, scale: 1.1, samples: 12 }); composer.addPass(ao);
   const render = () => {
-    renderer.setRenderTarget(rt); renderer.render(scene, camera);
-    run(bright, q[0], rt.texture);
+    composer.render(); const src = composer.readBuffer;
+    run(bright, q[0], src.texture);
     run(blur, q[1], q[0].texture, null, null, 4 / W, 0); run(blur, q[0], q[1].texture, null, null, 0, 4 / H);
     run(blur, q[3], q[0].texture, null, null, 10 / W, 0); run(blur, q[2], q[3].texture, null, null, 0, 10 / H);
     run(blur, q[3], q[2].texture, null, null, 16 / W, 0); run(blur, q[2], q[3].texture, null, null, 0, 16 / H);
-    run(final, null, rt.texture, q[0].texture, q[2].texture);
+    run(final, null, src.texture, q[0].texture, q[2].texture);
   };
-  return { renderer, scene, camera, sun: sunL, hemi: hemiL, render, final };
+  return { renderer, scene, camera, sun: sunL, hemi: hemiL, render, final, ao };
 }
 
 // ------------------------------------------------------------ shapes and plastic

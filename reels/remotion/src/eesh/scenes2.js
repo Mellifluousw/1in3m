@@ -1,7 +1,8 @@
 // ЭЕШ Reel scenes 7-13. Same kit and people as scenes.js. Neither path wins: A is hard but new, B is lonely but improving.
 import * as THREE from 'three'
-import { D, clamp, lerp, smooth, easeOut, back, block, ball, tube, add, group, paint, plastic, glowing, makeKid, pose, mix, POSES, PROPS, makeRoom, makeStreet, INK } from './kit.js'
-import { temuulen, mom, dad, pen, lamp, aptBlock, paper, face, walk, look, sign } from './scenes.js'
+import { D, clamp, lerp, smooth, easeOut, back, block, ball, tube, add, group, paint, plastic, glowing, makeKid, mix, POSES, PROPS, makeRoom, makeStreet, INK } from './kit.js'
+import { temuulen, mom, dad, pen, lamp, aptBlock, paper, face, walk, look, sign, pose, hop } from './scenes.js'
+import { wobble } from './kit.js'
 
 const FONT = (px) => `900 ${px}px 'MontserratX'`
 const screen = (w, h, draw) => new THREE.MeshBasicMaterial({ map: paint(w, h, draw), color: new THREE.Color(1.15, 1.15, 1.15) })
@@ -118,10 +119,11 @@ export const S10 = {
       if (i === 2) { pose(T, { ...POSES.sit(u), x: X - 1, z: -2.6, y: 0.05, armL: [55, 4, 70], armR: [62, 4, 60], face: face('focus', u) }); pose(mate, { ...POSES.sit(u, 2), x: 1.4, z: -2.6, y: 0.05, face: face('smile', u, 2) }); look(camera, [X + 0.5, 6.5, 8 - u, X, 4.2, -2]) }
       if (i === 3) { pose(T, { ...POSES.stand(u), x: X, z: -6.4, armL: [60, 10, 40 + 20 * Math.sin(u * 14)], armR: [60, 10, 40 - 20 * Math.sin(u * 14)], head: [24, 0, 0], face: 'tired' }); look(camera, [X + 1.5, 6.2, 3.5 - u, X, 4, -5]) }
       if (i === 4) {
-        const hi = smooth(0.4, 0.6, u)
-        pose(T, { ...mix(POSES.stand(u), { armR: [170, 10, 10] }, hi), x: X - 1.6, z: 0, yaw: 40, face: u > 0.55 ? 'happy' : face('soft', u) })
-        pose(friend, { ...mix(POSES.stand(u, 3), { armL: [170, 10, 10] }, hi), x: 1.6, z: 0, yaw: -40, face: u > 0.55 ? 'happy' : 'grin' })
-        look(camera, [X, 5.2, 10 - u * 1.5, X, 4.2, 0])
+        const wind = smooth(0.15, 0.4, u), hit = 0.5, jig = wobble(u - hit, 18, 6) // wind up, slap, recoil
+        const arm = (s) => [lerp(20, 175, wind) - 25 * jig, 10, lerp(40, 5, wind)]
+        pose(T, { ...POSES.stand(u), armR: arm(1), lean: -6 * wind + 8 * jig, sq: 1 - 0.06 * jig, x: X - 1.4, z: 0, yaw: 40, face: u > hit ? 'happy' : face('soft', u) })
+        pose(friend, { ...POSES.stand(u, 3), armL: arm(-1), lean: -6 * wind + 8 * jig, sq: 1 - 0.06 * jig, x: 1.4, z: 0, yaw: -40, face: u > hit ? 'happy' : 'grin' })
+        look(camera, [X + 0.12 * jig, 5.2, 10 - u * 1.5, X, 4.2, 0])
       }
     }
   },
