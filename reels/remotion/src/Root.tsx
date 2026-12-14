@@ -4,14 +4,14 @@ import { Reel } from './Reel'
 import { FPS, LIFE, duration } from './story'
 import { Film, FILM_LEN } from './film/Film'
 import { BrickReel, BRICK_LEN } from './brick/BrickReel'
-import { Eesh, FPS as EFPS, calcEesh, defaultProps as eeshProps, total as eeshTotal } from './eesh/Eesh'
+import { Eesh, FPS as EFPS, calcEesh } from './eesh/Eesh'
 
 const Root: React.FC = () => (
   <>
     <Composition id="Reel" component={Reel} width={1080} height={1920} fps={FPS} durationInFrames={duration(LIFE)} defaultProps={{ story: LIFE }} />
     <Composition id="Brick" component={BrickReel} width={1080} height={1920} fps={30} durationInFrames={BRICK_LEN} />
     <Composition id="Film" component={Film} width={1080} height={1920} fps={30} durationInFrames={FILM_LEN} />
-    <Composition id="Eesh" component={Eesh} width={1080} height={1920} fps={EFPS} durationInFrames={eeshTotal(eeshProps)} defaultProps={eeshProps} calculateMetadata={calcEesh} />
+    <Composition id="Eesh" component={Eesh} width={1080} height={1920} fps={EFPS} durationInFrames={1050} defaultProps={{ durs: [60, 45, 45, 60, 45, 45, 60, 90, 90, 150, 150, 120, 90] }} calculateMetadata={calcEesh} />
   </>
 )
 
