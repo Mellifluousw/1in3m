@@ -271,9 +271,9 @@ const Music: React.FC<{ durs: number[] }> = ({ durs }) => {
   const fade = (len: number, inn = 10, out = 20) => (f: number) => 0.16 * Math.min(1, f / inn, (len - f) / out)
   return (
     <>
-      <Sequence durationInFrames={a} name="music 1"><Audio loop src={fx('music1')} volume={fade(a, 1, 8)} /></Sequence>
+      <Sequence durationInFrames={a} name="music 1"><Audio loop src={fx('music1_synth')} volume={fade(a, 1, 8)} /></Sequence>
       {/* scene 6 is silent apart from the FAIL hit */}
-      <Sequence from={b} durationInFrames={end - b} name="music 2"><Audio loop src={fx('music2')} volume={fade(end - b, 30, 45)} /></Sequence>
+      <Sequence from={b} durationInFrames={end - b} name="music 2"><Audio loop src={fx('music2_synth')} volume={fade(end - b, 30, 45)} /></Sequence>
     </>
   )
 }
