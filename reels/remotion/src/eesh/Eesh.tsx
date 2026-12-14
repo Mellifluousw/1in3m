@@ -1,7 +1,8 @@
 // ЭЕШ Reel: 13 scenes, 1080x1920, 30 fps. Scene lengths come from public/voice/NN.mp3 when they exist, else the planned times.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { AbsoluteFill, Img, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, Easing, CalculateMetadataFunction } from 'remotion'
+import { AbsoluteFill, Img, getRemotionEnvironment, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, Easing, CalculateMetadataFunction } from 'remotion'
 import { ThreeCanvas } from '@remotion/three'
+import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { getAudioDurationInSeconds } from '@remotion/media-utils'
 // @ts-expect-error plain JS kit
@@ -10,6 +11,7 @@ import { makeStage } from './kit.js'
 import { S1, S2, S3, S4, S5, S6 } from './scenes.js'
 
 export const FPS = 30
+export const SLOW = 2 // user: planned times felt like 2x speed, so every scene plays at half speed
 const FONT = "'MontserratX', sans-serif"
 // Text stays inside x 0..850 (right 230 px clear) and y 230..1440.
 const SAFE_CX = 425, SAFE_W = 790
@@ -32,7 +34,7 @@ export const SCENES: Scene[] = [
 ]
 
 type Props = { durs: number[] } // frames per scene
-export const defaultProps: Props = { durs: SCENES.map((s) => Math.round(s.secs * FPS)) }
+export const defaultProps: Props = { durs: SCENES.map((s) => Math.round(s.secs * SLOW * FPS)) }
 export const total = (p: Props) => p.durs.reduce((a, b) => a + b, 0)
 
 /** Fit each scene to its voice file (+0.15 s breath) when public/voice/NN.mp3 exists. */
@@ -41,7 +43,7 @@ export const calcEesh: CalculateMetadataFunction<Props> = async () => {
     try {
       const sec = await getAudioDurationInSeconds(staticFile(`voice/${String(i + 1).padStart(2, '0')}.mp3`))
       return Math.round((sec + 0.15) * FPS)
-    } catch (_e) { return Math.round(s.secs * FPS) }
+    } catch (_e) { return Math.round(s.secs * SLOW * FPS) }
   }))
   return { durationInFrames: durs.reduce((a, b) => a + b, 0), props: { durs } }
 }
@@ -65,17 +67,25 @@ const useFonts = () => {
 
 // ------------------------------------------------------------ 3D world: the kit renders through @remotion/three's renderer, with its own soft-light post pass
 const Inner: React.FC<{ world: NonNullable<Scene['world']>; t: number; dur: number }> = ({ world, t, dur }) => {
-  const { gl } = useThree()
-  const r = useMemo(() => { const stage = makeStage(gl, world.stage); return { stage, draw: world.make(stage, dur) } }, [gl, world, dur])
+  const { gl, invalidate } = useThree()
+  const r = useMemo(() => {
+    const stage = makeStage(gl, world.stage)
+    // softer fill + stronger warm key + cool rim from behind, for more shape on the blocks
+    stage.hemi.intensity *= 0.6; stage.sun.intensity *= 1.25; stage.scene.environmentIntensity *= 0.6; stage.sun.position.set(-26, 26, 10); stage.sun.shadow.camera.left = -22; stage.sun.shadow.camera.right = 22; stage.sun.shadow.camera.top = 22; stage.sun.shadow.camera.bottom = -26; stage.sun.shadow.camera.updateProjectionMatrix(); stage.sun.color.set('#ffe6c4')
+    const rim = new THREE.DirectionalLight('#cfe2ff', 1.1); rim.position.set(6, 14, -22); stage.scene.add(rim)
+    if (!getRemotionEnvironment().isRendering) stage.sun.shadow.mapSize.set(1024, 1024) // lighter preview in Studio
+    return { stage, draw: world.make(stage, dur) }
+  }, [gl, world, dur])
   const tRef = useRef(t); tRef.current = t
+  useEffect(() => { invalidate() }, [t, invalidate]) // Studio: draw only when the frame changes, not 60x a second
   useFrame(() => { r.draw(tRef.current); r.stage.render() }, 1)
   return null
 }
-const World: React.FC<{ world: NonNullable<Scene['world']>; dur: number; style?: React.CSSProperties }> = ({ world, dur, style }) => {
+const World: React.FC<{ world: NonNullable<Scene['world']>; dur: number; k: number; style?: React.CSSProperties }> = ({ world, dur, k, style }) => {
   const f = useCurrentFrame()
   return (
-    <ThreeCanvas width={1080} height={1920} flat linear gl={{ antialias: false, preserveDrawingBuffer: true }} style={style}>
-      <Inner world={world} t={f / FPS} dur={dur} />
+    <ThreeCanvas width={1080} height={1920} flat linear frameloop="demand" gl={{ antialias: false, preserveDrawingBuffer: true }} style={style}>
+      <Inner world={world} t={f * k / FPS} dur={dur * k} />
     </ThreeCanvas>
   )
 }
@@ -100,15 +110,9 @@ const Caption: React.FC<{ text: string; frames: number }> = ({ text, frames }) =
   )
 }
 
-const TopCard: React.FC = () => (
-  <div style={{ position: 'absolute', left: 40, width: 770, top: 240, padding: '34px 30px', background: '#fff', borderRadius: 34, boxShadow: '0 14px 0 #111', border: '6px solid #111', textAlign: 'center' }}>
-    <div style={{ fontFamily: FONT, fontWeight: 900, fontSize: 86, lineHeight: 1.05, color: '#111' }}>Чи ЭЕШ-дээ <span style={{ color: '#e8392f' }}>унана.</span></div>
-  </div>
-)
-
 // ------------------------------------------------------------ scene 1 opener: the game's start screen, the Born button already pressed on frame 0
-const StartScreen: React.FC = () => {
-  const f = useCurrentFrame()
+const StartScreen: React.FC<{ k: number }> = ({ k }) => {
+  const f = useCurrentFrame() * k
   const press = interpolate(f, [0, 6, 11], [0.9, 0.9, 1.04], { extrapolateRight: 'clamp' })
   const ring = interpolate(f, [0, 14], [0, 1], { extrapolateRight: 'clamp' })
   const out = interpolate(f, [12, 16], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
@@ -122,14 +126,14 @@ const StartScreen: React.FC = () => {
   )
 }
 
-const Flash: React.FC<{ at: number; len?: number; color?: string }> = ({ at, len = 6, color = '#fff' }) => {
-  const f = useCurrentFrame()
+const Flash: React.FC<{ at: number; k: number; len?: number; color?: string }> = ({ at, k, len = 6, color = '#fff' }) => {
+  const f = useCurrentFrame() * k
   const o = interpolate(f, [at, at + 1, at + len], [0, 0.9, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
   return <AbsoluteFill style={{ background: color, opacity: o }} />
 }
 
-const Fail: React.FC = () => {
-  const f = useCurrentFrame(), hit = 7
+const Fail: React.FC<{ k: number }> = ({ k }) => {
+  const f = useCurrentFrame() * k, hit = 7
   const s = interpolate(f, [hit - 4, hit], [3.2, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.in(Easing.quad) })
   const o = interpolate(f, [hit - 4, hit - 2], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
   const shake = f >= hit ? Math.exp(-(f - hit) / 4) * Math.sin((f - hit) * 2.4) * 18 : 0
@@ -157,17 +161,17 @@ export const Eesh: React.FC<Props> = ({ durs }) => {
     <AbsoluteFill style={{ background: '#000' }}>
       {SCENES.map((s, i) => {
         const from = at; at += durs[i]
+        const k = (s.secs * FPS) / durs[i] // animation clock: planned seconds stretched over the real scene length
         return (
           <Sequence key={i} from={from} durationInFrames={durs[i]} name={`${i + 1}. ${s.vo}`}>
-            {s.world ? <World world={s.world} dur={durs[i] / FPS} style={i === 5 ? { filter: 'saturate(.25) contrast(1.1)' } : undefined} /> : <Placeholder n={i + 1} />}
-            {i === 0 && <Sequence durationInFrames={16}><StartScreen /></Sequence>}
-            {i === 0 && <Flash at={14} len={8} />}
-            {i === 5 && <Fail />}
+            {s.world ? <World world={s.world} dur={durs[i] / FPS} k={k} style={{ filter: i === 5 ? 'saturate(.25) contrast(1.1)' : 'saturate(1.12) contrast(1.12) brightness(.97)' }} /> : <Placeholder n={i + 1} />}
+            {i === 0 && <Sequence durationInFrames={Math.ceil(16 / k)}><StartScreen k={k} /></Sequence>}
+            {i === 0 && <Flash at={14} len={8} k={k} />}
+            {i === 5 && <Fail k={k} />}
             <Caption text={s.vo} frames={durs[i]} />
           </Sequence>
         )
       })}
-      <Sequence durationInFrames={durs.slice(0, 5).reduce((a, b) => a + b, 0)} name="Top card"><TopCard /></Sequence>
     </AbsoluteFill>
   )
 }
