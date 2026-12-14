@@ -41,7 +41,7 @@ export const calcEesh: CalculateMetadataFunction<Props> = async () => {
     try {
       const sec = await getAudioDurationInSeconds(staticFile(`voice/${String(i + 1).padStart(2, '0')}.mp3`))
       return Math.round((sec + 0.15) * FPS)
-    } catch { return Math.round(s.secs * FPS) }
+    } catch (_e) { return Math.round(s.secs * FPS) }
   }))
   return { durationInFrames: durs.reduce((a, b) => a + b, 0), props: { durs } }
 }
