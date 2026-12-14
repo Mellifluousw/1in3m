@@ -421,7 +421,7 @@ export const DECISIONS: DecisionDef[] = [
       opt('english', 'Англи хэлээ сайжруулах', 'Improve English', 'Гадаадад сурах, ажиллах боломж нээнэ.', 'Opens doors abroad.'),
       opt('sport', 'Спортод анхаарах', 'Focus on sports', 'Эрүүл мэнд, сэтгэл санаа сайжирна; бэртлийн эрсдэлтэй.', 'Better health and mood; risk of injury.'),
       opt('art', 'Урлагийн ур чадвар хөгжүүлэх', 'Develop an artistic skill', 'Сэтгэл ханамж өндөр, орлого тогтворгүй.', 'Fulfilling; income is uncertain.'),
-      opt('trade', 'Мэргэжил (гар урлал) сурч эхлэх', 'Start learning a trade', 'Эрт ажилд ороход тустай.', 'Helps you start work early.'),
+      opt('trade', 'Гар урлалын мэргэжил сурч эхлэх', 'Start learning a trade', 'Эрт ажилд ороход тустай.', 'Helps you start work early.'),
     ],
     apply: (s, _ctx, o, r) => {
       s.focus = o as SkillId
@@ -500,7 +500,7 @@ export const DECISIONS: DecisionDef[] = [
       opt('retake', 'Дахин шалгалт өгөх', 'Retake the exam', 'Бэлтгэсэн жил оноог ахиулж болно; баталгаагүй.', 'A year of preparation may lift the score; no guarantee.'),
       ...(isMongolia(ctx) ? [opt('teacher', 'Дахин өгч багшийн ангид орох', 'Retake and aim for teacher training', `${TEACHER_GRANT.minScore}+ бол төлбөргүй, дараа нь хөдөө ажиллана.`, `Free with ${TEACHER_GRANT.minScore}+, then rural service.`)] : []),
       opt('vocational', 'Мэргэжлийн сургуульд орох', 'Go to vocational school', 'Шалгалтгүй, хурдан мэргэжилтэй болно.', 'No exam; a trade sooner.'),
-      opt('work', 'Ажлаа үргэлжлүүлэх', 'Keep working', 'Туршлага, орлого одоо.', 'Experience and income now.'),
+      opt('work', 'Ажлаа үргэлжлүүлэх', 'Keep working', 'Туршлага, орлого шууд.', 'Experience and income now.'),
     ],
     apply: (s, ctx, o, r) => {
       if (o === 'retake' || o === 'teacher') {
@@ -544,7 +544,7 @@ export const DECISIONS: DecisionDef[] = [
     text: () => b('Залуу насны том сонголт. Аль нь ч баталгаатай биш.', 'A big early-adult choice. None is guaranteed.'),
     options: (s, ctx) => [
       opt('work', isMongolia(ctx) ? 'Монголдоо ажиллах' : 'Эх орондоо ажиллах', isMongolia(ctx) ? 'Work in Mongolia' : 'Work at home', 'Тогтвортой, танил орчин.', 'Stable and familiar.'),
-      opt('abroad', 'Гадаадад сурах', 'Study abroad', 'Үнэтэй (зээл), хэл, туршлага, сүлжээ нэмэгдэнэ.', 'Costly (loans); language, experience, network.'),
+      opt('abroad', 'Гадаадад сурах', 'Study abroad', 'Үнэтэй, зээл авна. Хэл, туршлага, танил тал нэмэгдэнэ.', 'Costly (loans); language, experience, network.'),
       opt('business', 'Бизнес эхлүүлэх', 'Start a business', 'Эрсдэлтэй, бие даасан.', 'Risky and independent.'),
       ...(s.eduLevel >= 3 ? [opt('masters', 'Магистрт үргэлжлүүлэн сурах', 'Continue studying (master’s)', '2 жил орлого бага, дараа нь илүү өндөр ур чадвар.', 'Two lean years, deeper expertise after.')] : []),
       opt('move', s.location.settlement === 'capital' ? 'Өөр хот руу нүүх' : 'Нийслэл рүү нүүх', s.location.settlement === 'capital' ? 'Move to another city' : 'Move to the capital', 'Шинэ боломж, шинэ зардал, найзуудаасаа хол.', 'New chances, new costs, far from friends.'),
@@ -585,7 +585,7 @@ export const DECISIONS: DecisionDef[] = [
     text: () => b('Ажил, мөнгө, ур чадварын тэнцвэрээ сонго.', 'Choose your balance of work, money and skills.'),
     options: (s) => [
       opt('savings', 'Хуримтлал бий болгох', 'Build savings', 'Хуримтлалын хувь нэмэгдэнэ, зугаа цэнгэл багасна.', 'Higher saving rate, fewer treats.'),
-      opt('career', 'Мэргэжлээ солих', 'Change careers', 'Шинэ салбарт эхнээс нь; урт хугацаанд илүү тохирох.', 'Start fresh in a new field.'),
+      opt('career', 'Мэргэжлээ солих', 'Change careers', 'Шинэ салбарт тэгээс эхэлнэ. Удаан хугацаанд илүү тохирч магадгүй.', 'Start fresh in a new field.'),
       opt('business', s.business ? 'Бизнесээ өргөжүүлэх' : 'Хажуугийн бизнес эхлүүлэх', s.business ? 'Grow the business' : 'Start a side business', 'Илүү их цаг, илүү их эрсдэл.', 'More hours, more risk.'),
       opt('education', 'Нэмэлт боловсрол эзэмших', 'Pursue further education', 'Орлого түр буурна, ур чадвар нэмэгдэнэ.', 'Income dips; skills grow.'),
       opt('abroad', 'Гадаадад ажиллахаар явах', 'Move abroad', 'Өндөр цалин боломжтой, гэр бүлээсээ хол.', 'Higher pay possible; far from family.'),
@@ -600,7 +600,7 @@ export const DECISIONS: DecisionDef[] = [
         s.job = null
         s.career = clamp(s.career - 15)
         bump(s, r.pick(['tech', 'study', 'english', 'trade'] as SkillId[]), 10)
-        return ev('career-change', b('Мэргэжлээ сольсон', 'Changed careers'), b('Шинэ салбарт хамгийн ахмад шинэ ажилтан болов. Эхэндээ хэцүү ч, өглөө бүр сэтгэл догдлон босдог болов.', 'You became the oldest new hire in a new field. Hard at first, but you started waking up excited again.'))
+        return ev('career-change', b('Мэргэжлээ сольсон', 'Changed careers'), b('Шинэ газартаа хамгийн ахмад шинэхэн ажилтан нь болов. Эхэндээ хэцүү ч, өглөө бүр сэтгэл догдлон босдог болов.', 'You became the oldest new hire in a new field. Hard at first, but you started waking up excited again.'))
       }
       if (o === 'business') {
         if (s.business) {
@@ -738,7 +738,7 @@ export const DECISIONS: DecisionDef[] = [
     text: () => b('Өөр хотод илүү өндөр цалинтай ажлын санал ирлээ.', 'A better-paid offer arrived, in another city.'),
     options: () => [
       opt('accept', 'Зөвшөөрөх', 'Accept', 'Цалин нэмэгдэнэ, нүүх шаардлагатай.', 'Higher pay; you must move.'),
-      opt('decline', 'Татгалзах', 'Decline', 'Тогтвортой байдал, ойр дотныхон.', 'Stability and people you love.'),
+      opt('decline', 'Татгалзах', 'Decline', 'Тогтвортой амьдрал, ойр дотныхон хажууд.', 'Stability and people you love.'),
     ],
     apply: (s, ctx, o, r) => {
       if (o === 'accept') {
@@ -761,7 +761,7 @@ export const DECISIONS: DecisionDef[] = [
     options: () => [
       opt('money', 'Эмчилгээний зардлыг төлөх', 'Pay for treatment', 'Хуримтлал буурна.', 'Savings drop.'),
       opt('time', 'Ажлаасаа чөлөө авч асрах', 'Take time off to care', 'Карьер, орлого түр буурна.', 'Career and income dip.'),
-      opt('little', 'Боломжоороо бага зэрэг туслах', 'Help a little, as you can', 'Санхүү хэвээр, сэтгэлд хүнд.', 'Finances intact; emotionally hard.'),
+      opt('little', 'Чадах чинээгээрээ туслах', 'Help a little, as you can', 'Санхүү хэвээр, сэтгэлд хүнд.', 'Finances intact; emotionally hard.'),
     ],
     apply: (s, ctx, o) => {
       if (o === 'money') {

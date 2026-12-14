@@ -1,5 +1,6 @@
 import { m as motion, useReducedMotion } from 'framer-motion'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { NOTE_MAX, notesFor, QUESTIONS, saveNote } from './notes'
 import { useI18n } from '../../app/i18n'
 import { Button } from '../../components/ui/Button'
 import { occupationById } from '../../data/occupations/occupations'
@@ -105,8 +106,8 @@ export function SameSecond({ life, age, onLive }: { life: Life; age?: number; on
       </ul>
       <p className="mt-3 text-xs leading-relaxed text-mist">
         {mn
-          ? pick(b('Тэдний төрсөн аймгийг 2020 оны хүн ам, орон сууцны тооллогын хүн амаар жинлэж сонгосон (эх сурвалж). Тэдний амьдрал бодит хүмүүсийнх биш: чамтай ижил, бодит статистикт тулгуурласан загвараар тооцоолсон симуляци.', 'Their aimags are drawn with weights from the 2020 census population (sourced). Their lives are not real people’s: they are simulated with the same model as yours, built on sourced statistics.'))
-          : pick(b('Улсыг хүн ам × төрөлтөөр жинлэж сонгосон. Тэдний амьдрал бодит хүмүүсийнх биш: чамтай ижил загвараар тооцоолсон симуляци.', 'Countries are drawn by population × fertility. Their lives are not real people’s: they are simulated with the same model as yours.'))}{' '}
+          ? pick(b('Тэдний төрсөн аймгийг 2020 оны хүн ам, орон сууцны тооллогын хүн амаар жинлэж сонгосон (эх сурвалж). Тэдний амьдрал зохиомол: чамтай ижил, бодит статистикт тулгуурласан загвараар тооцоолсон симуляци.', 'Their aimags are drawn with weights from the 2020 census population (sourced). Their lives are not real people’s: they are simulated with the same model as yours, built on sourced statistics.'))
+          : pick(b('Улсыг хүн ам × төрөлтөөр жинлэж сонгосон. Тэдний амьдрал зохиомол: чамтай ижил загвараар тооцоолсон симуляци.', 'Countries are drawn by population × fertility. Their lives are not real people’s: they are simulated with the same model as yours.'))}{' '}
         {mn && <a className="underline decoration-paper/30 underline-offset-2 hover:text-ember" href={PEER_SOURCE.url} target="_blank" rel="noreferrer">{pick(b('Тооллого 2020', 'Census 2020'))}</a>}
       </p>
     </div>
@@ -119,12 +120,16 @@ export function ReflectionModal({ life, age, onClose, onTurnOff }: { life: Life;
   const reduce = useReducedMotion()
   const lines = useMemo(() => chapterReflection(life, age), [life, age])
   const go = useRef<HTMLButtonElement>(null)
+  const who = { seed: life.character.seed, setup: life.character.setup }
+  const [note, setNote] = useState(() => notesFor(who).find((n) => n.age === age)?.text ?? '')
+  const close = () => { saveNote(who, age, note); onClose() }
   useEffect(() => go.current?.focus(), [age])
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
+  const q = QUESTIONS[age]
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center overflow-hidden bg-ink/85 p-2 sm:items-center sm:bg-ink/80 sm:p-6 sm:backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="refl-h" data-reflect={age}>
       <motion.div
@@ -140,11 +145,22 @@ export function ReflectionModal({ life, age, onClose, onTurnOff }: { life: Life;
             {lines.map((l, i) => <li key={i}>· {pick(l)}</li>)}
           </ul>
         )}
+        {q && (
+          <div className="mt-6">
+            <label htmlFor="refl-note" className="hand block text-[1.45rem] leading-tight text-ember">{pick(q)}</label>
+            <textarea
+              id="refl-note" data-reflect-note value={note} maxLength={NOTE_MAX} rows={2}
+              onChange={(e) => { setNote(e.target.value); saveNote(who, age, e.target.value) }}
+              placeholder={pick(b('Хүсвэл бичээрэй. Зөвхөн энэ төхөөрөмж дээр хадгалагдана.', 'Write if you like. It stays on this device.'))}
+              className="mt-2 w-full resize-y rounded-2xl border border-line bg-ink/40 p-4 text-paper placeholder:text-mist focus:border-ember focus:outline-none"
+            />
+          </div>
+        )}
         <h3 className="mt-7 font-medium">{pick(b('Нэг секундэд төрсөн хүмүүс', 'Born in the same second'))}</h3>
         <div className="mt-2"><SameSecond life={life} age={age} /></div>
         <div className="mt-7 flex flex-wrap items-center gap-3">
-          <Button ref={go} onClick={onClose} data-reflect-go>{pick(b('Үргэлжлүүлэх', 'Continue'))}</Button>
-          <Button variant="ghost" onClick={onTurnOff} data-reflect-off>{pick(b('Эргэн харах зогсолтыг унтраах', 'Turn off these pauses'))}</Button>
+          <Button ref={go} onClick={close} data-reflect-go>{pick(b('Үргэлжлүүлэх', 'Continue'))}</Button>
+          <Button variant="ghost" onClick={() => { saveNote(who, age, note); onTurnOff() }} data-reflect-off>{pick(b('Эргэцүүлэх завсарлагыг унтраах', 'Turn off these pauses'))}</Button>
         </div>
       </motion.div>
     </div>

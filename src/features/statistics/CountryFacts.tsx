@@ -25,7 +25,7 @@ export function CountryFacts({ iso3, className = '', wide = false }: { iso3: str
     <section className={`rounded-3xl border border-line bg-coal p-6 ${className}`} aria-labelledby={`cf-${iso3}`}>
       <h2 id={`cf-${iso3}`} className="mb-1 text-label text-paper/60">{pick({ mn: `${c.name.mn}: тоон баримт`, en: `${c.name.en} in numbers` })}</h2>
       <p className="mb-4 text-sm text-paper/70">
-        {pick({ mn: 'Загварын дундаж сарын цалин', en: 'Model average monthly wage' })}: <span className="font-medium text-paper">{formatMoney(wage, moneyFor(iso3), lang)}</span>
+        {pick({ mn: 'Дундаж сарын цалин (таамаг)', en: 'Model average monthly wage' })}: <span className="font-medium text-paper">{formatMoney(wage, moneyFor(iso3), lang)}</span>
         <span className="text-mist"> · {pick(moneyFor(iso3).label)}</span>
       </p>
       <dl className={wide ? 'grid gap-x-12 gap-y-2 md:grid-cols-2' : 'space-y-2'}>
@@ -41,7 +41,7 @@ export function CountryFacts({ iso3, className = '', wide = false }: { iso3: str
         ))}
       </dl>
       <p className="mt-4 text-xs text-mist">
-        {pick({ mn: `Загварын инфляцын төв: ${n(inflationCentre(iso3), 1)}% / жил. Нэр дээр дарж эх сурвалжийг үзнэ үү.`, en: `Model inflation centre: ${n(inflationCentre(iso3), 1)}% a year. Tap a label for its source.` })}
+        {pick({ mn: `Үнийн өсөлт, дунджаар: ${n(inflationCentre(iso3), 1)}% / жил. Нэр дээр нь дарвал эх сурвалж гарч ирнэ.`, en: `Model inflation centre: ${n(inflationCentre(iso3), 1)}% a year. Tap a label for its source.` })}
       </p>
     </section>
   )

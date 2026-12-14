@@ -89,7 +89,7 @@ export function BirthProfile({ ch, onBegin, onAnother }: { ch: Character; onBegi
             {TRAITS.map((t) => <Meter key={t} label={pick(TRAIT_NAMES[t].name)} value={ch.personality[t]} />)}
           </div>
           <p className="mt-4 text-xs leading-relaxed text-mist">
-            {pick({ mn: 'Зан чанар амьдралыг бага зэрэг түлхэнэ, шийддэггүй. Чиглэл нь судалгаанаас, хэмжээ нь загварын таамаглал.', en: 'Personality nudges a life; it does not decide it. Directions follow research; sizes are model assumptions.' })}{' '}
+            {pick({ mn: 'Зан чанар амьдралд бага зэрэг нөлөөлнө, гэхдээ шийддэггүй. Ямар чиглэлд нөлөөлөх нь судалгаанаас, хэр их нөлөөлөх нь бидний таамаг.', en: 'Personality nudges a life; it does not decide it. Directions follow research; sizes are model assumptions.' })}{' '}
             {PERSONALITY_SOURCES.map((x, i) => <span key={i}>{i ? '; ' : ''}<a href={x.url} target="_blank" rel="noreferrer" title={x.name} className="underline decoration-paper/30 underline-offset-2 hover:text-ember">{x.short}</a></span>)}
           </p>
         </section>

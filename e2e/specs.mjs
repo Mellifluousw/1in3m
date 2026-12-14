@@ -308,7 +308,7 @@ export const specs = {
     }
     if (!(await p.locator('#keep-h').count())) {
       // On the phone the life screen is split into tabs; the timeline is under Story.
-      for (const [tab, heading] of [['Санхүү', '#moneycard-h'], ['Гэр бүл', '#fam-h'], ['Одоо', '#status-h'], ['Түүх', '#tl-h']]) {
+      for (const [tab, heading] of [['Мөнгө', '#moneycard-h'], ['Гэр бүл', '#fam-h'], ['Одоо', '#status-h'], ['Түүх', '#tl-h']]) {
         while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(150) }
         await p.click(`[role=tab]:has-text("${tab}")`)
         expect(await p.locator(heading).isVisible(), `${tab} tab does not show ${heading}`)
@@ -449,7 +449,7 @@ export const specs = {
     // Engine v9: insurance and the budget are real choices, and the year's money change is explained line by line.
     const cover = p.locator('section[aria-labelledby=acts-h] li:has-text("Даатгал") button:has-text("Эрүүл мэндийн даатгал")')
     await p.locator('section[aria-labelledby=acts-h] summary:has-text("Мөнгө")').click().catch(() => {})
-    if (await cover.count() && await cover.isEnabled()) { await cover.click(); expect(await p.locator('section[aria-labelledby=acts-h] li:has-text("Даатгал") button:has-text("одоогийн")').count(), 'insurance not set') }
+    if (await cover.count() && await cover.isEnabled()) { await cover.click(); expect(await p.locator('section[aria-labelledby=acts-h] li:has-text("Даатгал") button:has-text("одоо")').count(), 'insurance not set') }
     const food = p.locator('section[aria-labelledby=acts-h] fieldset:has(legend:has-text("Хоол хүнс")) button:has-text("Эрүүл, чанартай")')
     if (await food.count() && await food.isEnabled()) { await food.click(); expect((await food.getAttribute('aria-pressed')) === 'true', 'food budget did not change') }
     await p.click('.sticky button:has-text("+1 жил")'); await p.waitForTimeout(300)
@@ -464,7 +464,7 @@ export const specs = {
     const errors = []
     const p = await page(browser, 1440, 900, errors)
     await p.goto(base + '#start', { waitUntil: 'networkidle' })
-    await p.click('button:has-text("Санамсаргүй насанд орох")')
+    await p.click('button:has-text("Дундаас нь эхлэх")')
     await p.waitForSelector('[data-age]')
     const age0 = Number(await p.locator('[data-age]').getAttribute('data-age'))
     expect(age0 >= 1, `jump-in started at age ${age0}`)

@@ -41,7 +41,7 @@ export const EVENTS: EventDef[] = [
       const mn = isMongolia(ctx)
       const t = mn
         ? vary(r, [
-            ['Цагаан сараар өвөө чинь чамайг өвөр дээрээ суулгаж, анхны ханцуйгаа золгуулсан. Халаасанд чинь шинэхэн мөнгө шургуулав.', 'At Tsagaan Sar your grandfather sat you on his lap for your first proper greeting, and slipped a crisp new banknote into your pocket.'],
+            ['Цагаан сараар өвөө чинь чамайг өвөр дээрээ суулгаж, анх удаа золгуулав. Халаасанд чинь шинэхэн мөнгө шургуулав.', 'At Tsagaan Sar your grandfather sat you on his lap for your first proper greeting, and slipped a crisp new banknote into your pocket.'],
             ['Анхны цасан дээр гараад, гутлынхаа мөрийг хараад удаан инээлээ.', 'You ran out into the first snow and laughed for ages at your own footprints.'],
             ['Наадмын өдөр аав чинь чамайг мөрөн дээрээ суулгаж, бөхийн барилдааныг харуулав.', 'On Naadam day your father lifted you onto his shoulders to watch the wrestling.'],
             ['Ээжийн чинь хийсэн бууз хамгийн амттай гэж бүх хүнд зарлав.', 'You announced to everyone that your mother’s buuz were the best in the world.'],

@@ -2,6 +2,7 @@ import { m as motion, useReducedMotion } from 'framer-motion'
 import { useI18n } from '../../app/i18n'
 import { LinkButton } from '../../components/ui/Button'
 import { HeroAlbum } from './HeroAlbum'
+import { LiveCounter } from './LiveCounter'
 
 export function Hero() {
   const { t } = useI18n()
@@ -24,6 +25,7 @@ export function Hero() {
             <LinkButton href="#start" arrow>{t.hero.primary}</LinkButton>
             <LinkButton href="#how" variant="ghost">{t.hero.secondary}</LinkButton>
           </motion.div>
+          <motion.div {...rise(0.5)}><LiveCounter /></motion.div>
         </div>
         <div className="relative">
           <HeroAlbum />
