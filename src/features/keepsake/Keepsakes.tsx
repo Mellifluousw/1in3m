@@ -120,7 +120,7 @@ export default function Keepsakes({ life }: { life: Life }) {
       <p className="kicker">{pick({ mn: 'Дурсамжийн багц', en: 'Keepsake pack' })}</p>
       <h2 id="keep-h" className="mt-3 text-title font-semibold">{pick({ mn: 'Энэ амьдралыг хадгалж үлдээх', en: 'Keep this life' })}</h2>
       <p className="mt-3 max-w-2xl text-paper/75">
-        {pick({ mn: 'Дуусгасан амьдралаа ном, постер, богино кино болгож аваарай. Бүгд таны төхөөрөмж дээр бүтээгдэнэ.', en: 'Turn the life you just finished into a book, a poster and a short film. Everything is made on your device.' })}
+        {pick({ mn: 'Дуусгасан амьдралаа ном, постер, богино кино болгоод аваарай. Бүгд чиний төхөөрөмж дээр бүтнэ.', en: 'Turn the life you just finished into a book, a poster and a short film. Everything is made on your device.' })}
       </p>
 
       <div className="mt-8 grid gap-5 sm:grid-cols-3">

@@ -47,7 +47,7 @@ export default function MyLives({ history }: { history: HistoryEntry[] }) {
             </p>
             {current && (
               <button type="button" onClick={() => again(h)} className="mt-auto min-h-11 cursor-pointer pt-2 text-left text-label font-medium text-ember hover:text-paper">
-                {pick(b('Ижил хүнээр дахин →', 'Live it again →'))}
+                {pick(b('Энэ хүнээр дахин →', 'Live it again →'))}
               </button>
             )}
           </li>

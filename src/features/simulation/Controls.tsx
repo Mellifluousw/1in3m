@@ -38,7 +38,7 @@ export function ReflectToggle({ on, set }: { on: boolean; set: (v: boolean) => v
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-2 text-label text-mist">
       <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} className="h-4 w-4 cursor-pointer accent-[var(--color-ember)]" data-reflect-toggle />
-      <span>{lang === 'mn' ? 'Эргэн харах зогсолт (5, 15, 30, 50, 70)' : 'Look-back pauses (5, 15, 30, 50, 70)'}</span>
+      <span>{lang === 'mn' ? 'Эргэцүүлэх завсарлага (5, 15, 30, 50, 70)' : 'Look-back pauses (5, 15, 30, 50, 70)'}</span>
     </label>
   )
 }

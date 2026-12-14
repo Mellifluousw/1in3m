@@ -9,6 +9,7 @@ import { ShareCard } from '../share/ShareCard'
 import { lazy, Suspense, useMemo } from 'react'
 import { happiestYear, lookingBack } from '../../engine/simulation/reflection'
 import { SameSecond } from '../reflection/Reflection'
+import { LastWords } from '../reflection/LastWords'
 import { PixelCanvas } from '../pixel/PixelArt'
 import { portraitOf } from '../pixel/pixel'
 
@@ -98,6 +99,8 @@ export function Memorial({ life, onNew, onReplay, onWatch, onLive }: { life: Lif
             </>
           )}
         </motion.section>
+
+        <LastWords life={life} />
 
         <Suspense fallback={null}>
           <Keepsakes life={life} />

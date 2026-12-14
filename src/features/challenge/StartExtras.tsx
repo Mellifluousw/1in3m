@@ -40,10 +40,10 @@ function DailyCard({ history }: { history: HistoryEntry[] }) {
   return (
     <section className="mt-14 overflow-hidden rounded-3xl border border-ember/50 bg-[radial-gradient(80%_120%_at_0%_0%,color-mix(in_oklab,var(--color-ember)_16%,transparent),transparent_60%)] p-7 sm:p-10" aria-labelledby="daily-h">
       <p className="kicker">{pick(b('Өдрийн сорил', 'Daily challenge'))} · {key}</p>
-      <h2 id="daily-h" className="mt-3 text-2xl font-semibold">{pick(b('Өнөөдөр бүгд ижил хүн болж төрнө', 'Today, everyone is born as the same person'))}</h2>
+      <h2 id="daily-h" className="mt-3 text-2xl font-semibold">{pick(b('Өнөөдөр хүн бүр яг ижил хүн болж төрнө', 'Today, everyone is born as the same person'))}</h2>
       <p className="mt-3 max-w-2xl text-paper/75">
         {pick(b(
-          `${ch.identity.displayName} · ${ch.identity.birthYear} · ${ch.identity.birthplace.name.mn}. Ижил эхлэл, харин сонголт чинь өөр төгсгөлд хүргэнэ. Найзуудтайгаа хэн нь хамгийн урт, аз жаргалтай амьдарснаа хуваалцаарай.`,
+          `${ch.identity.displayName} · ${ch.identity.birthYear} · ${ch.identity.birthplace.name.mn}. Гараа нь адилхан, харин сонголт чинь өөр төгсгөлд хүргэнэ. Хэн нь хамгийн урт, хамгийн жаргалтай амьдарсныг найзуудтайгаа харьцуулаарай.`,
           `${ch.identity.displayName} · ${ch.identity.birthYear} · ${ch.identity.birthplace.name.en}. Same start for everyone; your choices lead to a different ending. Compare with friends who lived longest and happiest.`,
         ))}
       </p>
@@ -57,7 +57,7 @@ function DailyCard({ history }: { history: HistoryEntry[] }) {
         )}
         {done && <Button variant="ghost" onClick={play}>{pick(b('Дахин тоглох', 'Play again'))}</Button>}
       </div>
-      <p className="mt-4 text-label text-mist">{pick(b('Онооны самбар серверт хадгалагдахгүй: үр дүнгээ хуваалцах картаар найзуудтайгаа харьцуулаарай.', 'There is no online leaderboard (nothing is stored on a server): compare results with friends using share cards.'))}</p>
+      <p className="mt-4 text-label text-mist">{pick(b('Оноо зөвхөн энэ төхөөрөмж дээр хадгалагдана: үр дүнгээ хуваалцах картаар найзуудтайгаа харьцуулаарай.', 'There is no online leaderboard (nothing is stored on a server): compare results with friends using share cards.'))}</p>
     </section>
   )
 }
@@ -132,7 +132,7 @@ function Compare({ history }: { history: HistoryEntry[] }) {
   return (
     <section className="mt-10 rounded-3xl border border-line p-7 sm:p-10" aria-labelledby="cmp-h">
       <h2 id="cmp-h" className="text-xl font-semibold">{pick(b('Амьдралуудыг харьцуулах', 'Compare lives'))}</h2>
-      <p className="mt-2 text-label text-mist">{pick(b('Өөрийн дуусгасан хоёр амьдралыг сонго. Хөрөнгийг тухайн улсын дундаж цалингаар илэрхийлсэн тул өөр валюттай амьдралуудыг шударгаар харьцуулна.', 'Pick two of your finished lives. Wealth is shown in months of the local average wage, so lives in different currencies compare fairly.'))}</p>
+      <p className="mt-2 text-label text-mist">{pick(b('Дуусгасан хоёр амьдралаа сонго. Хөрөнгийг тухайн улсын дундаж цалингаар бодсон тул өөр өөр мөнгөн тэмдэгттэй амьдралыг ч шударгаар харьцуулна.', 'Pick two of your finished lives. Wealth is shown in months of the local average wage, so lives in different currencies compare fairly.'))}</p>
       <ul className="mt-5 flex flex-wrap gap-2">
         {comparable.map((h) => (
           <li key={runKey(h)}>

@@ -37,7 +37,7 @@ export default function ExplorePage() {
     { label: INDICATORS.fertility.label, a: a.fertility, h: h.fertility, d: 2, unit: '', url: INDICATORS.fertility.source.url },
     { label: b('Ажилгүйдэл', 'Unemployment'), a: a.unemployment, h: h.unemployment, d: 1, unit: '%', url: UNEMPLOYMENT_SOURCE.url },
     { label: INDICATORS.lifeSatisfaction.label, a: a.lifeSatisfaction, h: h.lifeSatisfaction, d: 1, unit: '/10', url: INDICATORS.lifeSatisfaction.source.url },
-    { label: b('Дундаж цалингаас гарт авах хувь', 'Take-home share of the average wage'), a: a.takeHome * 100, h: h.takeHome * 100, d: 0, unit: '%', url: a.taxSources[0]?.url ?? '#sources' },
+    { label: b('Цалингаасаа гарт авах хувь', 'Take-home share of the average wage'), a: a.takeHome * 100, h: h.takeHome * 100, d: 0, unit: '%', url: a.taxSources[0]?.url ?? '#sources' },
   ]
   const bornHere = () => {
     saveCurrent(newSaved(newSeed(), { ...loadSetup(), mode: 'world', country: iso }))
@@ -56,7 +56,7 @@ export default function ExplorePage() {
       <div className="wrap">
         <p className="kicker">{pick(b('Улс судлах', 'Country Explorer'))}</p>
         <h1 className="mt-3 text-title font-semibold">{pick(b('Өөр газар төрсөн бол?', 'What if you were born somewhere else?'))}</h1>
-        <p className="text-lead mt-6 max-w-2xl text-paper/70">{pick(b('20 улсыг симуляцид ашигладаг яг тэр эх сурвалжтай тоогоор харьцуул. Дараа нь тэнд төрөөд үз.', 'Compare 20 countries using the same sourced numbers the simulation runs on. Then be born there.'))}</p>
+        <p className="text-lead mt-6 max-w-2xl text-paper/70">{pick(b('20 улсыг тоглоомд ашигладаг яг тэр тоо баримтаар харьцуул. Тэгээд тэнд төрөөд үз.', 'Compare 20 countries using the same sourced numbers the simulation runs on. Then be born there.'))}</p>
 
         <div className="mt-10 flex flex-wrap items-end gap-5">
           {select('ex-a', iso, setIso, pick(b('Улс', 'Country')))}
@@ -80,13 +80,13 @@ export default function ExplorePage() {
               </li>
             ))}
             <li className="grid grid-cols-[1fr_auto_auto] items-baseline gap-x-5 py-3 sm:gap-x-10">
-              <span className="text-label text-mist">{pick(b('Загварын дундаж цалин / сар', 'Model average wage / month'))}</span>
+              <span className="text-label text-mist">{pick(b('Дундаж цалин / сар (таамаг)', 'Model average wage / month'))}</span>
               <span className="text-right font-semibold tabular-nums">{formatMoney(a.wage, moneyFor(iso), lang)}</span>
               <span className="text-right tabular-nums text-paper/60">{formatMoney(h.wage, moneyFor(base), lang)}</span>
             </li>
           </ul>
           <p className="mt-4 text-xs leading-relaxed text-mist">
-            {pick(b('Цалинг тухайн улсын валютаар, 2025 оны үнээр харуулав. Монголоос бусад улсын дундаж цалин нь нэг хүнд ногдох ДНБ-ий 60% (загварын таамаглал). Гарт авах хувь нь 2026 оны дүрмээр, ажилтны орлогын албан татвар ба нийгмийн даатгал хассаны дараах.', 'Wages are in each country’s own currency at 2025 prices. Outside Mongolia the average wage is 60% of GDP per person (model assumption). Take-home share uses 2026 rules, after employee income tax and social insurance.'))}
+            {pick(b('Цалинг тухайн улсын валютаар, 2025 оны үнээр харуулав. Монголоос бусад улсын дундаж цалин нь нэг хүнд ногдох ДНБ-ий 60% (бидний таамаг). Гарт авах хувь нь 2026 оны дүрмээр, ажилтны орлогын албан татвар ба нийгмийн даатгал хассаны дараах.', 'Wages are in each country’s own currency at 2025 prices. Outside Mongolia the average wage is 60% of GDP per person (model assumption). Take-home share uses 2026 rules, after employee income tax and social insurance.'))}
           </p>
         </section>
 

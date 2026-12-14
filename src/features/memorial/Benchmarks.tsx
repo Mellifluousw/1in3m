@@ -59,11 +59,11 @@ export function Replay({ life, onReplay, onNew }: { life: Life; onReplay: (setup
       <h2 id="replay-h" className="kicker">{pick(b('Дахин амьдрах', 'Live again'))}</h2>
       <div className="mt-5 grid gap-5 md:grid-cols-3">
         <div>
-          <p className="text-label text-paper/75">{pick(b('Ижил хүн, ижил эхлэл. Өөр сонголт хийгээд юу өөрчлөгдөхийг хараарай.', 'Same person, same start. Choose differently and see what changes.'))}</p>
-          <Button className="mt-3" onClick={() => onReplay(life.character.setup)} data-replay="same">{pick(b('Ижил хүнээр дахин', 'Same person again'))}</Button>
+          <p className="text-label text-paper/75">{pick(b('Яг ижил хүн, ижил гараа. Өөр сонголт хийвэл юу өөрчлөгдөхийг хар.', 'Same person, same start. Choose differently and see what changes.'))}</p>
+          <Button className="mt-3" onClick={() => onReplay(life.character.setup)} data-replay="same">{pick(b('Энэ хүнээр дахин', 'Same person again'))}</Button>
         </div>
         <div>
-          <label htmlFor="replay-country" className="block text-label text-paper/75">{pick(b('Ижил үр, ижил он, ижил хүйс, гэхдээ өөр улсад төрвөл?', 'Same seed, year and sex, born in another country?'))}</label>
+          <label htmlFor="replay-country" className="block text-label text-paper/75">{pick(b('Яг ижил хүн, ижил он, ижил хүйс. Харин өөр улсад төрвөл?', 'Same seed, year and sex, born in another country?'))}</label>
           <div className="mt-3 flex flex-wrap gap-2">
             <select id="replay-country" value={iso} onChange={(e) => setIso(e.target.value)} className="min-h-12 cursor-pointer rounded-full border border-paper/25 bg-ink px-4 text-label">
               {others.map((c) => <option key={c.iso3} value={c.iso3}>{pick(c.name)}</option>)}
@@ -72,7 +72,7 @@ export function Replay({ life, onReplay, onNew }: { life: Life; onReplay: (setup
           </div>
         </div>
         <div>
-          <p className="text-label text-paper/75">{pick(b('Огт өөр хүн, шинэ санамсаргүй эхлэл.', 'Someone new, a fresh random start.'))}</p>
+          <p className="text-label text-paper/75">{pick(b('Огт өөр хүн, огт өөр гараа.', 'Someone new, a fresh random start.'))}</p>
           <Button className="mt-3" variant="ghost" onClick={onNew} arrow>{pick(b('Шинэ амьдрал', 'New life'))}</Button>
         </div>
       </div>
