@@ -9,6 +9,8 @@ import { getAudioDurationInSeconds } from '@remotion/media-utils'
 import { makeStage } from './kit.js'
 // @ts-expect-error plain JS scenes
 import { S1, S2, S3, S4, S5, S6 } from './scenes.js'
+// @ts-expect-error plain JS scenes
+import { S7, S8, S9, S10, S11, S12A, S12B } from './scenes2.js'
 
 export const FPS = 30
 export const SLOW = 2 // user: planned times felt like 2x speed, so every scene plays at half speed
@@ -24,11 +26,11 @@ export const SCENES: Scene[] = [
   { secs: 2, vo: 'Арван долоо. Аав ээж давтлагад төллөө.', world: S4 },
   { secs: 1.5, vo: 'ЭЕШ-ийн өдөр.', world: S5 },
   { secs: 1.5, vo: 'Чи уналаа.', world: S6 },
-  { secs: 2, vo: 'Хүү минь... хэдэн оноо вэ?' },
-  { secs: 3, vo: 'Найзууд чинь тэнцсэн.' },
-  { secs: 3, vo: 'Солонгост хэлний бэлтгэл үү? Дахин ЭЕШ өгөх үү?' },
-  { secs: 5, vo: 'А. Аав зээл авлаа. Өдөр хичээл, шөнө аяга угаана.' },
-  { secs: 5, vo: 'Б. Чи үлдлээ. Найзуудын стори харангаа давтана.' },
+  { secs: 2, vo: 'Хүү минь... хэдэн оноо вэ?', world: S7 },
+  { secs: 3, vo: 'Найзууд чинь тэнцсэн.', world: S8 },
+  { secs: 3, vo: 'Солонгост хэлний бэлтгэл үү? Дахин ЭЕШ өгөх үү?', world: S9 },
+  { secs: 5, vo: 'А. Аав зээл авлаа. Өдөр хичээл, шөнө аяга угаана.', world: S10 },
+  { secs: 5, vo: 'Б. Чи үлдлээ. Найзуудын стори харангаа давтана.', world: S11 },
   { secs: 4, vo: 'Нэг хүү. Хоёр амьдрал. Чи алийг нь сонгох вэ?' },
   { secs: 3, vo: 'Ван ин три эм. А юу, Б юу? Коммент бич.' },
 ]
@@ -70,15 +72,17 @@ const Inner: React.FC<{ world: NonNullable<Scene['world']>; t: number; dur: numb
   const { gl, invalidate } = useThree()
   const r = useMemo(() => {
     const stage = makeStage(gl, world.stage)
-    // softer fill + stronger warm key + cool rim from behind, for more shape on the blocks
-    stage.hemi.intensity *= 0.6; stage.sun.intensity *= 1.25; stage.scene.environmentIntensity *= 0.6; stage.sun.position.set(-26, 26, 10); stage.sun.shadow.camera.left = -22; stage.sun.shadow.camera.right = 22; stage.sun.shadow.camera.top = 22; stage.sun.shadow.camera.bottom = -26; stage.sun.shadow.camera.updateProjectionMatrix(); stage.sun.color.set('#ffe6c4')
-    const rim = new THREE.DirectionalLight('#cfe2ff', 1.1); rim.position.set(6, 14, -22); stage.scene.add(rim)
+    // cinematic light: low warm key from the side, dim cool fill, strong cool rim from behind, graded in the post pass
+    stage.hemi.intensity *= 0.42; stage.hemi.color.set('#cfe0ff'); stage.sun.intensity *= 1.35; stage.sun.color.set('#ffcf98'); stage.scene.environmentIntensity *= 0.45
+    stage.sun.position.set(-26, 20, 12); Object.assign(stage.sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -26 }); stage.sun.shadow.camera.updateProjectionMatrix()
+    const rim = new THREE.DirectionalLight('#9cc4ff', 1.6); rim.position.set(10, 12, -24); stage.scene.add(rim)
+    stage.final.uniforms.grade.value = 1
     if (!getRemotionEnvironment().isRendering) stage.sun.shadow.mapSize.set(1024, 1024) // lighter preview in Studio
     return { stage, draw: world.make(stage, dur) }
   }, [gl, world, dur])
   const tRef = useRef(t); tRef.current = t
   useEffect(() => { invalidate() }, [t, invalidate]) // Studio: draw only when the frame changes, not 60x a second
-  useFrame(() => { r.draw(tRef.current); r.stage.render() }, 1)
+  useFrame(() => { r.stage.final.uniforms.seed.value = Math.floor(tRef.current * 30) % 97; r.draw(tRef.current); r.stage.render() }, 1)
   return null
 }
 const World: React.FC<{ world: NonNullable<Scene['world']>; dur: number; k: number; style?: React.CSSProperties }> = ({ world, dur, k, style }) => {
@@ -147,6 +151,73 @@ const Fail: React.FC<{ k: number }> = ({ k }) => {
   )
 }
 
+
+// ------------------------------------------------------------ 9: the two choice cards
+const Choice: React.FC<{ k: number }> = ({ k }) => {
+  const f = useCurrentFrame() * k
+  const card = (i: number, letter: string, text: string, color: string) => {
+    const at = 6 + i * 22, s = interpolate(f - at, [0, 6, 10], [0.6, 1.06, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+    const pick = Math.sin(f / 30 * 2.2) * (i ? -1 : 1) > 0.3 // glows with the side he looks at
+    return (
+      <div style={{ position: 'absolute', left: 40, width: 770, top: 250 + i * 250, height: 210, borderRadius: 36, background: '#fff', border: `8px solid ${pick ? color : '#111'}`, boxShadow: `0 12px 0 #111${pick ? `, 0 0 50px ${color}` : ''}`, display: 'flex', alignItems: 'center', gap: 28, padding: '0 30px', transform: `scale(${s})`, opacity: f > at ? 1 : 0 }}>
+        <div style={{ width: 130, height: 130, borderRadius: 30, background: color, color: '#fff', fontFamily: FONT, fontWeight: 900, fontSize: 96, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{letter}</div>
+        <div style={{ fontFamily: FONT, fontWeight: 900, fontSize: 54, lineHeight: 1.05, color: '#111' }}>{text}</div>
+      </div>
+    )
+  }
+  return <>{card(0, 'А', 'Солонгост хэлний бэлтгэл', '#2f7be0')}{card(1, 'Б', 'Дахин ЭЕШ өгөх', '#e8392f')}</>
+}
+
+// ------------------------------------------------------------ 12: split screen, two lives side by side
+const Split: React.FC<{ dur: number; k: number }> = ({ dur, k }) => (
+  <>
+    <World world={S12A} dur={dur} k={k} style={{ position: 'absolute', inset: 0, clipPath: 'inset(0 50% 0 0)', filter: 'saturate(1.08)' }} />
+    <World world={S12B} dur={dur} k={k} style={{ position: 'absolute', inset: 0, clipPath: 'inset(0 0 0 50%)', filter: 'saturate(1.08)' }} />
+    <div style={{ position: 'absolute', left: 536, top: 0, width: 8, height: 1920, background: '#fff', boxShadow: '0 0 30px rgba(0,0,0,.6)' }} />
+    {(['А', 'Б'] as const).map((l, i) => (
+      <div key={l} style={{ position: 'absolute', top: 260, left: i ? 570 : 380, width: 130, height: 130, borderRadius: 30, background: i ? '#e8392f' : '#2f7be0', border: '6px solid #111', color: '#fff', fontFamily: FONT, fontWeight: 900, fontSize: 90, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{l}</div>
+    ))}
+  </>
+)
+
+// ------------------------------------------------------------ 13: end card
+const EndCard: React.FC<{ k: number }> = ({ k }) => {
+  const f = useCurrentFrame() * k
+  const pop = (at: number) => interpolate(f - at, [0, 6, 10], [0.5, 1.08, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+  return (
+    <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 40% 40%, #23263a 0%, #0c0d12 75%)' }}>
+      <Img src={staticFile('logo.png')} style={{ position: 'absolute', left: SAFE_CX - 260, top: 260, width: 520, height: 520, transform: `scale(${pop(0)})` }} />
+      <div style={{ position: 'absolute', left: SAFE_CX - 260, width: 520, top: 790, textAlign: 'center', fontFamily: FONT, fontWeight: 900, fontSize: 44, color: '#e09a62', opacity: f > 8 ? 1 : 0 }}>линк bio-д</div>
+      <div style={{ position: 'absolute', left: SAFE_CX - 380, width: 760, top: 880, textAlign: 'center', fontFamily: FONT, fontWeight: 900, fontSize: 210, lineHeight: 1, transform: `scale(${pop(12)})` }}>
+        <span style={{ color: '#4b93ff' }}>А</span><span style={{ color: '#fff' }}> / </span><span style={{ color: '#ff4b4b' }}>Б</span>
+      </div>
+    </AbsoluteFill>
+  )
+}
+
+
+// ------------------------------------------------------------ 11: friends' story on his phone (B path, 1.5-3 s planned)
+const StoryPhone: React.FC<{ k: number }> = ({ k }) => {
+  const t = useCurrentFrame() * k / FPS
+  if (t < 1.5 || t >= 3) return null
+  const u = (t - 1.5) / 1.5, rise = interpolate(u, [0, 0.15], [80, 0], { extrapolateRight: 'clamp' })
+  return (
+    <div style={{ position: 'absolute', left: SAFE_CX - 170, top: 240 + rise, width: 340, height: 620, borderRadius: 54, background: '#111', padding: 14, boxShadow: '0 30px 80px rgba(0,0,0,.6)' }}>
+      <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: 42, overflow: 'hidden', background: 'linear-gradient(170deg, #ff7eb3 0%, #7c4dff 55%, #1d1b4a 100%)' }}>
+        <div style={{ position: 'absolute', top: 18, left: 16, right: 16, display: 'flex', gap: 6 }}>
+          {[0, 1, 2].map((i) => <div key={i} style={{ flex: 1, height: 6, borderRadius: 3, background: 'rgba(255,255,255,.35)' }}><div style={{ width: `${clamp01(u * 3 - i) * 100}%`, height: 6, borderRadius: 3, background: '#fff' }} /></div>)}
+        </div>
+        <div style={{ position: 'absolute', top: 40, left: 18, display: 'flex', alignItems: 'center', gap: 12, fontFamily: FONT, fontWeight: 900, fontSize: 30, color: '#fff' }}>
+          <div style={{ width: 54, height: 54, borderRadius: 27, background: '#ffc928', border: '4px solid #fff' }} />{['Болд', 'Сараа', 'Тэмүүжин'][Math.min(2, Math.floor(u * 3))]}
+        </div>
+        <div style={{ position: 'absolute', top: 200, width: '100%', textAlign: 'center', fontFamily: FONT, fontWeight: 900, fontSize: 54, color: '#fff', lineHeight: 1.1 }}>{['Сөүл ✈', 'Анхны өдөр', 'Шинэ найзууд'][Math.min(2, Math.floor(u * 3))]}</div>
+        <div style={{ position: 'absolute', bottom: 40, left: 30, right: 30, height: 160, borderRadius: 24, background: 'rgba(255,255,255,.18)' }} />
+      </div>
+    </div>
+  )
+}
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
+
 const Placeholder: React.FC<{ n: number }> = ({ n }) => (
   <AbsoluteFill style={{ background: '#1c2030', alignItems: 'center', justifyContent: 'center' }}>
     <div style={{ ...OUTLINE, WebkitTextStroke: '0', fontSize: 60, opacity: 0.5, marginRight: 230 }}>Үзэгдэл {n} · удахгүй</div>
@@ -164,10 +235,12 @@ export const Eesh: React.FC<Props> = ({ durs }) => {
         const k = (s.secs * FPS) / durs[i] // animation clock: planned seconds stretched over the real scene length
         return (
           <Sequence key={i} from={from} durationInFrames={durs[i]} name={`${i + 1}. ${s.vo}`}>
-            {s.world ? <World world={s.world} dur={durs[i] / FPS} k={k} style={{ filter: i === 5 ? 'saturate(.25) contrast(1.1)' : 'saturate(1.12) contrast(1.12) brightness(.97)' }} /> : <Placeholder n={i + 1} />}
+            {i === 11 ? <Split dur={durs[i] / FPS} k={k} /> : i === 12 ? <EndCard k={k} /> : s.world ? <World world={s.world} dur={durs[i] / FPS} k={k} style={{ filter: i === 5 ? 'saturate(.25) contrast(1.1)' : 'saturate(1.08)' }} /> : <Placeholder n={i + 1} />}
             {i === 0 && <Sequence durationInFrames={Math.ceil(16 / k)}><StartScreen k={k} /></Sequence>}
             {i === 0 && <Flash at={14} len={8} k={k} />}
             {i === 5 && <Fail k={k} />}
+            {i === 8 && <Choice k={k} />}
+            {i === 10 && <StoryPhone k={k} />}
             <Caption text={s.vo} frames={durs[i]} />
           </Sequence>
         )

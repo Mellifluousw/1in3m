@@ -19,10 +19,33 @@ export const mom = () => makeKid(MOM)
 export const dad = () => makeKid(DAD)
 
 // blinking: every face with dot eyes gets a closed-eye twin
+export { face, walk, look, sign, blinking }
 for (const k of Object.keys(FACES)) if (FACES[k].eyes === 'dot') FACES[k + '_b'] = { ...FACES[k], eyes: 'closed' }
 const blinking = (t, seed = 0) => ((t + seed * 0.77) % 2.3) > 2.16
 const face = (name, t, seed) => (FACES[name].eyes === 'dot' && blinking(t, seed) ? name + '_b' : name)
 const walk = (t, speed = 9, f = 'happy', seed = 0) => ({ ...mix(POSES.stand(t, seed), POSES.run(t * speed + seed), 0.6), lean: 5, face: face(f, t, seed) })
+
+
+// ------------------------------------------------------------ detail helpers
+export const pen = (K, color = '#2f6bb0') => { const g = group(K.elbowR, 0, -0.95, 0.35); add(g, tube(0.06, 0.9, { seg: 8 }), color, 0, 0, 0, 70, 0, 0); add(g, tube(0.065, 0.18, { seg: 8 }), '#ffffff', 0, 0.2, 0.42, 70, 0, 0); return g }
+export const lamp = (parent, x, y, z, { color = '#ffb565', power = 40, shade = '#2a2a2e', dist = 26 } = {}) => {
+  const g = group(parent, x, y, z); add(g, tube(0.03, 2.4), '#222', 0, 1.2, 0); add(g, tube(0.35, 0.8, { top: 0.9 > 0 ? 0.2 : 0.2, seg: 20 }), shade, 0, -0.2, 0)
+  add(g, ball(0.22), glowing(color, 2.2), 0, -0.55, 0).castShadow = false
+  const L = new THREE.PointLight(color, power, dist, 1.6); L.position.set(0, -0.8, 0); g.add(L); return g
+}
+export const aptBlock = (parent, x, z, { w = 12, h = 26, d = 8, color = '#d8c9b4', win = '#5a7088', yaw = 0 } = {}) => {
+  const g = group(parent, x, 0, z); g.rotation.y = yaw * D
+  const map = paint(256, Math.round(256 * h / w), (c, W, H) => { c.fillStyle = color; c.fillRect(0, 0, W, H); const cols = Math.round(w / 2), rows = Math.round(h / 2.6)
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const lit = ((i * 7 + j * 13) % 9) === 0; c.fillStyle = lit ? '#ffd58a' : win; c.fillRect(i * W / cols + W / cols * 0.2, j * H / rows + H / rows * 0.25, W / cols * 0.6, H / rows * 0.5); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0, j * H / rows, W, 3) } })
+  map.wrapS = THREE.RepeatWrapping; map.repeat.set(4, 1) // the block's u runs around all four sides
+  add(g, block(w, h, d, { r: 0.08 }), plastic('#ffffff', { map }), 0, h / 2, 0); add(g, block(w + 0.4, 0.5, d + 0.4, { r: 0.08 }), '#8c8478', 0, h + 0.2, 0); return g
+}
+export const flag = (parent, x, z, t0 = 0) => { const g = group(parent, x, 0, z); add(g, tube(0.12, 12), '#d8d8d8', 0, 6, 0); const f = group(g, 0, 10.8, 0)
+  const map = paint(300, 150, (c) => { c.fillStyle = '#c4272f'; c.fillRect(0, 0, 300, 150); c.fillStyle = '#015197'; c.fillRect(100, 0, 100, 150) })
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.8, 12, 1), new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: 0.8 })); m.position.x = 1.8; f.add(m)
+  return (t) => { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const u = (p.getX(i) + 1.8) / 3.6; p.setZ(i, Math.sin(u * 5 - t * 6 + t0) * 0.25 * u) } p.needsUpdate = true } }
+export const paper = (parent, x, y, z, yaw = 0) => { const g = group(parent, x, y, z); g.rotation.y = yaw * D; add(g, block(1.1, 0.03, 1.45, { r: 0.01, shade: 0 }), '#ffffff', 0, 0, 0)
+  for (let i = 0; i < 6; i++) add(g, block(0.8 - (i % 3) * 0.15, 0.01, 0.05, { r: 0.004, shade: 0 }), '#9aa3b0', -0.05, 0.02, -0.55 + i * 0.2); return g }
 
 const look = (cam, [px, py, pz, tx, ty, tz]) => { cam.position.set(px, py, pz); cam.lookAt(tx, ty, tz) }
 const sign = (parent, text, x, y, z, w, h, bg = '#ffffff', fg = INK) => {
@@ -36,11 +59,16 @@ const sign = (parent, text, x, y, z, w, h, bg = '#ffffff', fg = INK) => {
 
 // ------------------------------------------------------------ 1. Born: a baby pops up on a soft blanket in a warm room
 export const S1 = {
-  stage: { sky: '#f6e7cb' },
+  stage: { sky: '#3a3550', sun: 1.2 },
   make(stage) {
     const { scene, camera } = stage
-    makeRoom(scene, { back: -10, w: 22, d: 26, wall: '#fbe3d0', floor: '#e2b07e' })
-    PROPS.window(scene, -5, 6.5, -9.8)
+    makeRoom(scene, { back: -10, w: 22, d: 26, wall: '#e8c4a2', floor: '#b98352', lamps: 0 })
+    lamp(scene, 3.2, 7.4, 1.5, { power: 70 })
+    for (let i = 0; i < 9; i++) add(scene, tube(0.09, 3.2), '#f4efe6', -4 + i, 1.6, -2.4)
+    add(scene, block(9, 0.25, 0.3, { r: 0.08 }), '#f4efe6', 0, 3.25, -2.4)
+    const mobile = group(scene, 0, 6.2, 0.4); add(mobile, tube(0.03, 1.6), '#ddd', 0, 0.8, 0)
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, m = group(mobile, Math.cos(a) * 1.3, -0.5 - (i % 2) * 0.3, Math.sin(a) * 1.3); add(m, tube(0.015, 0.8), '#ddd', 0, 0.4, 0); add(m, ball(0.28), ['#ffc928', '#ff6f91', '#22c08b', '#7fb0ff'][i]) }
+    PROPS.shelf(scene, -6.5, -9.2, 0, 5)
     add(scene, block(9, 0.3, 7, { r: 0.15 }), '#ffffff', 0, 0.15, 0)            // blanket
     add(scene, block(8.4, 0.32, 6.4, { r: 0.15 }), '#8fd0ff', 0, 0.2, 0)
     for (let i = 0; i < 5; i++) add(scene, ball(0.22), ['#ffc928', '#ff6f91', '#22c08b', '#ff5040', '#2f7be0'][i], -3 + i * 1.5, 0.5, 2.6)
@@ -52,6 +80,7 @@ export const S1 = {
       baby.root.scale.setScalar(0.4 * Math.max(0.001, k))
       const happy = t > 0.95
       pose(baby, { ...POSES.sit(t), legL: [86, 22, 6], legR: [86, 22, 6], y: 0.36, x: 0, z: 0.4, armL: [60 + (happy ? 40 * Math.sin(t * 10) : 0), 30, 30], armR: [60 - (happy ? 40 * Math.sin(t * 10) : 0), 30, 30], head: [-6, 6 * Math.sin(t * 2), 0], face: happy ? face('happy', t) : 'shock' })
+      mobile.rotation.y = t * 0.6
       look(camera, [0, lerp(5.2, 4.4, smooth(0, 2, t)), lerp(10, 7, easeOut(t / 2)), 0, 1.4, 0])
     }
   },
@@ -67,11 +96,20 @@ export const S2 = {
     sign(scene, 'СУРГУУЛЬ', 0, 9.5, -11.8, 9, 1.6, '#2f6bb0', '#ffffff')
     PROPS.tree(scene, -11, -10, 1.2); PROPS.tree(scene, 11, -9, 1.1); PROPS.bush(scene, -7, -6); PROPS.bush(scene, 7, -6)
     PROPS.cloud(scene, -8, 22, -30, 1.4); PROPS.cloud(scene, 9, 25, -34, 1.2)
+    aptBlock(scene, -16, -30, { w: 14, h: 22 }); aptBlock(scene, 15, -32, { w: 12, h: 28, color: '#c9b8a6' })
+    const wave = flag(scene, 7.5, -8)
+    for (let i = -6; i <= 6; i++) if (Math.abs(i) > 1) { add(scene, block(0.25, 1.6, 0.25, { r: 0.05 }), '#e8e2d6', i * 1.6, 0.8, -6.5) }
+    add(scene, block(19, 0.2, 0.2, { r: 0.05 }), '#e8e2d6', 0, 1.3, -6.5)
+    const others = [makeKid({ skin: '#dca07a', shirt: '#ff6f91', skirt: '#3a3f55', hair: ['pony', '#1d1616'], pack: '#8d55ff' }), makeKid({ skin: '#e6ad84', shirt: '#22c08b', pants: '#2e3a5a', hair: ['short', '#1d1616'], pack: '#ffc928' })]
+    others.forEach((k) => { k.root.scale.setScalar(0.62); k.head.scale.setScalar(1.3); k.head.position.y = 0.63 * 1.3; scene.add(k.root) })
     const kid = temuulen(6, { pack: '#ff7a1a' }); scene.add(kid.root)
     kid.trunk.children.filter((m) => m.material && m.material.color && m.material.color.getHexString() === 'ff7a1a').forEach((m) => m.scale.multiplyScalar(1.25)) // extra-big backpack
     return (t) => {
       const x = lerp(3.5, -1.5, t / 1.5), z = lerp(2, -2, t / 1.5)
       pose(kid, { ...walk(t, 11, 'grin'), x, z, yaw: -125, head: [0, -60, 0] }) // heads for the door, turns his face to us
+      wave(t)
+      pose(others[0], { ...walk(t, 10, 'smile', 1), x: lerp(-1, -3, t / 1.5), z: lerp(-1, -4, t / 1.5), yaw: 180 })
+      pose(others[1], { ...walk(t, 10, 'happy', 2), x: lerp(-5, -4.2, t / 1.5), z: lerp(1, -2, t / 1.5), yaw: 160 })
       look(camera, [lerp(5, 4.2, t / 1.5), 2.2, lerp(13, 11, t / 1.5), 0, 5.2, -4])
     }
   },
@@ -83,7 +121,9 @@ export const S3 = {
   make(stage) {
     const { scene, camera } = stage
     makeStreet(scene, { road: 0.01, length: 80 })
-    PROPS.house(scene, -10, -20, 15, '#9ad0f5', '#b5413b'); PROPS.house(scene, 10, -22, -15, '#f4a3a3', '#5b4a8a')
+    aptBlock(scene, -14, -34, { w: 16, h: 24, yaw: 12 }); aptBlock(scene, 15, -36, { w: 14, h: 30, color: '#e0cfb2', yaw: -14 }); aptBlock(scene, 0, -52, { w: 22, h: 34, color: '#c7b39c' })
+    const sw = group(scene, -9, 0, -5); for (const x of [-2, 2]) add(sw, tube(0.12, 5.2), '#ff5040', x, 2.6, 0, 0, 0, x * 4); add(sw, tube(0.12, 4.6), '#ff5040', 0, 5.1, 0, 0, 0, 90); add(sw, block(1.4, 0.15, 0.6, { r: 0.05 }), '#ffc928', 0, 1.2, 0)
+    add(scene, block(4, 0.5, 4, { r: 0.15 }), '#e8d28a', 9, 0.25, -3)
     PROPS.tree(scene, -14, -6); PROPS.tree(scene, 14, -8, 1.2); PROPS.cloud(scene, 4, 24, -34, 1.5)
     const goal = group(scene, 0, 0, -9); for (const x of [-4, 4]) add(goal, tube(0.18, 4.4), '#ffffff', x, 2.2, 0); add(goal, tube(0.18, 8.2), '#ffffff', 0, 4.4, 0, 0, 0, 90)
     const kid = temuulen(12); scene.add(kid.root)
@@ -107,16 +147,20 @@ export const S3 = {
 
 // ------------------------------------------------------------ 4. Age 17: mom and dad count money for tutoring at the table
 export const S4 = {
-  stage: { sky: '#f3e3c6', sun: 1.6 },
+  stage: { sky: '#2b2a3a', sun: 0.9 },
   make(stage) {
     const { scene, camera } = stage
-    makeRoom(scene, { back: -9, w: 24, d: 26, wall: '#efe0f5', floor: '#c99566' })
-    PROPS.window(scene, 6, 6.8, -8.8); PROPS.shelf(scene, -6, -8.2) // sign hangs above it
+    makeRoom(scene, { back: -9, w: 24, d: 26, wall: '#c9b49c', floor: '#9c6b43', lamps: 0 })
+    lamp(scene, 0, 8.6, 0, { power: 110, dist: 30 }); PROPS.shelf(scene, -6, -8.2) // sign hangs above it
+    const cur = group(scene, 6, 0, -8.8); add(cur, block(5, 6, 0.1, { r: 0.04 }), '#1d2540', 0, 6.4, 0); for (const x of [-2.6, 2.6]) add(cur, block(1.2, 7, 0.3, { r: 0.1 }), '#8c3b3b', x, 6.2, 0.2)
+    const cal = group(scene, 1.6, 6.6, -8.8); add(cal, block(1.6, 2, 0.06, { r: 0.02 }), '#ffffff'); add(cal, block(1.6, 0.5, 0.07, { r: 0.02 }), '#c8323c', 0, 0.75, 0.01)
     const table = group(scene, 0, 0, 0)
     add(table, block(7, 0.3, 3.6, { r: 0.1 }), '#c98850', 0, 2.6, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) add(table, block(0.3, 2.5, 0.3, { r: 0.06 }), '#a8673a', a * 3.1, 1.25, b * 1.5)
     const bill = '#7cc576', billDark = '#4f9a56'
     const stacks = []
     for (let i = 0; i < 4; i++) { const g = group(table, -2.4 + i * 0.9, 2.75, 0.6 + (i % 2) * 0.3); for (let j = 0; j < 3 + i; j++) add(g, block(0.75, 0.07, 0.42, { r: 0.02, shade: 0 }), j % 2 ? bill : billDark, 0, j * 0.08, 0, 0, (j * 7) % 13 - 6); stacks.push(g) }
+    for (const x of [-2.6, 2.6]) { add(table, tube(0.22, 0.45, { top: 0.25 }), '#f4efe6', x, 2.98, -1); }
+    const book = group(table, 2.2, 2.78, 0.9); add(book, block(1.1, 0.12, 0.8, { r: 0.03 }), '#2f6bb0', 0, 0, 0, 0, 12)
     const flying = add(table, block(0.75, 0.05, 0.42, { r: 0.02, shade: 0 }), bill, 0, 3, 0)
     sign(scene, 'ДАВТЛАГА  ₮', -5, 5.6, -8.75, 4.4, 1.1, '#ffffff', '#c8323c')
     const M = mom(), F = dad(), T = temuulen(17); scene.add(M.root, F.root, T.root)
@@ -134,30 +178,33 @@ export const S4 = {
 // ------------------------------------------------------------ 5 + 6. Exam hall with a ticking clock; in 6 the camera snaps to his face for the FAIL
 function hall(stage, failScene) {
   const { scene, camera } = stage
-  makeRoom(scene, { back: -22, w: 28, d: 40, wall: '#e9eef2', floor: '#b8c4cf' })
+  makeRoom(scene, { back: -22, w: 28, d: 40, wall: '#d6dbe0', floor: '#8f9aa6', lamps: 2 })
+  for (const z of [-16, -8]) { PROPS.window(scene, -13.9, 6.5, z, 90); const beam = new THREE.Mesh(new THREE.PlaneGeometry(14, 4.2), new THREE.MeshBasicMaterial({ color: '#ffe2b0', transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.set(-7, 3.6, z); beam.rotation.set(-Math.PI / 2, 0, 0); beam.rotation.y = 0; beam.rotation.x = -Math.PI / 2 + 0.5; scene.add(beam) }
+  const proctor = makeKid({ skin: '#d9a078', shirt: '#4a4f66', pants: '#2e3240', shoes: '#222', hair: ['bob', '#1d1616'], glasses: '#222' }); scene.add(proctor.root)
   sign(scene, 'ЭЕШ 2026', -7, 10.2, -21.8, 9, 1.6, '#2f6bb0', '#ffffff')
   const clock = group(scene, -8.5, 6.2, -21.7); clock.scale.setScalar(2.2); PROPS.clock(clock, 0, 0, 0, 10, 0)
   const hand = group(clock, 0, 0, 0.18); add(hand, block(0.07, 0.75, 0.04, { r: 0.02, shade: 0 }), '#e8392f', 0, 0.3, 0)
   const R = rng(9), kids = []
   for (let row = 0; row < 3; row++) for (let col = 0; col < 4; col++) {
     const x = -7.5 + col * 5, z = -15 + row * 6
-    PROPS.desk(scene, x, z); PROPS.chair(scene, x, z - 1.7, 0, '#8f9bab')
+    PROPS.desk(scene, x, z, 0, { paper: false, pencil: null }); PROPS.chair(scene, x, z - 1.7, 0, '#8f9bab'); paper(scene, x + 0.2, 2.39, z + 0.1, (col * 17 + row * 5) % 14 - 7)
     if (row === 2 && col === 1) continue // Temuulen's seat
     const k = makeKid({ skin: ['#e6ad84', '#d99f76', '#f0c19a'][Math.floor(R() * 3)], shirt: ['#ffffff', '#ffc928', '#22c08b', '#ff6f91', '#8d55ff'][Math.floor(R() * 5)], pants: '#353a4d', hair: [['short', 'bob', 'pony', 'spiky'][Math.floor(R() * 4)], '#1d1616'] })
-    k.root.scale.setScalar(0.92); scene.add(k.root); kids.push([k, x, z - 1.6, R() * 6])
+    k.root.scale.setScalar(0.92); pen(k, ['#2f6bb0', '#222', '#e8392f'][Math.floor(R() * 3)]); scene.add(k.root); kids.push([k, x, z - 1.6, R() * 6])
   }
-  const T = temuulen(17); scene.add(T.root)
+  const T = temuulen(17); pen(T); scene.add(T.root)
   return (t) => {
+    pose(proctor, { ...walk(t, 6, 'focus', 4), x: lerp(6, 2, (t % 6) / 6), z: -19, yaw: -90 })
     hand.rotation.z = failScene ? -96 * D : -(90 + Math.floor(t) * 6 + 6 * clamp((t % 1) * 12)) * D // ticks once a second; frozen in the silence
     for (const [k, x, z, s] of kids) pose(k, { ...POSES.sit(t, s), x, z, y: 0.05, armL: [55, 4, 70], armR: [62 + 6 * Math.sin(t * 9 + s), 4, 60], head: [24, 0, 0], face: face('focus', t, s) })
     if (!failScene) {
-      pose(T, { ...POSES.sit(t), x: -2.5, z: -2.6, y: 0.05, armL: [55, 4, 70], armR: [60 + 4 * Math.sin(t * 11), 4, 64], head: [16 - 10 * smooth(0.6, 1, t), 0, 0], face: face(t < 0.8 ? 'focus' : 'worry', t) })
-      look(camera, [lerp(-0.5, -2.0, easeOut(t / 1.5)), lerp(8.4, 6.8, t / 1.5), lerp(12, 5.5, easeOut(t / 1.5)), -2, 4.1, -6])
+      pose(T, { ...POSES.sit(t), x: -2.5, z: -4.6, y: 0.05, armL: [55, 4, 70], armR: [60 + 4 * Math.sin(t * 11), 4, 64], head: [16 - 12 * smooth(0.6, 1, t), 0, 0], face: face(t < 0.8 ? 'focus' : 'worry', t) })
+      look(camera, [lerp(-0.5, -2.2, easeOut(t / 1.5)), lerp(8.6, 7.0, t / 1.5), lerp(10, 3.6, easeOut(t / 1.5)), -2.4, 4.0, -7.5])
     } else {
       const hit = 0.22 // the FAIL lands here
-      pose(T, { ...POSES.sit(t), x: -2.5, z: -2.6, y: 0.05, armL: [55, 4, 70], armR: [55, 4, 70], lean: -6 * wobble(t - hit, 12, 5), head: [-8, 0, 0], face: t < hit ? 'worry' : 'shock' })
+      pose(T, { ...POSES.sit(t), x: -2.5, z: -4.6, y: 0.05, armL: [55, 4, 70], armR: [55, 4, 70], lean: -6 * wobble(t - hit, 12, 5), head: [-8, 0, 0], face: t < hit ? 'worry' : 'shock' })
       const shake = 0.12 * wobble(t - hit, 30, 6)
-      look(camera, [-2.5 + shake, 5.0, lerp(3.4, 2.6, easeOut((t - hit) / 1.2)), -2.5, 4.55, -2.6])
+      look(camera, [-2.5 + shake, 5.6, lerp(1.6, 0.6, easeOut((t - hit) / 1.2)), -2.5, 4.7, -4.6])
     }
   }
 }

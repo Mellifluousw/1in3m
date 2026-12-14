@@ -1,0 +1,177 @@
+// ЭЕШ Reel scenes 7-13. Same kit and people as scenes.js. Neither path wins: A is hard but new, B is lonely but improving.
+import * as THREE from 'three'
+import { D, clamp, lerp, smooth, easeOut, back, block, ball, tube, add, group, paint, plastic, glowing, makeKid, pose, mix, POSES, PROPS, makeRoom, makeStreet, INK } from './kit.js'
+import { temuulen, mom, dad, pen, lamp, aptBlock, paper, face, walk, look, sign } from './scenes.js'
+
+const FONT = (px) => `900 ${px}px 'MontserratX'`
+const screen = (w, h, draw) => new THREE.MeshBasicMaterial({ map: paint(w, h, draw), color: new THREE.Color(1.15, 1.15, 1.15) })
+const talking = (t, base = 'talk') => (Math.floor(t * 9) % 2 ? base : 'worry')
+
+// home at night: warm pendant lamp, curtains, shelf (same flat as scene 4)
+function home(scene, { table = true } = {}) {
+  makeRoom(scene, { back: -9, w: 24, d: 26, wall: '#c9b49c', floor: '#9c6b43', lamps: 0 })
+  lamp(scene, 0, 8.6, 0, { power: 110, dist: 30 }); PROPS.shelf(scene, -6, -8.2)
+  const cur = group(scene, 6, 0, -8.8); add(cur, block(5, 6, 0.1, { r: 0.04 }), '#1d2540', 0, 6.4, 0); for (const x of [-2.6, 2.6]) add(cur, block(1.2, 7, 0.3, { r: 0.1 }), '#8c3b3b', x, 6.2, 0.2)
+  if (table) { const tb = group(scene, 0, 0, 0); add(tb, block(7, 0.3, 3.6, { r: 0.1 }), '#c98850', 0, 2.6, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) add(tb, block(0.3, 2.5, 0.3, { r: 0.06 }), '#a8673a', a * 3.1, 1.25, b * 1.5); return tb }
+}
+
+// ------------------------------------------------------------ 7. Close-up: his sad face, mom behind him asks
+export const S7 = {
+  stage: { sky: '#2b2a3a', sun: 0.9 },
+  make(stage) {
+    const { scene, camera } = stage
+    home(scene)
+    const T = temuulen(17), M = mom(); scene.add(T.root, M.root)
+    const phone = group(T.elbowR, 0, -0.95, 0.4); add(phone, block(0.5, 0.9, 0.08, { r: 0.05 }), '#222', 0, 0, 0, 70)
+    return (t) => {
+      pose(T, { ...POSES.sit(t), x: 0, z: 1.2, y: 0.1, armL: [50, 6, 60], armR: [70, 4, 80], head: [18 - 6 * smooth(1, 1.8, t), 0, 0], face: face(t < 1 ? 'sad' : 'worry', t) })
+      pose(M, { ...POSES.stand(t, 1), x: 2.3, z: -0.6, armL: [20, 8, 30], armR: [60, 10, 50], head: [14, -22, 4], face: face(talking(t), t, 2) })
+      if (t < 1) look(camera, [lerp(-0.6, -0.3, t), 5.0, lerp(7.4, 6.6, easeOut(t)), 0, 4.2, -0.4]) // his face
+      else look(camera, [lerp(2.9, 2.7, t - 1), 5.0, lerp(5.0, 4.2, easeOut(t - 1)), 2.3, 4.7, -0.6]) // close on mom's face
+    }
+  },
+}
+
+// ------------------------------------------------------------ 8. At home, laptop: universities and Korea; his friends passed
+export const S8 = {
+  stage: { sky: '#232338', sun: 0.8 },
+  make(stage) {
+    const { scene, camera } = stage
+    const tb = home(scene)
+    const lap = group(tb, 0, 2.75, 0.2); add(lap, block(3, 0.12, 2, { r: 0.05 }), '#c9ccd3', 0, 0, 0)
+    const lid = group(lap, 0, 0.06, -0.95); add(lid, block(3, 2, 0.1, { r: 0.05 }), '#c9ccd3', 0, 1, 0)
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.8), screen(560, 360, (g, W, H) => {
+      g.fillStyle = '#f4f6fb'; g.fillRect(0, 0, W, H); g.fillStyle = '#2f6bb0'; g.fillRect(0, 0, W, 54)
+      g.fillStyle = '#fff'; g.font = FONT(30); g.fillText('ИХ СУРГУУЛЬ · ТЭНЦСЭН', 20, 38)
+      const rows = [['МУИС', '✓'], ['ШУТИС', '✓'], ['СОЛОНГОС · Сөүл', '✈']]
+      rows.forEach(([a, b], i) => { g.fillStyle = i === 2 ? '#ffe3e3' : '#ffffff'; g.fillRect(16, 72 + i * 92, W - 32, 78); g.fillStyle = INK; g.font = FONT(32); g.fillText(a, 34, 122 + i * 92); g.fillStyle = i === 2 ? '#c8323c' : '#22a06b'; g.fillText(b, W - 70, 122 + i * 92) })
+      g.save(); g.translate(W - 120, 300); g.fillStyle = '#c8323c'; g.beginPath(); g.arc(0, 0, 26, Math.PI, 0); g.fill(); g.fillStyle = '#2f6bb0'; g.beginPath(); g.arc(0, 0, 26, 0, Math.PI); g.fill(); g.restore()
+    }))
+    scr.position.set(0, 1, 0.06); lid.add(scr); lid.rotation.x = -14 * D
+    const glow = new THREE.PointLight('#bcd6ff', 6, 6, 1.8); glow.position.set(0, 4, 1.6); tb.add(glow)
+    const T = temuulen(17); scene.add(T.root)
+    return (t) => {
+      pose(T, { ...POSES.sit(t), x: 0, z: 2.6, y: 0.1, yaw: 180, armL: [64, 6, 60], armR: [64 + 6 * Math.sin(t * 5), 6, 60], head: [16, 0, 0] })
+      if (t < 1.2) look(camera, [lerp(2.6, 2.0, t), 5.2, lerp(-4.6, -4.0, t), 0, 4.6, 2.2]) // his face lit by the screen
+      else { const k = easeOut((t - 1.2) / 1.8); look(camera, [lerp(2.9, 2.1, k), lerp(6.6, 5.8, k), lerp(6.2, 4.4, k), -0.2, 3.9, -0.7]) } // over his shoulder onto the screen
+    }
+  },
+}
+
+// ------------------------------------------------------------ 9. The choice: his face up close, thinking (cards are drawn on top in Eesh.tsx)
+export const S9 = {
+  stage: { sky: '#232338', sun: 0.8 },
+  make(stage) {
+    const { scene, camera } = stage
+    home(scene, { table: false })
+    const T = temuulen(17); scene.add(T.root)
+    return (t) => {
+      const turn = Math.sin(t * 2.2) // looks at A, then B
+      pose(T, { ...POSES.stand(t), x: 0, z: 0, armL: [10, 8, 20], armR: [80, 10, 110], head: [6, 26 * turn, 6 * turn], face: face(t < 1 ? 'focus' : t < 2 ? 'worry' : 'sideeye', t) })
+      look(camera, [0, lerp(6.0, 5.6, t / 3), lerp(6.6, 5.2, easeOut(t / 3)), 0, 4.3, 0])
+    }
+  },
+}
+
+// ------------------------------------------------------------ 10. Path A montage: airport, Seoul, class by day, dishes by night, a first friend
+function seoulBlock(parent, x, z, h, sign1, color) {
+  const b = aptBlock(parent, x, z, { w: 8, h, d: 6, color: '#4a4f66', win: '#20243a' })
+  const s = sign(parent, sign1, x, h * 0.55, z + 3.05, 5, 1.2, color, '#ffffff'); s.material = new THREE.MeshBasicMaterial({ map: s.material.map, color: new THREE.Color(1.6, 1.6, 1.6) })
+  return b
+}
+export const S10 = {
+  stage: { sky: '#9ccbea', shadow: [-30, 30, 30, -30] },
+  make(stage) {
+    const { scene, camera, sun } = stage
+    const T = temuulen(17); scene.add(T.root)
+    // set 0 airport (x 0)
+    const air = group(scene, 0, 0, 0); add(air, block(40, 0.4, 30, { r: 0.05, shade: 0 }), '#cfd6de', 0, -0.2, 0)
+    for (let i = -4; i <= 4; i++) add(air, block(0.4, 12, 0.4, { r: 0.05 }), '#8f9bab', i * 4, 6, -8)
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(36, 12), new THREE.MeshBasicMaterial({ color: '#bfe3ff' })); glass.position.set(0, 6, -8.3); air.add(glass)
+    const plane = group(air, 4, 4, -22); add(plane, block(18, 2.6, 2.6, { r: 1.2 }), '#ffffff'); add(plane, block(3, 0.3, 14, { r: 0.1 }), '#e8e8e8', 0, -0.3, 0); add(plane, block(1.6, 3, 0.3, { r: 0.1 }), '#2f6bb0', -8, 2, 0)
+    const bag = group(air, 1.6, 0, 1); add(bag, block(1.6, 2.2, 0.9, { r: 0.18 }), '#e8392f', 0, 1.3, 0); add(bag, tube(0.06, 1.2), '#333', 0, 2.9, 0); for (const x of [-0.5, 0.5]) add(bag, ball(0.14), '#222', x, 0.15, 0)
+    // set 1 Seoul at night (x 80)
+    const seoul = group(scene, 80, 0, 0); makeStreet(seoul, { road: 8, length: 60 })
+    seoulBlock(seoul, -10, -10, 22, '카페', '#ff3d7f'); seoulBlock(seoul, 10, -12, 28, '노래방', '#7c4dff'); seoulBlock(seoul, -11, -26, 30, '편의점', '#00b4d8'); seoulBlock(seoul, 11, -30, 34, '치킨', '#ff8c1a')
+    const tower = group(seoul, 0, 0, -60); add(tower, tube(0.6, 30, { top: 0.3 }), '#dfe6ee', 0, 15, 0); add(tower, ball(1.6), glowing('#ffe0a8', 1.4), 0, 26, 0)
+    // set 2 language class (x 160)
+    const cls = group(scene, 160, 0, 0); add(cls, block(24, 0.4, 24, { r: 0.05, shade: 0 }), '#c99566', 0, -0.2, 0); add(cls, block(24, 12, 0.4), '#e9e2d3', 0, 6, -8)
+    const board = sign(cls, '가 나 다 라', 0, 6.4, -7.7, 9, 3.2, '#2f5e46', '#ffffff')
+    PROPS.desk(cls, 0, -1); const mate = makeKid({ skin: '#f2c8a4', shirt: '#ff8c1a', pants: '#2e3240', hair: ['bob', '#3a2418'] }); cls.add(mate.root)
+    // set 3 kitchen at night (x 240)
+    const kit = group(scene, 240, 0, 0); add(kit, block(24, 0.4, 24, { r: 0.05, shade: 0 }), '#6e7a86', 0, -0.2, 0); add(kit, block(24, 12, 0.4), '#9aa7b2', 0, 6, -9)
+    add(kit, block(10, 2.8, 2.6, { r: 0.08 }), '#c9ccd3', 0, 1.4, -4.4); add(kit, block(3, 0.3, 1.8, { r: 0.1 }), '#5f6b78', 0, 2.82, -4.3)
+    for (let i = 0; i < 6; i++) add(kit, tube(0.7, 0.12, { seg: 24 }), '#ffffff', 2.6 + (i % 3) * 0.1, 2.9 + i * 0.13, -4.2)
+    for (let i = 0; i < 4; i++) add(kit, tube(0.6, 0.1, { seg: 24 }), '#e8eef4', -2.6, 2.9 + i * 0.12, -4.0)
+    lamp(kit, 0, 8.4, -3, { color: '#d8ecff', power: 60 })
+    // set 4 first friend (x 320), street at dusk
+    const fr = group(scene, 320, 0, 0); makeStreet(fr, { road: 8, length: 60 }); seoulBlock(fr, -10, -12, 24, '편의점', '#00b4d8'); seoulBlock(fr, 10, -14, 26, '카페', '#ff3d7f')
+    const friend = makeKid({ skin: '#c98b62', shirt: '#22c08b', pants: '#3a3f55', hair: ['curly', '#1d1414'], hat: ['cap', '#222831'] }); fr.add(friend.root)
+    const shots = [['#9ccbea', 0], ['#141a33', 80], ['#a8d8f0', 160], ['#0f1426', 240], ['#e8a274', 320]]
+    return (t) => {
+      const i = clamp(Math.floor(t), 0, 4), u = t - i, X = shots[i][1]
+      scene.background.set(shots[i][0]); sun.intensity = i === 1 || i === 3 ? 0.5 : 2.2
+      sun.position.set(X - 26, 20, 12); sun.target.position.set(X, 0, 0); sun.target.updateMatrixWorld()
+      T.root.visible = true
+      if (i === 0) { pose(T, { ...walk(u, 9, 'focus'), x: lerp(-2, 0.4, u), z: 1, yaw: 70, armR: [8, 30, 8] }); bag.position.x = lerp(-0.6, 1.8, u); look(camera, [X + 1, 5, 11 - u, X, 3.4, 0]) }
+      if (i === 1) { pose(T, { ...walk(u, 8, 'shock', 1), x: X, z: lerp(4, 0, u), yaw: 180, head: [-24, 0, 0] }); look(camera, [X + 3, 3 + u, 13, X, 9, -10]) }
+      if (i === 2) { pose(T, { ...POSES.sit(u), x: X - 1, z: -2.6, y: 0.05, armL: [55, 4, 70], armR: [62, 4, 60], face: face('focus', u) }); pose(mate, { ...POSES.sit(u, 2), x: 1.4, z: -2.6, y: 0.05, face: face('smile', u, 2) }); look(camera, [X + 0.5, 6.5, 8 - u, X, 4.2, -2]) }
+      if (i === 3) { pose(T, { ...POSES.stand(u), x: X, z: -6.4, armL: [60, 10, 40 + 20 * Math.sin(u * 14)], armR: [60, 10, 40 - 20 * Math.sin(u * 14)], head: [24, 0, 0], face: 'tired' }); look(camera, [X + 1.5, 6.2, 3.5 - u, X, 4, -5]) }
+      if (i === 4) {
+        const hi = smooth(0.4, 0.6, u)
+        pose(T, { ...mix(POSES.stand(u), { armR: [170, 10, 10] }, hi), x: X - 1.6, z: 0, yaw: 40, face: u > 0.55 ? 'happy' : face('soft', u) })
+        pose(friend, { ...mix(POSES.stand(u, 3), { armL: [170, 10, 10] }, hi), x: 1.6, z: 0, yaw: -40, face: u > 0.55 ? 'happy' : 'grin' })
+        look(camera, [X, 5.2, 10 - u * 1.5, X, 4.2, 0])
+      }
+    }
+  },
+}
+
+// ------------------------------------------------------------ 11. Path B montage: studying at home, friends' stories on the phone, mom brings tea, a better practice score
+export const S11 = {
+  stage: { sky: '#232338', sun: 0.8 },
+  make(stage) {
+    const { scene, camera } = stage
+    const tb = home(scene)
+    for (let i = 0; i < 5; i++) add(tb, block(1.4, 0.28, 1, { r: 0.04 }), ['#e84a5f', '#2aa7a0', '#f6b73c', '#4a7fe0', '#8d55ff'][i], -2.4, 2.9 + i * 0.29, -0.6, 0, i * 9 - 18)
+    paper(tb, 0.2, 2.78, 0.5, 8)
+    const score = group(tb, 1.6, 2.78, 0.2); const sp = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.1), screen(320, 220, (g, W, H) => { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = INK; g.font = FONT(30); g.fillText('СОРИЛ', 20, 44); g.fillStyle = '#9aa3b0'; g.font = FONT(44); g.fillText('520', 20, 120); g.fillStyle = '#22a06b'; g.font = FONT(64); g.fillText('→ 610', 110, 130) }))
+    sp.rotation.x = -Math.PI / 2; score.add(sp)
+    const cup = group(scene, 0, 0, 0); add(cup, tube(0.28, 0.5, { top: 0.32 }), '#f4efe6', 0, 0.25, 0)
+    const T = temuulen(17), M = mom(); pen(T); scene.add(T.root, M.root)
+    const phone = group(T.elbowL, 0, -0.95, 0.35); add(phone, block(0.55, 0.95, 0.08, { r: 0.06 }), '#222', 0, 0, 0, 70)
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.86), screen(120, 216, (g, W, H) => { const s = g.createLinearGradient(0, 0, 0, H); s.addColorStop(0, '#ff7eb3'); s.addColorStop(1, '#7c4dff'); g.fillStyle = s; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.font = FONT(18); g.fillText('Сөүл ✈', 14, 40); g.beginPath(); g.arc(60, 120, 30, 0, Math.PI * 2); g.fill() }))
+    st.position.set(0, 0.03, 0.05); st.rotation.x = -Math.PI / 2 + 20 * D; phone.add(st)
+    return (t) => {
+      const ph = t < 1.5 ? 0 : t < 3 ? 1 : t < 4 ? 2 : 3
+      phone.visible = false // the story itself is drawn as a phone overlay in Eesh.tsx
+      pose(T, { ...POSES.sit(t), x: 0, z: -1.8, y: 0.1, armL: ph === 1 ? [80, 8, 70] : [55, 4, 70], armR: [62 + 5 * Math.sin(t * 10), 4, 60], head: [ph === 1 ? 26 : 20, ph === 2 ? 30 : 0, 0], face: face(ph === 0 ? 'focus' : ph === 1 ? 'sad' : ph === 2 ? 'soft' : 'smile', t) })
+      const mk = smooth(3, 3.7, t)
+      const out = smooth(3.75, 4.15, t); M.root.visible = t > 2.9 && t < 4.15; pose(M, { ...walk(t, 7, 'soft', 1), x: lerp(5, 1.4, mk) + out * 4, z: lerp(1, -0.4, mk), yaw: -110, armR: [80, 6, 40] })
+      cup.position.set(lerp(4.6, 0.3, mk), 2.75 + (t < 3.7 ? 1.3 : 0), lerp(1.4, 0.9, mk)); cup.visible = t > 2.9
+      const cams = [[2.5, 7.2, 8.5, 0, 4, -1.6], [0.4, 5.4, 3.6, 0, 4.4, -1.8], [4, 7, 7.5, 0.6, 4.4, -1], [1.8, 6.6, 1.6, 1.6, 2.8, 0.15]]
+      const c = cams[ph], push = (t - [0, 1.5, 3, 4][ph]) * 0.3
+      look(camera, [c[0], c[1], c[2] - push, c[3], c[4], c[5]])
+    }
+  },
+}
+
+// ------------------------------------------------------------ 12. Split screen: each half is its own world; the two Temuulens turn to each other
+export const S12A = {
+  stage: { sky: '#141a33', sun: 0.6 },
+  make(stage) {
+    const { scene, camera } = stage
+    makeStreet(scene, { road: 8, length: 60 }); seoulBlock(scene, -9, -12, 24, '카페', '#ff3d7f'); seoulBlock(scene, 9, -14, 30, '노래방', '#7c4dff')
+    const T = temuulen(17); scene.add(T.root)
+    return (t) => { pose(T, { ...POSES.stand(t), x: 0, z: 0, yaw: lerp(0, 60, smooth(0.8, 1.8, t)), face: face('soft', t) }); look(camera, [1.4, 5.2, 9, 1.4, 4.4, 0]) }
+  },
+}
+export const S12B = {
+  stage: { sky: '#232338', sun: 0.8 },
+  make(stage) {
+    const { scene, camera } = stage
+    home(scene)
+    const T = temuulen(17); scene.add(T.root)
+    return (t) => { pose(T, { ...POSES.stand(t, 1), x: 0, z: 3, yaw: lerp(0, -60, smooth(0.8, 1.8, t)), face: face('soft', t, 1) }); look(camera, [-1.4, 5.2, 12, -1.4, 4.4, 3]) }
+  },
+}

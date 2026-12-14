@@ -47,14 +47,22 @@ function makeStage(renderer, { sky = '#bfe3ff', sunFrom = [-8, 22, 17], sun = 1.
   const q = [mk(4), mk(4), mk(10), mk(10)];
   const vs = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }';
   const pass = (fs, u) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: 'varying vec2 v; uniform sampler2D a, b, c; uniform vec2 d; uniform float k;' + fs, uniforms: u, depthTest: false, depthWrite: false });
-  const U = () => ({ a: { value: null }, b: { value: null }, c: { value: null }, d: { value: new THREE.Vector2() }, k: { value: glow } });
+  const U = () => ({ a: { value: null }, b: { value: null }, c: { value: null }, d: { value: new THREE.Vector2() }, k: { value: glow }, grade: { value: 0 }, seed: { value: 0 } });
   const bright = pass('void main(){ vec3 x = texture2D(a, v).rgb; float m = max(x.r, max(x.g, x.b)); gl_FragColor = vec4(min(x, vec3(4.)) * smoothstep(1.25, 2.2, m), 1.); }', U());
   const blur = pass('void main(){ vec3 s = vec3(0.); float w = 0.; for (int i = -6; i <= 6; i++) { float g = exp(-float(i * i) / 14.); s += texture2D(a, v + d * float(i)).rgb * g; w += g; } gl_FragColor = vec4(s / w, 1.); }', U());
   const final = pass(`vec3 enc(vec3 x){ return mix(x * 12.92, 1.055 * pow(x, vec3(1. / 2.4)) - .055, step(.0031308, x)); }
+    uniform float grade, seed;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed) * 43758.5453); }
     void main(){ vec3 x = texture2D(a, v).rgb + (texture2D(b, v).rgb * .5 + texture2D(c, v).rgb * .75) * k;
       x = mix(x, .8 + .2 * (1. - exp(-(x - .8) / .2 * .62)) , step(.8, x));
-      vec2 q = v - .5; x *= 1. - .22 * dot(q, q);
-      gl_FragColor = vec4(enc(clamp(x, 0., 1.)), 1.); }`, U());
+      vec2 q = v - .5; x *= 1. - mix(.22, .9, grade) * dot(q, q);
+      vec3 s = enc(clamp(x, 0., 1.));
+      // cinematic grade (ЭЕШ reel): S-curve contrast, teal shadows, warm highlights, a little grain
+      vec3 c2 = s * s * (3. - 2. * s); s = mix(s, c2, .55 * grade);
+      float l = dot(s, vec3(.299, .587, .114));
+      s += grade * (vec3(-.035, .01, .04) * (1. - l) + vec3(.045, .015, -.035) * l);
+      s += grade * (h(v * 1080.) - .5) * .035;
+      gl_FragColor = vec4(clamp(s, 0., 1.), 1.); }`, U());
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), final); quad.frustumCulled = false;
   const ps = new THREE.Scene(); ps.add(quad); const pc = new THREE.Camera();
   const run = (m, to, a, b, c, dx = 0, dy = 0) => { quad.material = m; m.uniforms.a.value = a; m.uniforms.b.value = b; m.uniforms.c.value = c; m.uniforms.d.value.set(dx, dy); renderer.setRenderTarget(to); renderer.render(ps, pc); };
@@ -66,7 +74,7 @@ function makeStage(renderer, { sky = '#bfe3ff', sunFrom = [-8, 22, 17], sun = 1.
     run(blur, q[3], q[2].texture, null, null, 16 / W, 0); run(blur, q[2], q[3].texture, null, null, 0, 16 / H);
     run(final, null, rt.texture, q[0].texture, q[2].texture);
   };
-  return { renderer, scene, camera, sun: sunL, hemi: hemiL, render };
+  return { renderer, scene, camera, sun: sunL, hemi: hemiL, render, final };
 }
 
 // ------------------------------------------------------------ shapes and plastic
@@ -139,6 +147,10 @@ const FACES = {   // eyes, brow tilt (+ is angry), brow lift, mouth, look [x, y]
   awkward: { eyes: 'dot', brow: -18, lift: 20, mouth: 'teeth', look: [-30, 12] },
   blink: { eyes: 'closed', brow: 0, lift: 0, mouth: 'smile' },
   dizzy: { eyes: 'x', brow: -8, lift: 18, mouth: 'tongue' },
+  sad: { eyes: 'dot', brow: -24, lift: 8, mouth: 'frown', look: [0, 10] },
+  tired: { eyes: 'closed', brow: -12, lift: 2, mouth: 'line' },
+  talk: { eyes: 'dot', brow: -18, lift: 12, mouth: 'o' },
+  soft: { eyes: 'dot', brow: -10, lift: 6, mouth: 'side' },
 };
 function faceTexture(name, o = {}) {
   return once('f' + name + JSON.stringify(o), () => paint(640, 360, (g) => {
@@ -168,6 +180,7 @@ function faceTexture(name, o = {}) {
       g.strokeStyle = INK; g.lineWidth = 10; g.stroke(m);
     };
     if (f.mouth === 'smile') line([[mx - 54, my - 12], [mx, my + 34, mx + 54, my - 12]], 12);
+    if (f.mouth === 'frown') line([[mx - 48, my + 22], [mx, my - 16, mx + 48, my + 22]], 12);
     if (f.mouth === 'side') line([[mx - 50, my + 6], [mx - 10, my + 18, mx + 40, my - 8]], 12);
     if (f.mouth === 'line') line([[mx - 34, my + 4], [mx + 34, my + 4]], 12);
     if (f.mouth === 'wavy') line([[mx - 60, my + 8], [mx - 40, my - 20, mx - 20, my + 6], [mx, my + 30, mx + 20, my + 6], [mx + 40, my - 18, mx + 60, my + 8]], 12);
@@ -441,11 +454,11 @@ function chalkboard(parent, x, y, z, w, h, draw) {
 // a bright room, open towards the camera, with a plank floor (floor: null leaves it out). Walls get soft dark corners; returns { heat(k) } to light the walls from below (lava, fire)
 function makeRoom(scene, { w = 20, d = 40, h = 12.5, back = -20, wall = '#f6e7cb', ceiling = '#efe6d4', skirting = '#ffffff', lamps = 3, floor = '#dca873' } = {}) {
   const wallTex = (c, side) => paint(256, 256, (g) => { g.fillStyle = c; g.fillRect(0, 0, 256, 256); const sh = (x0, y0, x1, y1, a) => { const s = g.createLinearGradient(x0, y0, x1, y1); s.addColorStop(0, `rgba(112,80,52,${a})`); s.addColorStop(1, 'rgba(112,80,52,0)'); g.fillStyle = s; g.fillRect(0, 0, 256, 256); }; sh(0, 0, 0, 60, .26); sh(0, 256, 0, 206, .2); if (side !== 'r') sh(0, 0, 46, 0, .2); if (side !== 'l') sh(256, 0, 210, 0, .2); });
-  const g = group(scene), plane = (pw, ph, tex, x, y, z, rx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: tex, roughness: .9, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: rx > 0 ? .42 : rx < 0 ? 0 : .06 })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.receiveShadow = true; g.add(m); return m; };
+  const g = group(scene), plane = (pw, ph, tex, x, y, z, rx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: tex, roughness: .9, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: rx > 0 ? .12 : 0 })); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.receiveShadow = true; g.add(m); return m; };
   plane(w, h, wallTex(wall), 0, h / 2, back, 0, 0); plane(d, h, wallTex(wall, 'r'), -w / 2, h / 2, back + d / 2, 0, Math.PI / 2); plane(d, h, wallTex(wall, 'l'), w / 2, h / 2, back + d / 2, 0, -Math.PI / 2); plane(w, d, wallTex(ceiling), 0, h, back + d / 2, Math.PI / 2, 0);
   if (floor) { const tex = paint(512, 1024, (c) => { c.fillStyle = floor; c.fillRect(0, 0, 512, 1024); const r = rng(8); for (let i = 0; i < 16; i++) { c.fillStyle = `rgba(${r() > .5 ? '255,235,200' : '110,60,20'},${.04 + r() * .09})`; c.fillRect(i * 32, 0, 32, 1024); c.fillStyle = 'rgba(90,48,18,.28)'; c.fillRect(i * 32, 0, 2, 1024); c.fillRect(i * 32, Math.floor(r() * 1024), 32, 3); } }); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(w / 14, d / 28); plane(w, d, tex, 0, 0, back + d / 2, -Math.PI / 2, 0); }
   add(g, block(w, .7, .2, { r: .05 }), skirting, 0, .3, back + .1); for (const s of [-1, 1]) add(g, block(.2, .7, d, { r: .05 }), skirting, s * (w / 2 - .1), .3, back + d / 2);
-  for (let i = 0; i < lamps * 2; i++) { const x = (i % 2 ? 1 : -1) * w * .24, z = back + d * .12 + Math.floor(i / 2) * d * .2; const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2), glowing('#fffdf4', 1.35)); m.position.set(x, h - .1, z); m.rotation.x = Math.PI / 2; g.add(m); add(g, block(4, .14, 2.4, { r: .04 }), '#ffffff', x, h, z).castShadow = false; }
+  for (let i = 0; i < lamps * 2; i++) { const x = (i % 2 ? 1 : -1) * w * .24, z = back + d * .12 + Math.floor(i / 2) * d * .2; const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2), glowing('#fff3dc', 1.15)); m.position.set(x, h - .1, z); m.rotation.x = Math.PI / 2; g.add(m); add(g, block(4, .14, 2.4, { r: .04 }), '#ffffff', x, h, z).castShadow = false; }
   const hot = paint(8, 256, (c) => { const s = c.createLinearGradient(0, 0, 0, 256); s.addColorStop(0, 'rgba(0,0,0,1)'); s.addColorStop(.55, 'rgba(60,14,0,1)'); s.addColorStop(1, 'rgba(255,120,24,1)'); c.fillStyle = s; c.fillRect(0, 0, 8, 256); });
   const hm = new THREE.MeshBasicMaterial({ map: hot, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
   for (const [pw, x, z, ry] of [[w, 0, back + .25, 0], [d, -w / 2 + .25, back + d / 2, Math.PI / 2], [d, w / 2 - .25, back + d / 2, -Math.PI / 2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, 7), hm); m.position.set(x, 3.5, z); m.rotation.y = ry; m.renderOrder = 2; g.add(m); }
