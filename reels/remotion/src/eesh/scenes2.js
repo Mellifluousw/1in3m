@@ -53,7 +53,7 @@ export const S8 = {
     const T = temuulen(17); scene.add(T.root); PROPS.chair(scene, 0, 3.1, 180, '#7a4a2a')
     return (t) => {
       pose(T, { ...POSES.sit(t), x: 0, z: 3.0, y: 0.1, yaw: 180, armL: [64, 6, 60], armR: [64 + 6 * Math.sin(t * 5), 6, 60], head: [16, 0, 0] })
-      if (t < 1.2) look(camera, [lerp(2.6, 2.0, t), 5.2, lerp(-4.6, -4.0, t), 0, 4.6, 2.2]) // his face lit by the screen
+      if (t < 1.2) look(camera, [lerp(2.4, 1.8, t), 6.3, lerp(-4.2, -3.6, t), 0, 3.7, 3.0]) // his face lit by the screen
       else { const k = easeOut((t - 1.2) / 1.8); look(camera, [lerp(2.9, 2.1, k), lerp(6.6, 5.8, k), lerp(6.2, 4.4, k), -0.2, 3.9, -0.7]) } // over his shoulder onto the screen
     }
   },
