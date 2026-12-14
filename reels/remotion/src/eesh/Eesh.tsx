@@ -39,12 +39,12 @@ type Props = { durs: number[]; hasVoice: boolean[] } // frames per scene; which 
 export const defaultProps: Props = { durs: SCENES.map((s) => Math.round(s.secs * SLOW * FPS)), hasVoice: SCENES.map(() => false) }
 export const total = (p: Props) => p.durs.reduce((a, b) => a + b, 0)
 
-/** Fit each scene to its voice file (+0.15 s breath) when public/voice/NN.mp3 exists. */
+/** Scene = max(voice + 0.35 s, planned × SLOW): voice always fits, pace never faster than the user OK'd. */
 export const calcEesh: CalculateMetadataFunction<Props> = async () => {
   const got = await Promise.all(SCENES.map(async (s, i) => {
     try {
       const sec = await getAudioDurationInSeconds(staticFile(`voice/${String(i + 1).padStart(2, '0')}.mp3`))
-      return [Math.round((sec + 0.35) * FPS), true] as const
+      return [Math.round(Math.max(sec + 0.35, s.secs * SLOW) * FPS), true] as const
     } catch (_e) { return [Math.round(s.secs * SLOW * FPS), false] as const }
   }))
   const durs = got.map((g) => g[0])
