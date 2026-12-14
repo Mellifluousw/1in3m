@@ -11,7 +11,7 @@ const Root: React.FC = () => (
     <Composition id="Reel" component={Reel} width={1080} height={1920} fps={FPS} durationInFrames={duration(LIFE)} defaultProps={{ story: LIFE }} />
     <Composition id="Brick" component={BrickReel} width={1080} height={1920} fps={30} durationInFrames={BRICK_LEN} />
     <Composition id="Film" component={Film} width={1080} height={1920} fps={30} durationInFrames={FILM_LEN} />
-    <Composition id="Eesh" component={Eesh} width={1080} height={1920} fps={EFPS} durationInFrames={1680} defaultProps={{ durs: [96, 72, 72, 96, 72, 72, 96, 144, 144, 240, 240, 192, 144] }} calculateMetadata={calcEesh} />
+    <Composition id="Eesh" component={Eesh} width={1080} height={1920} fps={EFPS} durationInFrames={1680} defaultProps={{ durs: [96, 72, 72, 96, 72, 72, 96, 144, 144, 240, 240, 192, 144], hasVoice: [false, false, false, false, false, false, false, false, false, false, false, false, false] }} calculateMetadata={calcEesh} />
   </>
 )
 

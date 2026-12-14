@@ -1,6 +1,6 @@
 // ЭЕШ Reel: 13 scenes, 1080x1920, 30 fps. Scene lengths come from public/voice/NN.mp3 when they exist, else the planned times.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { AbsoluteFill, Img, getRemotionEnvironment, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, Easing, CalculateMetadataFunction } from 'remotion'
+import { AbsoluteFill, Audio, Img, getRemotionEnvironment, Sequence, continueRender, delayRender, interpolate, staticFile, useCurrentFrame, Easing, CalculateMetadataFunction } from 'remotion'
 import { ThreeCanvas } from '@remotion/three'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -35,19 +35,20 @@ export const SCENES: Scene[] = [
   { secs: 3, vo: 'Ван ин три эм. А юу, Б юу? Коммент бич.' },
 ]
 
-type Props = { durs: number[] } // frames per scene
-export const defaultProps: Props = { durs: SCENES.map((s) => Math.round(s.secs * SLOW * FPS)) }
+type Props = { durs: number[]; hasVoice: boolean[] } // frames per scene; which scenes have public/voice/NN.mp3
+export const defaultProps: Props = { durs: SCENES.map((s) => Math.round(s.secs * SLOW * FPS)), hasVoice: SCENES.map(() => false) }
 export const total = (p: Props) => p.durs.reduce((a, b) => a + b, 0)
 
 /** Fit each scene to its voice file (+0.15 s breath) when public/voice/NN.mp3 exists. */
 export const calcEesh: CalculateMetadataFunction<Props> = async () => {
-  const durs = await Promise.all(SCENES.map(async (s, i) => {
+  const got = await Promise.all(SCENES.map(async (s, i) => {
     try {
       const sec = await getAudioDurationInSeconds(staticFile(`voice/${String(i + 1).padStart(2, '0')}.mp3`))
-      return Math.round((sec + 0.15) * FPS)
-    } catch (_e) { return Math.round(s.secs * SLOW * FPS) }
+      return [Math.round((sec + 0.35) * FPS), true] as const
+    } catch (_e) { return [Math.round(s.secs * SLOW * FPS), false] as const }
   }))
-  return { durationInFrames: durs.reduce((a, b) => a + b, 0), props: { durs } }
+  const durs = got.map((g) => g[0])
+  return { durationInFrames: durs.reduce((a, b) => a + b, 0), props: { durs, hasVoice: got.map((g) => g[1]) } }
 }
 
 const useFonts = () => {
@@ -77,7 +78,7 @@ const Inner: React.FC<{ world: NonNullable<Scene['world']>; t: number; dur: numb
     stage.sun.position.set(-26, 20, 12); Object.assign(stage.sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -26 }); stage.sun.shadow.camera.updateProjectionMatrix()
     const rim = new THREE.DirectionalLight('#9cc4ff', 1.6); rim.position.set(10, 12, -24); stage.scene.add(rim)
     stage.final.uniforms.grade.value = 1
-    if (!getRemotionEnvironment().isRendering) stage.sun.shadow.mapSize.set(1024, 1024) // lighter preview in Studio
+    if (!getRemotionEnvironment().isRendering) { stage.sun.shadow.mapSize.set(1024, 1024); stage.ao.enabled = false } // lighter preview in Studio; the MP4 keeps AO
     return { stage, draw: world.make(stage, dur) }
   }, [gl, world, dur])
   const tRef = useRef(t); tRef.current = t
@@ -224,7 +225,7 @@ const Placeholder: React.FC<{ n: number }> = ({ n }) => (
   </AbsoluteFill>
 )
 
-export const Eesh: React.FC<Props> = ({ durs }) => {
+export const Eesh: React.FC<Props> = ({ durs, hasVoice }) => {
   const ready = useFonts()
   if (!ready) return null
   let at = 0
@@ -242,9 +243,37 @@ export const Eesh: React.FC<Props> = ({ durs }) => {
             {i === 8 && <Choice k={k} />}
             {i === 10 && <StoryPhone k={k} />}
             <Caption text={s.vo} frames={durs[i]} />
+            {hasVoice?.[i] && <Audio src={staticFile(`voice/${String(i + 1).padStart(2, '0')}.mp3`)} />}
+            <Sfx i={i} k={k} dur={durs[i]} />
           </Sequence>
         )
       })}
+      <Music durs={durs} />
     </AbsoluteFill>
+  )
+}
+
+// ------------------------------------------------------------ sound: original music and SFX made by eesh_audio.py (synthesized, no third-party audio)
+const fx = (name: string) => staticFile(`eesh/${name}.wav`)
+const At: React.FC<{ f: number; src: string; vol?: number }> = ({ f, src, vol = 1 }) => <Sequence from={Math.max(0, Math.round(f))} durationInFrames={90}><Audio src={src} volume={vol} /></Sequence>
+const Sfx: React.FC<{ i: number; k: number; dur: number }> = ({ i, k, dur }) => {
+  const f = (planned: number) => planned * FPS / k // planned seconds -> frames in this scene
+  if (i === 0) return <><At f={0} src={fx('click')} vol={0.8} /><At f={f(0.5)} src={fx('pop')} vol={0.5} /></>
+  if (i === 4) return <>{Array.from({ length: Math.ceil(dur * k / FPS) }, (_, s) => <At key={s} f={f(s)} src={fx('tick')} vol={0.6} />)}</>
+  if (i === 5) return <At f={7 / k} src={fx('hit')} vol={0.9} />
+  if (i === 8) return <><At f={6 / k} src={fx('whoosh')} vol={0.5} /><At f={28 / k} src={fx('whoosh')} vol={0.5} /></>
+  if (i === 11) return <At f={0} src={fx('whoosh')} vol={0.5} />
+  if (i === 12) return <At f={0} src={fx('pop')} vol={0.5} />
+  return null
+}
+const Music: React.FC<{ durs: number[] }> = ({ durs }) => {
+  const a = durs.slice(0, 5).reduce((x, y) => x + y, 0), b = a + durs[5], end = durs.reduce((x, y) => x + y, 0)
+  const fade = (len: number, inn = 10, out = 20) => (f: number) => 0.16 * Math.min(1, f / inn, (len - f) / out)
+  return (
+    <>
+      <Sequence durationInFrames={a} name="music 1"><Audio loop src={fx('music1')} volume={fade(a, 1, 8)} /></Sequence>
+      {/* scene 6 is silent apart from the FAIL hit */}
+      <Sequence from={b} durationInFrames={end - b} name="music 2"><Audio loop src={fx('music2')} volume={fade(end - b, 30, 45)} /></Sequence>
+    </>
   )
 }
