@@ -1,6 +1,7 @@
 // ЭЕШ Reel scenes 1-6, built with the blocky kit. Each scene: { stage: makeStage options, make(stage, dur) => renderAt(t) }.
 // Everything is a function of t (seconds since the scene started), so any frame renders the same on its own.
 import * as THREE from 'three'
+import { keys, camKeys } from './acting.js'
 import { D, clamp, lerp, smooth, easeOut, back, wobble, rng, track, block, ball, tube, add, group, paint, plastic, glowing, FACES, makeKid, pose as rawPose, mix, POSES, PROPS, makeRoom, makeStreet, INK } from './kit.js'
 
 const FONT = "900 80px 'EeshFont'"
@@ -263,10 +264,28 @@ function hall(stage, failScene) {
       pose(T, { ...POSES.sit(t), x: -2.5, z: -4.75, y: seatY(), armL: [60, 3, 30], armR: [61 + 2 * Math.sin(t * 11), 3 + 2 * Math.sin(t * 7), 30], head: [16 - 12 * smooth(0.6, 1, t), 0, 0], face: face(t < 0.8 ? 'focus' : 'worry', t) })
       look(camera, [lerp(-0.5, -2.2, easeOut(t / 1.5)), lerp(7.6, 6.0, t / 1.5), lerp(10, 3.6, easeOut(t / 1.5)), -2.4, 3.0, -7.5])
     } else {
-      const hit = 0.22 // the FAIL lands here
-      pose(T, { ...POSES.sit(t), x: -2.5, z: -4.75, y: seatY(), armL: [64, 3, 30], armR: [64, 3, 30], lean: -6 * wobble(t - hit, 12, 5) + 3 * smooth(hit + 0.4, hit + 1.2, t), sq: 1 - 0.1 * wobble(t - hit, 16, 5) - 0.04 * smooth(hit + 0.4, hit + 1.2, t), head: [-8 + 14 * smooth(hit + 0.4, hit + 1.2, t), 0, 0], face: t < hit ? 'worry' : 'shock' })
-      const shake = 0.12 * wobble(t - hit, 30, 6)
-      look(camera, [-2.5 + shake, 4.6, lerp(1.6, 0.6, easeOut((t - hit) / 1.2)), -2.5, 3.7, -4.6])
+      // the take: lean in to read, a squash of dread, SNAP back with hands to his head, hold, then slump over the desk and sob
+      const SIT = { air: true, legL: [90, 2, 90], legR: [90, 2, 90], x: -2.5, z: -4.75, y: seatY() }
+      const p = keys(t, [
+        [0, { ...SIT, armL: [64, 3, 30], armR: [64, 3, 30], lean: 4, head: [14, 0, 0], face: 'worry' }],
+        [0.17, { ...SIT, armL: [60, 4, 36], armR: [60, 4, 36], lean: 14, sq: 0.9, head: [26, 0, 0], face: 'worry' }, 'in'],
+        [0.3, { ...SIT, armL: [146, 36, 128], armR: [146, 36, 128], lean: -12, sq: 1.12, head: [-12, 0, 0], face: 'shock' }, 'snap'],
+        [0.6, { ...SIT, armL: [140, 32, 130], armR: [142, 34, 128], lean: -8, sq: 1.04, head: [-6, 0, 4], face: 'shock' }, 'ease'],
+        [0.95, { ...SIT, armL: [74, 12, 80], armR: [74, 12, 80], lean: 24, sq: 0.9, head: [34, 0, 0], face: 'sad' }, 'out'],
+        [1.5, { ...SIT, armL: [72, 12, 82], armR: [72, 12, 82], lean: 27, sq: 0.9, head: [36, 0, 5], face: 'sad' }],
+      ])
+      const sob = t > 1 ? Math.max(0, Math.sin(t * 15)) * 1.6 : 0
+      pose(T, { ...p, lean: p.lean + sob - 6 * wobble(t - 0.3, 12, 5), face: face(p.face, t) })
+      const shake = 0.14 * wobble(t - 0.3, 30, 6)
+      const c = camKeys(t, [
+        [0, [-2.5, 4.6, 1.8, -2.5, 3.7, -4.75]],
+        [0.25, [-2.5, 4.5, 1.3, -2.5, 3.7, -4.75], 'lin'],
+        [0.36, [-2.4, 4.3, -0.4, -2.5, 3.95, -4.75], 'snap'], // punch-in on the hit
+        [0.6, [-2.4, 4.3, -0.5, -2.5, 3.9, -4.75], 'lin'],
+        [1.05, [-1.4, 9.0, 2.6, -2.5, 2.6, -4.75], 'ease'],    // crane up and back: small and alone at his desk
+        [1.5, [-1.3, 9.4, 3.0, -2.5, 2.5, -4.75], 'lin'],    // crane up: small and alone at his desk
+      ])
+      look(camera, [c[0] + shake, c[1] + shake * 0.5, ...c.slice(2)])
     }
   }
 }

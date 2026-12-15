@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { D, clamp, lerp, smooth, easeOut, back, block, ball, tube, add, group, paint, plastic, glowing, makeKid, mix, POSES, PROPS, makeRoom, makeStreet, INK } from './kit.js'
 import { temuulen, mom, dad, pen, lamp, aptBlock, paper, face, look, sign, pose, hop, fog, go, seatY } from './scenes.js'
 import { wobble } from './kit.js'
+import { keys, camKeys, speak, plannedWords } from './acting.js'
 
 const FONT = (px) => `900 ${px}px 'EeshFont'`
 const screen = (w, h, draw) => new THREE.MeshBasicMaterial({ map: paint(w, h, draw), color: new THREE.Color(1.15, 1.15, 1.15) })
@@ -19,16 +20,44 @@ function home(scene, { table = true } = {}) {
 // ------------------------------------------------------------ 7. Close-up: his sad face, mom behind him asks
 export const S7 = {
   stage: { sky: '#2b2a3a', sun: 0.9 },
-  make(stage) {
+  make(stage, _dur, k = 0.625) {
     const { scene, camera } = stage
     home(scene, { table: false }); PROPS.chair(scene, 0, 1.1, 0, '#7a4a2a')
     const T = temuulen(17), M = mom(); scene.add(T.root, M.root)
     const phone = group(T.elbowR, 0, -0.95, 0.4); add(phone, block(0.5, 0.9, 0.08, { r: 0.05 }), '#222', 0, 0, 0, 70)
+    // ElevenLabs word timings of 07.mp3 (real seconds): Хүү минь... | хэдэн оноо вэ?
+    const W1 = plannedWords([[0.24, 0.4], [0.48, 0.95]], k), W2 = plannedWords([[1.36, 1.6], [1.68, 1.96], [2.0, 2.5]], k)
+    const SIT = { air: true, legL: [90, 2, 90], legR: [90, 2, 90], x: 0, z: 1.2, y: seatY() }
     return (t) => {
-      pose(T, { ...POSES.sit(t), x: 0, z: 1.2, y: seatY(), armL: [50, 6, 40], armR: [62, 4, 60], head: [18 - 6 * smooth(1, 1.8, t), 0, 0], face: face(t < 1 ? 'sad' : 'worry', t) })
-      pose(M, { ...POSES.stand(t, 1), x: 2.3, z: -1.0, armL: [20, 8, 30], armR: [60, 10, 50], head: [14, -22, 4], face: face(talking(t), t, 2) })
-      if (t < 1) look(camera, [lerp(-0.6, -0.3, t), 4.0, lerp(7.4, 6.6, easeOut(t)), 0, 3.2, -0.4]) // his face
-      else look(camera, [lerp(2.9, 2.7, t - 1), 5.0, lerp(4.6, 3.8, easeOut(t - 1)), 2.3, 4.7, -1.0]) // close on mom's face
+      // him: slumped on the phone; her voice makes him flinch, the phone drops out of sight, then the guilty side-eye
+      const p = keys(t, [
+        [0, { ...SIT, armL: [50, 6, 40], armR: [62, 4, 60], lean: 8, head: [20, 0, 0], face: 'sad' }],
+        [0.22, { ...SIT, armL: [50, 6, 40], armR: [64, 4, 62], lean: 9, head: [22, 0, 0], face: 'sad' }],
+        [0.34, { ...SIT, armL: [44, 10, 56], armR: [18, 14, 30], lean: -8, sq: 1.08, head: [-6, 24, 0], face: 'shock' }, 'snap'],
+        [0.62, { ...SIT, armL: [44, 10, 56], armR: [16, 14, 28], lean: -5, sq: 1.02, head: [-2, 26, 0], face: 'shock' }],
+        [0.9, { ...SIT, armL: [40, 8, 50], armR: [14, 12, 26], lean: 4, sq: 0.97, head: [8, 22, -4], face: 'awkward' }, 'out'],
+        [2, { ...SIT, armL: [40, 8, 50], armR: [14, 12, 26], lean: 6, sq: 0.96, head: [12, 20, -6], face: 'awkward' }],
+      ])
+      pose(T, { ...p, face: face(p.face, t) })
+      // her: walks in talking, plants her feet (lean back, then forward), hands together, then leans in with hands on hips
+      if (t < 0.42) pose(M, { ...go(clamp((t + 0.08) / 0.5), [5.6, -1.0], [3.0, -1.0]), face: speak('soft', t, W1, 2) })
+      else {
+        const m = keys(t, [
+          [0.42, { x: 3.0, z: -1.0, yaw: -40, lean: -8, armL: [10, 10, 20], armR: [10, 10, 20], head: [4, -10, 0], face: 'soft' }],
+          [0.6, { x: 3.0, z: -1.0, yaw: -12, lean: 5, armL: [46, 8, 104], armR: [46, 8, 104], head: [8, -16, 6], face: 'soft' }, 'snap'],
+          [0.82, { x: 3.0, z: -1.0, yaw: -12, lean: 4, armL: [44, 8, 106], armR: [44, 8, 106], head: [8, -16, 8], face: 'worry' }],
+          [1.0, { x: 3.0, z: -1.0, yaw: -8, lean: 10, sq: 0.97, armL: [-12, 36, 96], armR: [-12, 36, 96], head: [10, -18, 12], face: 'worry' }, 'snap'],
+          [2, { x: 3.0, z: -1.0, yaw: -8, lean: 11, sq: 0.97, armL: [-12, 36, 98], armR: [-12, 36, 98], head: [11, -18, 14], face: 'worry' }],
+        ])
+        pose(M, { ...m, face: speak(m.face, t, t < 0.8 ? W1 : W2, 2) })
+      }
+      look(camera, camKeys(t, [
+        [0, [0.9, 4.5, 8.6, 1.0, 3.4, -0.2]],
+        [1.0, [0.9, 4.3, 7.6, 1.0, 3.5, -0.2], 'lin'],
+        [1.0, [1.6, 4.9, 5.0, 3.0, 4.5, -1.0], 'cut'],
+        [1.14, [1.8, 4.9, 3.9, 3.0, 4.6, -1.0], 'snap'], // punch-in on her question
+        [2, [1.9, 4.9, 3.6, 3.0, 4.6, -1.0], 'lin'],
+      ]))
     }
   },
 }

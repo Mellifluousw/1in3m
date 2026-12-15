@@ -18,7 +18,7 @@ const FONT = "'EeshFont', sans-serif"
 // Text stays inside x 0..850 (right 230 px clear) and y 230..1440.
 const SAFE_CX = 425, SAFE_W = 790
 
-type Scene = { secs: number; vo: string; world?: { stage: object; make: (st: unknown, dur: number) => (t: number) => void } }
+type Scene = { secs: number; vo: string; world?: { stage: object; make: (st: unknown, dur: number, k?: number) => (t: number) => void } }
 export const SCENES: Scene[] = [
   { secs: 2, vo: 'Чи Тэмүүлэн болж төрлөө.', world: S1 },
   { secs: 1.5, vo: 'Зургаатай. Сургуульд орлоо.', world: S2 },
@@ -69,7 +69,7 @@ const useFonts = () => {
 }
 
 // ------------------------------------------------------------ 3D world: the kit renders through @remotion/three's renderer, with its own soft-light post pass
-const Inner: React.FC<{ world: NonNullable<Scene['world']>; t: number; dur: number }> = ({ world, t, dur }) => {
+const Inner: React.FC<{ world: NonNullable<Scene['world']>; t: number; dur: number; k: number }> = ({ world, t, dur, k }) => {
   const { gl, invalidate } = useThree()
   const r = useMemo(() => {
     const stage = makeStage(gl, world.stage)
@@ -79,18 +79,23 @@ const Inner: React.FC<{ world: NonNullable<Scene['world']>; t: number; dur: numb
     const rim = new THREE.DirectionalLight('#9cc4ff', 1.6); rim.position.set(10, 12, -24); stage.scene.add(rim)
     stage.final.uniforms.grade.value = 1
     if (!getRemotionEnvironment().isRendering) { stage.sun.shadow.mapSize.set(1024, 1024); stage.ao.enabled = false } // lighter preview in Studio; the MP4 keeps AO
-    return { stage, draw: world.make(stage, dur) }
-  }, [gl, world, dur])
+    return { stage, draw: world.make(stage, dur, k) }
+  }, [gl, world, dur, k])
   const tRef = useRef(t); tRef.current = t
+  const kRef = useRef(k); kRef.current = k
   useEffect(() => { invalidate() }, [t, invalidate]) // Studio: draw only when the frame changes, not 60x a second
-  useFrame(() => { r.stage.final.uniforms.seed.value = Math.floor(tRef.current * 30) % 97; setNow(tRef.current); r.draw(tRef.current); r.stage.render() }, 1)
+  useFrame(() => { r.stage.final.uniforms.seed.value = Math.floor(tRef.current * 30) % 97; setNow(tRef.current, kRef.current); r.draw(tRef.current); r.stage.render() }, 1)
   return null
 }
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 const World: React.FC<{ world: NonNullable<Scene['world']>; dur: number; k: number; style?: React.CSSProperties }> = ({ world, dur, k, style }) => {
-  const f = useCurrentFrame()
+  const f = useCurrentFrame(), n = Math.round(dur * FPS)
+  // whip-pan cut: the last 3 frames fly out to the left with a smear, the first 3 fly in from the right
+  const out = clamp01((f - (n - 4)) / 3), inn = clamp01(1 - f / 3), sw = out * out - inn * inn
+  const whip: React.CSSProperties = sw === 0 ? {} : { transform: `translateX(${-sw * 160}px) scaleX(${1 + Math.abs(sw) * 0.06})`, filter: `${style?.filter ?? ''} blur(${Math.abs(sw) * 16}px)` }
   return (
-    <ThreeCanvas width={1080} height={1920} flat linear frameloop="demand" gl={{ antialias: false, preserveDrawingBuffer: true }} style={style}>
-      <Inner world={world} t={f * k / FPS} dur={dur * k} />
+    <ThreeCanvas width={1080} height={1920} flat linear frameloop="demand" gl={{ antialias: false, preserveDrawingBuffer: true }} style={{ ...style, ...whip }}>
+      <Inner world={world} t={f * k / FPS} dur={dur * k} k={k} />
     </ThreeCanvas>
   )
 }
@@ -217,7 +222,6 @@ const StoryPhone: React.FC<{ k: number }> = ({ k }) => {
     </div>
   )
 }
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 
 const Placeholder: React.FC<{ n: number }> = ({ n }) => (
   <AbsoluteFill style={{ background: '#1c2030', alignItems: 'center', justifyContent: 'center' }}>
