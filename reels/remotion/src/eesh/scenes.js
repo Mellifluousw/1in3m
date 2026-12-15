@@ -281,9 +281,9 @@ function hall(stage, failScene) {
         [0, [-2.5, 4.6, 1.8, -2.5, 3.7, -4.75]],
         [0.25, [-2.5, 4.5, 1.3, -2.5, 3.7, -4.75], 'lin'],
         [0.36, [-2.4, 4.3, -0.4, -2.5, 3.95, -4.75], 'snap'], // punch-in on the hit
-        [0.6, [-2.4, 4.3, -0.5, -2.5, 3.9, -4.75], 'lin'],
-        [1.05, [-1.4, 9.0, 2.6, -2.5, 2.6, -4.75], 'ease'],    // crane up and back: small and alone at his desk
-        [1.5, [-1.3, 9.4, 3.0, -2.5, 2.5, -4.75], 'lin'],    // crane up: small and alone at his desk
+        [0.62, [-2.4, 4.3, -0.5, -2.5, 3.9, -4.75], 'lin'],
+        [0.62, [-1.2, 9.6, 3.2, -2.5, 2.5, -4.75], 'cut'],    // cut wide and high: small and alone at his desk
+        [1.5, [-1.4, 9.0, 2.4, -2.5, 2.6, -4.75], 'lin'],    // crane up: small and alone at his desk
       ])
       look(camera, [c[0] + shake, c[1] + shake * 0.5, ...c.slice(2)])
     }
