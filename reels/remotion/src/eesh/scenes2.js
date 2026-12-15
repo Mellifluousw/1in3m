@@ -1,7 +1,7 @@
 // ЭЕШ Reel scenes 7-13. Same kit and people as scenes.js. Neither path wins: A is hard but new, B is lonely but improving.
 import * as THREE from 'three'
 import { D, clamp, lerp, smooth, easeOut, back, block, ball, tube, add, group, paint, plastic, glowing, makeKid, mix, POSES, PROPS, makeRoom, makeStreet, INK } from './kit.js'
-import { temuulen, mom, dad, pen, lamp, aptBlock, paper, face, walk, look, sign, pose, hop, fog } from './scenes.js'
+import { temuulen, mom, dad, pen, lamp, aptBlock, paper, face, look, sign, pose, hop, fog, go, seatY } from './scenes.js'
 import { wobble } from './kit.js'
 
 const FONT = (px) => `900 ${px}px 'EeshFont'`
@@ -13,7 +13,7 @@ function home(scene, { table = true } = {}) {
   makeRoom(scene, { back: -9, w: 24, d: 26, wall: '#c9b49c', floor: '#9c6b43', lamps: 0 })
   lamp(scene, 0, 8.6, 0, { power: 110, dist: 30 }); PROPS.shelf(scene, -6, -8.2)
   const cur = group(scene, 6, 0, -8.8); add(cur, block(5, 6, 0.1, { r: 0.04 }), '#1d2540', 0, 6.4, 0); for (const x of [-2.6, 2.6]) add(cur, block(1.2, 7, 0.3, { r: 0.1 }), '#8c3b3b', x, 6.2, 0.2)
-  if (table) { const tb = group(scene, 0, 0, 0); add(tb, block(7, 0.3, 3.6, { r: 0.1 }), '#c98850', 0, 2.6, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) add(tb, block(0.3, 2.5, 0.3, { r: 0.06 }), '#a8673a', a * 3.1, 1.25, b * 1.5); return tb }
+  if (table) { const tb = group(scene, 0, -0.8, 0); add(tb, block(7.4, 0.3, 3.6, { r: 0.1 }), '#c98850', 0, 2.6, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) add(tb, block(0.3, 1.65, 0.3, { r: 0.06 }), '#a8673a', a * 3.45, 1.625, b * 1.5); return tb }
 }
 
 // ------------------------------------------------------------ 7. Close-up: his sad face, mom behind him asks
@@ -25,9 +25,9 @@ export const S7 = {
     const T = temuulen(17), M = mom(); scene.add(T.root, M.root)
     const phone = group(T.elbowR, 0, -0.95, 0.4); add(phone, block(0.5, 0.9, 0.08, { r: 0.05 }), '#222', 0, 0, 0, 70)
     return (t) => {
-      pose(T, { ...POSES.sit(t), x: 0, z: 1.2, y: 0.1, armL: [50, 6, 60], armR: [70, 4, 80], head: [18 - 6 * smooth(1, 1.8, t), 0, 0], face: face(t < 1 ? 'sad' : 'worry', t) })
+      pose(T, { ...POSES.sit(t), x: 0, z: 1.2, y: seatY(), armL: [50, 6, 40], armR: [62, 4, 60], head: [18 - 6 * smooth(1, 1.8, t), 0, 0], face: face(t < 1 ? 'sad' : 'worry', t) })
       pose(M, { ...POSES.stand(t, 1), x: 2.3, z: -1.0, armL: [20, 8, 30], armR: [60, 10, 50], head: [14, -22, 4], face: face(talking(t), t, 2) })
-      if (t < 1) look(camera, [lerp(-0.6, -0.3, t), 5.0, lerp(7.4, 6.6, easeOut(t)), 0, 4.2, -0.4]) // his face
+      if (t < 1) look(camera, [lerp(-0.6, -0.3, t), 4.0, lerp(7.4, 6.6, easeOut(t)), 0, 3.2, -0.4]) // his face
       else look(camera, [lerp(2.9, 2.7, t - 1), 5.0, lerp(4.6, 3.8, easeOut(t - 1)), 2.3, 4.7, -1.0]) // close on mom's face
     }
   },
@@ -49,11 +49,11 @@ export const S8 = {
     }))
     scr.position.set(0, 1, 0.06); lid.add(scr); lid.rotation.x = -14 * D
     const glow = new THREE.PointLight('#bcd6ff', 6, 6, 1.8); glow.position.set(0, 4, 1.6); tb.add(glow)
-    const T = temuulen(17); scene.add(T.root); PROPS.chair(scene, 0, 3.1, 180, '#7a4a2a')
+    const T = temuulen(17); scene.add(T.root); PROPS.chair(scene, 0, 2.55, 180, '#7a4a2a')
     return (t) => {
-      pose(T, { ...POSES.sit(t), x: 0, z: 3.0, y: 0.1, yaw: 180, armL: [64, 6, 60], armR: [64 + 6 * Math.sin(t * 5), 6, 60], head: [16, 0, 0] })
-      if (t < 1.2) look(camera, [lerp(2.4, 1.8, t), 6.3, lerp(-4.2, -3.6, t), 0, 3.7, 3.0]) // his face lit by the screen
-      else { const k = easeOut((t - 1.2) / 1.8); look(camera, [lerp(2.9, 2.1, k), lerp(6.6, 5.8, k), lerp(6.2, 4.4, k), -0.2, 3.9, -0.7]) } // over his shoulder onto the screen
+      pose(T, { ...POSES.sit(t), x: 0, z: 2.45, y: seatY(), yaw: 180, armL: [65, 0, 30], armR: [67 + 3 * Math.sin(t * 9), 0, 30], head: [16, 0, 0] })
+      if (t < 1.2) look(camera, [lerp(2.4, 1.8, t), 5.3, lerp(-4.7, -4.1, t), 0, 2.7, 2.45]) // his face lit by the screen
+      else { const k = easeOut((t - 1.2) / 1.8); look(camera, [lerp(2.9, 2.1, k), lerp(5.8, 5.0, k), lerp(5.8, 4.0, k), -0.2, 3.0, -0.7]) } // over his shoulder onto the screen
     }
   },
 }
@@ -98,7 +98,7 @@ export const S10 = {
     // set 2 language class (x 160)
     const cls = group(scene, 160, 0, 0); add(cls, block(24, 0.4, 24, { r: 0.05, shade: 0 }), '#c99566', 0, -0.2, 0); add(cls, block(24, 12, 0.4), '#e9e2d3', 0, 6, -8)
     const board = sign(cls, 'A B C D', 0, 6.4, -7.7, 9, 3.2, '#2f5e46', '#ffffff')
-    PROPS.desk(cls, 0, -1); const mate = makeKid({ skin: '#f2c8a4', shirt: '#ff8c1a', pants: '#2e3240', hair: ['bob', '#3a2418'] }); cls.add(mate.root)
+    for (const x of [-2.1, 2.1]) { PROPS.desk(cls, x, -1); PROPS.chair(cls, x, -2.85, 0, '#8f9bab') } const mate = makeKid({ skin: '#f2c8a4', shirt: '#ff8c1a', pants: '#2e3240', hair: ['bob', '#3a2418'] }); cls.add(mate.root)
     // set 3 kitchen at night (x 240)
     const kit = group(scene, 240, 0, 0); add(kit, block(24, 0.4, 24, { r: 0.05, shade: 0 }), '#6e7a86', 0, -0.2, 0); add(kit, block(24, 12, 0.4), '#9aa7b2', 0, 6, -9)
     add(kit, block(10, 2.8, 2.6, { r: 0.08 }), '#c9ccd3', 0, 1.4, -4.4); add(kit, block(3, 0.3, 1.8, { r: 0.1 }), '#5f6b78', 0, 2.82, -4.3)
@@ -114,9 +114,9 @@ export const S10 = {
       scene.background.set(shots[i][0]); if (!scene.fog) fog(scene, shots[i][0], 30, 120); scene.fog.color.set(shots[i][0]); sun.intensity = i === 1 || i === 3 ? 0.5 : 2.2
       sun.position.set(X - 26, 20, 12); sun.target.position.set(X, 0, 0); sun.target.updateMatrixWorld()
       T.root.visible = true
-      if (i === 0) { pose(T, { ...walk(u, 9, 'focus'), x: lerp(-2, 0.4, u), z: 1, yaw: 70, armL: [-25, 12, 8] }); bag.position.x = lerp(-2, 0.4, u) - 1.5; bag.rotation.z = -0.25; look(camera, [X + 1, 5, 11 - u, X, 3.4, 0]) }
-      if (i === 1) { pose(T, { ...walk(u, 8, 'shock', 1), x: X, z: lerp(4, 0, u), yaw: 180, head: [-24, 0, 0] }); look(camera, [X + 3, 3 + u, 13, X, 9, -10]) }
-      if (i === 2) { pose(T, { ...POSES.sit(u), x: X - 1, z: -2.6, y: 0.05, armL: [55, 4, 70], armR: [62, 4, 60], face: face('focus', u) }); pose(mate, { ...POSES.sit(u, 2), x: 1.4, z: -2.6, y: 0.05, face: face('smile', u, 2) }); look(camera, [X + 0.5, 6.5, 8 - u, X, 4.2, -2]) }
+      if (i === 0) { const g = go(u, [-4.6, 1], [0.6, 1]); pose(T, { ...g, armL: [-32, 6, 4], face: face('focus', u) }); bag.position.set(g.x - 1.9, 0, 2.6); bag.rotation.z = -0.25; look(camera, [X + g.x + 1.2, 5, 11.5 - u, X + g.x, 3.2, 0]) }
+      if (i === 1) { pose(T, { ...go(u, [X, 5], [X, 0.2]), head: [-24, 0, 0], face: 'shock' }); look(camera, [X + 3, 3 + u, 13, X, 9, -10]) }
+      if (i === 2) { pose(T, { ...POSES.sit(u), x: X - 2.1, z: -2.75, y: seatY(), armR: [60 + 2 * Math.sin(u * 11), 4, 30], face: face('focus', u) }); pose(mate, { ...POSES.sit(u, 2), x: 2.1, z: -2.75, y: seatY(), face: face('smile', u, 2) }); look(camera, [X + 0.5, 5.6, 9.5 - u, X, 3.0, -2]) }
       if (i === 3) { pose(T, { ...POSES.stand(u), x: X, z: -6.4, armL: [60, 10, 40 + 20 * Math.sin(u * 14)], armR: [60, 10, 40 - 20 * Math.sin(u * 14)], head: [24, 0, 0], face: 'tired' }); look(camera, [X + 1.5, 6.2, 3.5 - u, X, 4, -5]) }
       if (i === 4) {
         const wind = smooth(0.15, 0.4, u), hit = 0.5, jig = wobble(u - hit, 18, 6) // wind up, slap, recoil
@@ -135,7 +135,7 @@ export const S11 = {
   make(stage) {
     const { scene, camera } = stage
     const tb = home(scene)
-    for (let i = 0; i < 5; i++) add(tb, block(1.4, 0.28, 1, { r: 0.04 }), ['#e84a5f', '#2aa7a0', '#f6b73c', '#4a7fe0', '#8d55ff'][i], -2.4, 2.9 + i * 0.29, -0.6, 0, i * 9 - 18)
+    for (let i = 0; i < 5; i++) add(tb, block(1.4, 0.28, 1, { r: 0.04 }), ['#e84a5f', '#2aa7a0', '#f6b73c', '#4a7fe0', '#8d55ff'][i], -2.85, 2.9 + i * 0.29, -0.6, 0, i * 9 - 18)
     paper(tb, 0.2, 2.78, 0.5, 8)
     const score = group(tb, 1.6, 2.78, 0.2); const sp = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.1), screen(320, 220, (g, W, H) => { g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = INK; g.font = FONT(30); g.fillText('СОРИЛ', 20, 44); g.fillStyle = '#9aa3b0'; g.font = FONT(44); g.fillText('520', 20, 120); g.fillStyle = '#22a06b'; g.font = FONT(64); g.fillText('→ 610', 110, 130) }))
     sp.rotation.x = -Math.PI / 2; score.add(sp)
@@ -147,11 +147,13 @@ export const S11 = {
     return (t) => {
       const ph = t < 1.5 ? 0 : t < 3 ? 1 : t < 4 ? 2 : 3
       phone.visible = false // the story itself is drawn as a phone overlay in Eesh.tsx
-      pose(T, { ...POSES.sit(t), x: 0, z: -2.5, y: 0.1, armL: ph === 1 ? [80, 8, 70] : [55, 4, 70], armR: [62 + 5 * Math.sin(t * 10), 4, 60], head: [ph === 1 ? 26 : 20, ph === 2 ? 30 : 0, 0], face: face(ph === 0 ? 'focus' : ph === 1 ? 'sad' : ph === 2 ? 'soft' : 'smile', t) })
-      const mk = smooth(3, 3.7, t)
-      const out = smooth(3.75, 4.15, t); M.root.visible = t > 2.9 && t < 4.15; pose(M, { ...walk(t, 7, 'soft', 1), x: lerp(7, 4.2, mk) + out * 4, z: lerp(1, -0.6, mk), yaw: -100, armR: [80, 6, 40] })
-      cup.position.set(lerp(6.4, 0.3, mk), 2.75 + (t < 3.7 ? 1.3 : 0), lerp(1.2, 0.9, mk)); cup.visible = t > 2.9
-      const cams = [[2.5, 7.2, 8.5, 0, 4, -2.2], [0.4, 5.4, 3.2, 0, 4.4, -2.5], [4, 7, 7.5, 0.6, 4.4, -1], [1.8, 6.6, 1.6, 1.6, 2.8, 0.15]]
+      pose(T, { ...POSES.sit(t), x: 0, z: -2.45, y: seatY(), armL: ph === 1 ? [66, 4, 50] : [60, 3, 30], armR: [61 + 2 * Math.sin(t * 10), 3 + 2 * Math.sin(t * 7), 30], head: [ph === 1 ? 26 : 20, ph === 2 ? 30 : 0, 0], face: face(ph === 0 ? 'focus' : ph === 1 ? 'sad' : ph === 2 ? 'soft' : 'smile', t) })
+      // mom walks in with the tea, stops at the table, sets the cup down
+      const mk = smooth(2.8, 3.65, t), down = smooth(3.6, 3.9, t), g = go(mk, [9, -0.6], [5.2, -0.6]), still = smooth(0.8, 1, mk)
+      M.root.visible = cup.visible = t >= 3 && t < 4; pose(M, { ...mix(g, POSES.stand(t, 1), still), x: g.x, z: g.z, yaw: -90, armR: [lerp(60, 22, down), 0, lerp(30, 45, down)], lean: 8 * down, face: face('soft', t, 2) })
+      M.root.updateMatrixWorld(true); const hand = M.elbowR.localToWorld(new THREE.Vector3(0, -1.1, 0.45)) // the cup rides in her hand until it is on the table
+      cup.position.set(lerp(hand.x, 3.1, down), lerp(hand.y, 1.95, down), lerp(hand.z, 0.6, down)); if (t >= 4) cup.visible = true
+      const cams = [[2.5, 6.2, 8.5, 0, 3, -2.2], [0.4, 4.4, 3.2, 0, 3.4, -2.5], [1.2, 5.8, 11, 2.3, 3.2, -1], [1.8, 5.8, 1.6, 1.6, 2, 0.15]]
       const c = cams[ph], push = (t - [0, 1.5, 3, 4][ph]) * 0.3
       look(camera, [c[0], c[1], c[2] - push, c[3], c[4], c[5]])
     }

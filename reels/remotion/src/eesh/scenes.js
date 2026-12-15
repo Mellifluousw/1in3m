@@ -19,7 +19,7 @@ export const mom = () => makeKid(MOM)
 export const dad = () => makeKid(DAD)
 
 // blinking: every face with dot eyes gets a closed-eye twin
-export { face, walk, look, sign, blinking }
+export { face, look, sign, blinking }
 
 // ------------------------------------------------------------ physics layer: breathing, weight and a hand-held camera on top of every pose
 let NOW = 0
@@ -35,8 +35,24 @@ export const hop = (t, h = 1.2, period = 0.55) => { const u = (t % period) / per
 for (const k of Object.keys(FACES)) if (FACES[k].eyes === 'dot') FACES[k + '_b'] = { ...FACES[k], eyes: 'closed' }
 const blinking = (t, seed = 0) => ((t + seed * 0.77) % 2.3) > 2.16
 const face = (name, t, seed) => (FACES[name].eyes === 'dot' && blinking(t, seed) ? name + '_b' : name)
-const walk = (t, speed = 9, f = 'happy', seed = 0) => { const ph = t * speed + seed
-  return { ...mix(POSES.stand(t, seed), POSES.run(ph), 0.6), lean: 5 + 2 * Math.sin(ph * 2), y: 0.16 * Math.abs(Math.sin(ph)), sq: 1 - 0.045 * Math.cos(ph * 2), side: 3 * Math.sin(ph), face: face(f, t, seed) } }
+// Legs driven by distance walked, not by time: the planted foot stays put on the ground while the body passes over it.
+// s = distance so far, L = leg length (2 x body scale). A run adds a knee dip under load and a short flight between steps.
+export const gait = (s, L, { run = false, S = run ? 0.6 : 0.46, seed = 0 } = {}) => {
+  const duty = run ? 0.34 : 0.5, ph = s * duty / (2 * L * S) + seed, a = Math.asin(S) / D, mod = (x) => ((x % 1) + 1) % 1
+  const leg = (p) => {
+    if (p < duty) { const b = (run ? 34 : 8) * Math.sin(p / duty * Math.PI); return [b / 2 + Math.asin(S * (1 - 2 * p / duty) / Math.cos(b / 2 * D)) / D, 2, b] } // planted
+    const q = (p - duty) / (1 - duty); return [lerp(-a, a, q * q * (3 - 2 * q)) + (run ? 26 : 16) * Math.sin(q * Math.PI), 2, (run ? 105 : 68) * Math.sin(q ** 0.8 * Math.PI)] // swinging through
+  }
+  const pL = mod(ph), pR = mod(ph + 0.5), w = mod(pL * 2) / 2, c = Math.cos(pL * 2 * Math.PI), A = run ? 52 : 26, air = w > duty ? (w - duty) / (0.5 - duty) : 0
+  return { legL: leg(pL), legR: leg(pR), armL: [6 - A * c, 8, run ? 78 : 18], armR: [6 + A * c, 8, run ? 78 : 18], lean: run ? 13 : 4, twist: (run ? 10 : 5) * c, roll: 2 * Math.sin(pL * 2 * Math.PI), y: 0.1 * L * 4 * air * (1 - air), head: [run ? -8 : 0, (run ? -8 : -4) * c, 0] }
+}
+// walk or run in a straight line from a to b while k goes 0..1, facing the way he moves
+export const go = (k, a, b, { scale = 1, ...o } = {}) => { const dx = b[0] - a[0], dz = b[1] - a[1]; return { ...gait(Math.hypot(dx, dz) * k, 2 * scale, o), x: lerp(a[0], b[0], k), z: lerp(a[1], b[1], k), yaw: Math.atan2(dx, dz) / D } }
+export const seatY = (scale = 1) => -0.97 * scale // puts the hips at chair height, soles on the floor
+const yard = (x) => lerp(0.18, -0.12, smooth(2.8, 3.2, Math.abs(x))) // ground height in makeStreet({ road: 0.01 }): path in the middle, grass beside it
+const REAL = 1.6, G = 30 // scene seconds -> seconds on screen; gravity for people 5.3 units tall
+// a ball thrown up at v, bouncing: height and how hard it is pressed against the ground (0..1)
+const bounce = (sec, v, e = 0.62) => { let T = 2 * v / G; while (sec > T && v > 1) { sec -= T; v *= e; T = 2 * v / G } if (v <= 1) return [0, 0]; const near = Math.min(sec, T - sec); return [v * sec - G * sec * sec / 2, Math.min(1, v / 14) * clamp(1 - near / 0.05)] }
 
 
 // ------------------------------------------------------------ detail helpers
@@ -118,7 +134,7 @@ export const S1 = {
       const q = 1 + 0.35 * Math.max(-0.6, Math.min(0.6, -Math.sin(Math.min(1, (t - 0.5) / 0.45) * Math.PI * 2) * (t > 0.5 ? 1 : 0))) + 0.22 * wobble(t - 0.95, 14, 5), sc = 0.4 * Math.max(0.001, k)
       baby.root.scale.set(sc / Math.sqrt(q), sc * q, sc / Math.sqrt(q)) // stretch up as he pops in, squash as he lands, jiggle
       const happy = t > 0.95
-      pose(baby, { ...POSES.sit(t), legL: [86, 22, 6], legR: [86, 22, 6], y: 0.36, x: 0, z: 0.4, armL: [60 + (happy ? 40 * Math.sin(t * 10) : 0), 30, 30], armR: [60 - (happy ? 40 * Math.sin(t * 10) : 0), 30, 30], head: [-6, 6 * Math.sin(t * 2), 0], face: happy ? face('happy', t) : 'shock' })
+      pose(baby, { ...POSES.sit(t), legL: [86, 22, 6], legR: [86, 22, 6], y: -0.25 * Math.max(0.001, k), x: 0, z: 0.4, armL: [60 + (happy ? 40 * Math.sin(t * 10) : 0), 30, 30], armR: [60 - (happy ? 40 * Math.sin(t * 10) : 0), 30, 30], head: [-6, 6 * Math.sin(t * 2), 0], face: happy ? face('happy', t) : 'shock' })
       mobile.rotation.y = t * 0.6
       look(camera, [0, lerp(5.2, 4.4, smooth(0, 2, t)), lerp(10, 7, easeOut(t / 2)), 0, 1.4, 0])
     }
@@ -144,12 +160,13 @@ export const S2 = {
     const kid = temuulen(6, { pack: '#ff7a1a' }); scene.add(kid.root)
     const packs = kid.trunk.children.filter((m) => m.material && m.material.color && m.material.color.getHexString() === 'ff7a1a'); packs.forEach((m) => { m.scale.multiplyScalar(1.25); m.userData.y0 = m.position.y }) // extra-big backpack
     return (t) => {
-      const x = lerp(3.5, -1.5, t / 1.5), z = lerp(2, -2, t / 1.5)
-      pose(kid, { ...walk(t, 11, 'grin'), x, z, yaw: -125, head: [0, -60, 0] }) // heads for the door, turns his face to us
+      const x = lerp(3.5, -1.5, t / 1.5)
+      pose(kid, { ...go(t / 1.5, [3.5, 2], [-1.5, -2], { scale: 0.62 }), y: yard(x), head: [0, -60, 0], face: face('grin', t) }) // heads for the door, turns his face to us
       wave(t)
       for (const m of packs) m.position.y = m.userData.y0 + 0.07 * Math.sin(t * 11 * 2 - 0.9) // the big backpack bounces a beat behind him
-      pose(others[0], { ...walk(t, 10, 'smile', 1), x: lerp(-1, -3, t / 1.5), z: lerp(-1, -4, t / 1.5), yaw: 180 })
-      pose(others[1], { ...walk(t, 10, 'happy', 2), x: lerp(-5, -4.2, t / 1.5), z: lerp(1, -2, t / 1.5), yaw: 160 })
+      const o0 = go(t / 1.5, [-2, 0.6], [-3.4, -4.6], { scale: 0.62, seed: 0.3 }), o1 = go(t / 1.5, [-6.4, 2.4], [-5.6, -3.2], { scale: 0.62, seed: 0.7 })
+      pose(others[0], { ...o0, y: yard(o0.x), face: face('smile', t, 1) })
+      pose(others[1], { ...o1, y: yard(o1.x), face: face('happy', t, 2) })
       look(camera, [lerp(5, 4.2, t / 1.5), 2.2, lerp(13, 11, t / 1.5), 0, 5.2, -4])
     }
   },
@@ -172,17 +189,17 @@ export const S3 = {
     const ballM = add(scene, ball(0.55), plastic('#ffffff', { map: paint(128, 64, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 64); g.fillStyle = INK; for (let i = 0; i < 6; i++) g.fillRect(i * 22, (i % 2) * 30, 12, 16) }) }))
     return (t) => {
       const kick = 0.45
-      const kx = lerp(-1.5, -0.6, smooth(0, kick, t))
+      const from = [-1.9, 4.2], at = [-0.75, 1.75], run = go(Math.min(1, t / kick), from, at, { scale: 0.82, run: true, seed: 0.1 }), turn = lerp(run.yaw, 20, smooth(kick + 0.2, kick + 0.6, t)), gy = yard(at[0])
       const kickPose = { legR: [-20, 4, 30], legL: [95 * (1 - smooth(kick, kick + 0.35, t)), 6, 10], armL: [60, 30, 20], armR: [-40, 20, 10], lean: -12, sq: 1.06 } // leg swings through and hangs
       const hp = hop(Math.max(0, t - kick - 0.45), 1.1, 0.5)
-      pose(kid, t < kick ? { ...POSES.run(t * 14), y: 0.15 * Math.abs(Math.sin(t * 14)), x: kx, z: 1.5, yaw: 20, face: face('grin', t) } : t < kick + 0.45 ? { ...kickPose, x: kx, z: 1.5, yaw: 20, face: 'go' } : { ...POSES.cheer(t), y: hp.y, sq: hp.sq, air: hp.y > 0.01, x: kx, z: 1.5, yaw: 20, face: 'happy' })
+      pose(kid, t < kick ? { ...run, y: run.y + gy, head: [-4, -50, 0], face: face('grin', t) } : t < kick + 0.45 ? { ...kickPose, x: at[0], z: at[1], y: gy, yaw: turn, face: 'go' } : { ...POSES.cheer(t), y: hp.y + gy, sq: hp.sq, x: at[0], z: at[1], yaw: turn, face: 'happy' })
       const bt = Math.max(0, t - kick)
-      ballM.position.set(lerp(-0.2, 3.2, easeOut(bt / 0.9)), 0.55 + 3.2 * Math.max(0, Math.sin(Math.min(bt / 0.9, 1) * Math.PI)), lerp(2.2, -5, easeOut(bt / 0.9)))
-      const bb = bt / 0.9; if (bb > 1) { const u = (bb - 1) * 1.6, h = 1.4 * Math.exp(-u * 0.9) * Math.abs(Math.sin(u * Math.PI * 1.2)); ballM.position.y = 0.55 + h }
-      const hitB = bb > 1 ? 1 - Math.abs(Math.sin((bb - 1) * 1.6 * Math.PI * 1.2)) : 0, bq = 1 - 0.28 * Math.pow(hitB, 8) // squash at each floor contact
-      ballM.scale.set(1 / Math.sqrt(bq), bq, 1 / Math.sqrt(bq)); ballM.rotation.x = -bt * 12
-      pose(f1, { ...POSES.run(t * 13 + 1), x: lerp(5, 3.5, t / 1.5), z: lerp(-1, -3.5, t / 1.5), yaw: -150, face: face('yell', t, 1) })
-      pose(f2, { ...POSES.cheer(t, 2), x: -4.5, z: -2, yaw: 30, face: 'happy' })
+      const [by, press] = bt > 0 ? bounce(bt * REAL, 13.5) : [0, 0], roll = (1 - Math.exp(-2 * bt)) / (1 - Math.exp(-2.1)) * 7.6, bx = -0.2 + 0.427 * roll, bq = 1 - 0.3 * press
+      ballM.position.set(bx, yard(bx) + 0.55 * bq + by, 0.3 - 0.904 * roll)
+      ballM.scale.set(1 / Math.sqrt(bq), bq, 1 / Math.sqrt(bq)); ballM.rotation.x = -roll / 0.55
+      const chase = go(t / 1.5, [4.7, 2.6], [3.7, -5.2], { scale: 0.8, run: true, seed: 0.4 })
+      pose(f1, { ...chase, y: chase.y + yard(chase.x), face: face('yell', t, 1) })
+      pose(f2, { ...POSES.cheer(t, 2), x: -4.5, z: -2, y: yard(-4.5), yaw: 30, face: 'happy' })
       const a = lerp(-12, 8, t / 1.5) * D
       look(camera, [Math.sin(a) * 13, 5.5, Math.cos(a) * 13, 0, 2.6, -1])
     }
@@ -198,8 +215,8 @@ export const S4 = {
     lamp(scene, 0, 8.6, 0, { power: 110, dist: 30 }); PROPS.shelf(scene, -6, -8.2) // sign hangs above it
     const cur = group(scene, 6, 0, -8.8); add(cur, block(5, 6, 0.1, { r: 0.04 }), '#1d2540', 0, 6.4, 0); for (const x of [-2.6, 2.6]) add(cur, block(1.2, 7, 0.3, { r: 0.1 }), '#8c3b3b', x, 6.2, 0.2)
     const cal = group(scene, 1.6, 6.6, -8.8); add(cal, block(1.6, 2, 0.06, { r: 0.02 }), '#ffffff'); add(cal, block(1.6, 0.5, 0.07, { r: 0.02 }), '#c8323c', 0, 0.75, 0.01)
-    const table = group(scene, 0, 0, 0)
-    add(table, block(7, 0.3, 3.6, { r: 0.1 }), '#c98850', 0, 2.6, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) add(table, block(0.3, 2.5, 0.3, { r: 0.06 }), '#a8673a', a * 3.1, 1.25, b * 1.5)
+    const table = group(scene, 0, -0.8, 0) // top at y 1.95
+    add(table, block(7.4, 0.3, 3.6, { r: 0.1 }), '#c98850', 0, 2.6, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) add(table, block(0.3, 1.65, 0.3, { r: 0.06 }), '#a8673a', a * 3.45, 1.625, b * 1.5)
     const bill = '#7cc576', billDark = '#4f9a56'
     const stacks = []
     for (let i = 0; i < 4; i++) { const g = group(table, -2.4 + i * 0.9, 2.75, 0.6 + (i % 2) * 0.3); for (let j = 0; j < 3 + i; j++) add(g, block(0.75, 0.07, 0.42, { r: 0.02, shade: 0 }), j % 2 ? bill : billDark, 0, j * 0.08, 0, 0, (j * 7) % 13 - 6); stacks.push(g) }
@@ -207,15 +224,15 @@ export const S4 = {
     const book = group(table, 2.2, 2.78, 0.9); add(book, block(1.1, 0.12, 0.8, { r: 0.03 }), '#2f6bb0', 0, 0, 0, 0, 12)
     const flying = add(table, block(0.75, 0.05, 0.42, { r: 0.02, shade: 0 }), bill, 0, 3, 0)
     sign(scene, 'ДАВТЛАГА  ₮', -5, 5.6, -8.75, 4.4, 1.1, '#ffffff', '#c8323c')
-    const M = mom(), F = dad(), T = temuulen(17); scene.add(M.root, F.root, T.root)
-    for (const x of [-1.9, 1.9]) PROPS.chair(scene, x, -2.8, 0, '#7a4a2a') // parents sit on real chairs, clear of the table
+    const M = makeKid({ ...MOM, skirt: null, pants: MOM.skirt }), F = dad(), T = temuulen(17); scene.add(M.root, F.root, T.root) // a block skirt cannot sit down
+    for (const x of [-2.15, 2.15]) PROPS.chair(scene, x, -2.55, 0, '#7a4a2a') // parents sit on real chairs, clear of the table
     return (t) => {
       const c = (t * 3.2) % 1 // dad flicks one bill per beat
-      pose(F, { ...POSES.sit(t), x: 1.9, z: -2.7, y: 0.1, armR: [70 + 25 * Math.sin(c * Math.PI), 10, 40], armL: [55, 6, 40], head: [14, 0, 0], face: face('focus', t, 2) })
+      pose(F, { ...POSES.sit(t), x: 2.15, z: -2.45, y: seatY(), armR: [62 + 22 * Math.sin(c * Math.PI), 2, 30], armL: [60, 2, 30], head: [14, 0, 0], face: face('focus', t, 2) })
       flying.position.set(lerp(1.4, 0.5, c), 2.85 + 0.6 * Math.sin(c * Math.PI), lerp(-0.4, 0.4, c)); flying.rotation.z = Math.sin(c * Math.PI) * 0.6
-      pose(M, { ...POSES.sit(t, 1), x: -1.9, z: -2.7, y: 0.1, armL: [60, 4, 70], armR: [40, 4, 80], head: [10, 12, -6], face: face('worry', t, 3) })
+      pose(M, { ...POSES.sit(t, 1), x: -2.15, z: -2.45, y: seatY(), armL: [60, 2, 32], armR: [62, 2, 34], head: [10, 12, -6], face: face('worry', t, 3) })
       pose(T, { ...POSES.stand(t, 2), x: 0, z: -5.4, head: [22, 0, 0], armL: [10, 8, 20], armR: [10, 8, 20], face: face('worry', t, 1) })
-      look(camera, [lerp(1.2, 0.4, t / 2), lerp(12.5, 11.5, t / 2), lerp(14, 11.5, easeOut(t / 2)), 0, 3.6, -2.2])
+      look(camera, [lerp(1.2, 0.4, t / 2), lerp(12.5, 11.5, t / 2), lerp(14, 11.5, easeOut(t / 2)), 0, 2.9, -2.2])
     }
   },
 }
@@ -232,24 +249,24 @@ function hall(stage, failScene) {
   const R = rng(9), kids = []
   for (let row = 0; row < 3; row++) for (let col = 0; col < 4; col++) {
     const x = -7.5 + col * 5, z = -15 + row * 6
-    PROPS.desk(scene, x, z, 0, { paper: false, pencil: null }); PROPS.chair(scene, x, z - 1.7, 0, '#8f9bab'); paper(scene, x + 0.2, 2.39, z + 0.1, (col * 17 + row * 5) % 14 - 7)
+    PROPS.desk(scene, x, z, 0, { paper: false, pencil: null }); PROPS.chair(scene, x, z - 1.85, 0, '#8f9bab'); paper(scene, x + 0.2, 1.93, z + 0.1, (col * 17 + row * 5) % 14 - 7)
     if (row === 2 && col === 1) continue // Temuulen's seat
     const k = makeKid({ skin: ['#e6ad84', '#d99f76', '#f0c19a'][Math.floor(R() * 3)], shirt: ['#ffffff', '#ffc928', '#22c08b', '#ff6f91', '#8d55ff'][Math.floor(R() * 5)], pants: '#353a4d', hair: [['short', 'bob', 'pony', 'spiky'][Math.floor(R() * 4)], '#1d1616'] })
-    k.root.scale.setScalar(0.92); pen(k, ['#2f6bb0', '#222', '#e8392f'][Math.floor(R() * 3)]); scene.add(k.root); kids.push([k, x, z - 1.6, R() * 6])
+    k.root.scale.setScalar(0.92); pen(k, ['#2f6bb0', '#222', '#e8392f'][Math.floor(R() * 3)]); scene.add(k.root); kids.push([k, x, z - 1.75, R() * 6])
   }
   const T = temuulen(17); pen(T); scene.add(T.root)
   return (t) => {
-    pose(proctor, { ...walk(t, 6, 'focus', 4), x: lerp(6, 2, (t % 6) / 6), z: -19, yaw: -90 })
+    pose(proctor, { ...(failScene ? { ...POSES.stand(t), x: 2, z: -20 } : go(t / 1.5, [6.5, -20], [2, -20], { S: 0.36 })), face: 'focus' })
     hand.rotation.z = failScene ? -96 * D : -(90 + Math.floor(t) * 6 + 6 * clamp((t % 1) * 12)) * D // ticks once a second; frozen in the silence
-    for (const [k, x, z, s] of kids) pose(k, { ...POSES.sit(t, s), x, z, y: 0.05, armL: [55, 4, 70], armR: [62 + 6 * Math.sin(t * 9 + s), 4, 60], head: [24, 0, 0], face: face('focus', t, s) })
+    for (const [k, x, z, s] of kids) pose(k, { ...POSES.sit(t, s), x, z, y: seatY(0.92), armL: [70, 3, 20], armR: [71 + 2 * Math.sin(t * 9 + s), 3 + 2 * Math.sin(t * 6 + s), 20], head: [24, 0, 0], face: face('focus', t, s) })
     if (!failScene) {
-      pose(T, { ...POSES.sit(t), x: -2.5, z: -4.6, y: 0.05, armL: [55, 4, 70], armR: [60 + 4 * Math.sin(t * 11), 4, 64], head: [16 - 12 * smooth(0.6, 1, t), 0, 0], face: face(t < 0.8 ? 'focus' : 'worry', t) })
-      look(camera, [lerp(-0.5, -2.2, easeOut(t / 1.5)), lerp(8.6, 7.0, t / 1.5), lerp(10, 3.6, easeOut(t / 1.5)), -2.4, 4.0, -7.5])
+      pose(T, { ...POSES.sit(t), x: -2.5, z: -4.75, y: seatY(), armL: [60, 3, 30], armR: [61 + 2 * Math.sin(t * 11), 3 + 2 * Math.sin(t * 7), 30], head: [16 - 12 * smooth(0.6, 1, t), 0, 0], face: face(t < 0.8 ? 'focus' : 'worry', t) })
+      look(camera, [lerp(-0.5, -2.2, easeOut(t / 1.5)), lerp(7.6, 6.0, t / 1.5), lerp(10, 3.6, easeOut(t / 1.5)), -2.4, 3.0, -7.5])
     } else {
       const hit = 0.22 // the FAIL lands here
-      pose(T, { ...POSES.sit(t), x: -2.5, z: -4.6, y: 0.05, armL: [55, 4, 70], armR: [55, 4, 70], lean: -6 * wobble(t - hit, 12, 5) + 10 * smooth(hit + 0.4, hit + 1.2, t), sq: 1 - 0.1 * wobble(t - hit, 16, 5) - 0.04 * smooth(hit + 0.4, hit + 1.2, t), head: [-8 + 14 * smooth(hit + 0.4, hit + 1.2, t), 0, 0], face: t < hit ? 'worry' : 'shock' })
+      pose(T, { ...POSES.sit(t), x: -2.5, z: -4.75, y: seatY(), armL: [64, 3, 30], armR: [64, 3, 30], lean: -6 * wobble(t - hit, 12, 5) + 3 * smooth(hit + 0.4, hit + 1.2, t), sq: 1 - 0.1 * wobble(t - hit, 16, 5) - 0.04 * smooth(hit + 0.4, hit + 1.2, t), head: [-8 + 14 * smooth(hit + 0.4, hit + 1.2, t), 0, 0], face: t < hit ? 'worry' : 'shock' })
       const shake = 0.12 * wobble(t - hit, 30, 6)
-      look(camera, [-2.5 + shake, 5.6, lerp(1.6, 0.6, easeOut((t - hit) / 1.2)), -2.5, 4.7, -4.6])
+      look(camera, [-2.5 + shake, 4.6, lerp(1.6, 0.6, easeOut((t - hit) / 1.2)), -2.5, 3.7, -4.6])
     }
   }
 }

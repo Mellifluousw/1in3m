@@ -331,7 +331,7 @@ function mix(a, b, k) {
 }
 const POSES = {
   stand: (t, s = 0) => ({ armL: [2 * Math.sin(t * 3 + s), 6, 8], armR: [-2 * Math.sin(t * 3 + s), 6, 8], lean: Math.sin(t * 3 + s), head: [0, 4 * Math.sin(t * 1.3 + s), 0] }),
-  sit: (t, s = 0) => ({ air: true, legL: [88, 2, 80], legR: [88, 2, 80], armL: [42, 2, 34], armR: [42, 2, 34], lean: 4, head: [5, 5 * Math.sin(t * 2 + s), 0] }),
+  sit: (t, s = 0) => ({ air: true, legL: [90, 2, 90], legR: [90, 2, 90], armL: [58, 4, 30], armR: [58, 4, 30], lean: 1, head: [5, 5 * Math.sin(t * 2 + s), 0] }),
   run: (ph) => { const s = Math.sin(ph), c = Math.cos(ph); return { legL: [12 + 60 * s, 2, 16 + 78 * Math.max(0, c)], legR: [12 - 60 * s, 2, 16 + 78 * Math.max(0, -c)], armL: [10 - 80 * s, 12, 66], armR: [10 + 80 * s, 12, 66], lean: 13, twist: 15 * s, roll: 5 * c, head: [-10, -10 * s, -4 * c], face: 'focus' }; },
   hop: (k, m = 1) => { const b = Math.sin(Math.PI * clamp(k)), A = [26 + 52 * b, 4, 10 + 34 * b], B = [-8 - 56 * b, 5, 14 + 46 * b], u = [64 + 92 * b, 14, 16], d = [-30 - 36 * b, 22 + 20 * b, 26]; return { air: true, legL: m > 0 ? A : B, legR: m > 0 ? B : A, armL: m > 0 ? d : u, armR: m > 0 ? u : d, lean: 8 + 8 * b, roll: -5 * m * b, twist: -10 * m * b, head: [-10, 0, 0], face: 'focus' }; },
   leap: (k) => {                                                                            // the big heroic one: reach, hang, brace
@@ -383,17 +383,17 @@ function popPieces(P, a, from, floor, G = 34) {
 
 // ------------------------------------------------------------ props (all stand on y = 0 at the origin of their group)
 const PROPS = {
-  desk: (parent, x, z, yaw = 0, { paper = true, pencil = '#ffc928' } = {}) => {           // top at y 2.36
+  desk: (parent, x, z, yaw = 0, { paper = true, pencil = '#ffc928' } = {}) => {           // top at y 1.9, thighs fit under it
     const g = group(parent, x, 0, z); g.rotation.y = yaw * D;
-    add(g, block(3.3, .24, 2.3, { r: .09 }), '#f0c27a', 0, 2.24, 0); add(g, block(3.0, .34, 2.0, { r: .06 }), '#8f9bab', 0, 1.98, 0);
-    for (const a of [-1, 1]) for (const b of [-1, 1]) add(g, tube(.1, 2, { shade: .2 }), '#8f9bab', a * 1.38, 1, b * .88);
-    if (paper) add(g, block(.95, .025, 1.25, { r: .01, shade: 0 }), '#ffffff', -.25, 2.375, .1, 0, 14);
-    if (pencil) add(g, tube(.05, .95, { seg: 6 }), pencil, .72, 2.41, .1, 90, 0, 24);
+    add(g, block(3.3, .2, 2.3, { r: .09 }), '#f0c27a', 0, 1.8, 0); add(g, block(3.0, .1, 2.0, { r: .04 }), '#8f9bab', 0, 1.66, 0);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) add(g, tube(.1, 1.64, { shade: .2 }), '#8f9bab', a * 1.38, .82, b * .88);
+    if (paper) add(g, block(.95, .025, 1.25, { r: .01, shade: 0 }), '#ffffff', -.25, 1.915, .1, 0, 14);
+    if (pencil) add(g, tube(.05, .95, { seg: 6 }), pencil, .72, 1.95, .1, 90, 0, 24);
     return g; },
-  chair: (parent, x, z, yaw = 0, color = '#2f7be0') => {                                  // seat at y 1.5
+  chair: (parent, x, z, yaw = 0, color = '#2f7be0') => {                                  // seat top at y .53: feet reach the floor, shins clear the front edge
     const g = group(parent, x, 0, z); g.rotation.y = yaw * D;
-    add(g, block(1.9, .18, 1.7, { r: .08 }), color, 0, 1.41, 0); add(g, block(1.9, 1.05, .18, { r: .08 }), color, 0, 2.5, -.86, -7);
-    for (const a of [-1, 1]) { add(g, tube(.075, 1.4), '#8f9bab', a * .78, .68, .65); add(g, tube(.075, 2.6), '#8f9bab', a * .78, 1.28, -.78); }
+    add(g, block(1.9, .16, 1.3, { r: .07 }), color, 0, .45, -.2); add(g, block(1.9, 1.05, .18, { r: .08 }), color, 0, 1.7, -.9, -7);
+    for (const a of [-1, 1]) { add(g, tube(.075, .4), '#8f9bab', a * .78, .2, .3); add(g, tube(.075, 1.8), '#8f9bab', a * .78, .9, -.8); }
     return g; },
   bigDesk: (parent, x, z) => {                                                              // the teacher's desk, top at y 2.9
     const g = group(parent, x, 0, z), wood = '#a8673a', dark = '#8a4f2a';
