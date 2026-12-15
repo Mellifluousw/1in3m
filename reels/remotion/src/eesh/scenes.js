@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { D, clamp, lerp, smooth, easeOut, back, wobble, rng, track, block, ball, tube, add, group, paint, plastic, glowing, FACES, makeKid, pose as rawPose, mix, POSES, PROPS, makeRoom, makeStreet, INK } from './kit.js'
 
-const FONT = "900 80px 'MontserratX'"
+const FONT = "900 80px 'EeshFont'"
 
 // ------------------------------------------------------------ Temuulen: same clothes, hair and star badge at every age; only size and head ratio change
 const TEM = { skin: '#e6ad84', shirt: '#2f7be0', pants: '#353a4d', shoes: '#ff4b3e', sole: '#ffffff', hair: ['swoop', '#1a1414'], badge: ['star', '#ffc928'], face: { blush: true, brow: '#1a1414' } }

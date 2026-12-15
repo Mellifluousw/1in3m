@@ -14,7 +14,7 @@ import { S7, S8, S9, S10, S11, S12A, S12B } from './scenes2.js'
 
 export const FPS = 30
 export const SLOW = 1.6 // user: planned times felt 2x too fast, then half speed felt 1.25x too slow
-const FONT = "'MontserratX', sans-serif"
+const FONT = "'EeshFont', sans-serif"
 // Text stays inside x 0..850 (right 230 px clear) and y 230..1440.
 const SAFE_CX = 425, SAFE_W = 790
 
@@ -61,7 +61,7 @@ const useFonts = () => {
       'cyrillic-ext': 'U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F',
     }
     Promise.all(Object.entries(R).map(([sub, range]) => {
-      const f = new FontFace('MontserratX', `url(${staticFile(`fonts/eesh/montserrat-${sub}-900-normal.woff2`)})`, { weight: '900', unicodeRange: range })
+      const f = new FontFace('EeshFont', `url(${staticFile(`fonts/eesh/rubik-${sub}-800-normal.woff2`)})`, { weight: '900', unicodeRange: range })
       document.fonts.add(f); return f.load()
     })).then(() => document.fonts.ready).finally(() => { setOk(true); continueRender(h) })
   }, [h])

@@ -4,7 +4,7 @@ import { D, clamp, lerp, smooth, easeOut, back, block, ball, tube, add, group, p
 import { temuulen, mom, dad, pen, lamp, aptBlock, paper, face, walk, look, sign, pose, hop, fog } from './scenes.js'
 import { wobble } from './kit.js'
 
-const FONT = (px) => `900 ${px}px 'MontserratX'`
+const FONT = (px) => `900 ${px}px 'EeshFont'`
 const screen = (w, h, draw) => new THREE.MeshBasicMaterial({ map: paint(w, h, draw), color: new THREE.Color(1.15, 1.15, 1.15) })
 const talking = (t, base = 'talk') => (Math.floor(t * 9) % 2 ? base : 'worry')
 
