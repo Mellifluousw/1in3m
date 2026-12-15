@@ -98,7 +98,7 @@ const World: React.FC<{ world: NonNullable<Scene['world']>; dur: number; k: numb
 // ------------------------------------------------------------ captions: a few words at a time, timed by length across the scene
 const chunks = (text: string) => {
   const out: string[] = []
-  for (const w of text.split(' ')) { const last = out[out.length - 1]; if (last && (last + ' ' + w).length <= 15 && !/[.?!]$/.test(last)) out[out.length - 1] = last + ' ' + w; else out.push(w) }
+  for (const w of text.split(' ')) { const last = out[out.length - 1]; if (last && ((last + ' ' + w).length <= 15 || w.length <= 3) && !/[.?!]$/.test(last)) out[out.length - 1] = last + ' ' + w; else out.push(w) }
   return out
 }
 const OUTLINE: React.CSSProperties = { color: '#fff', WebkitTextStroke: '13px #111', paintOrder: 'stroke fill', fontFamily: FONT, fontWeight: 900 }
