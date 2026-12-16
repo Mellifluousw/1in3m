@@ -7,32 +7,34 @@ import { FPS, FONT, SAFE_CX, OUTLINE, World, Flash, Fail, EndCard, useFonts, fx,
 // @ts-expect-error plain JS scenes
 import { S6 } from './scenes.js'
 // @ts-expect-error plain JS scenes
-import { E2, E3, E4, E5, E6, E7, E8, E8M, E9, E10, E11, E12A, E12B, WORDS } from './scenes3.js'
+import { E2, E3, E4, E5, E6, E7, E8, E8M, E9, E10, E11, E12A, E12B, EBANK, EPLANE, EBOSS, WORDS } from './scenes3.js'
 
 type W = { stage: object; make: (st: unknown, dur: number, k?: number) => (t: number) => void }
 // cap: on-screen caption, " / " marks a caption break. tts: what ElevenLabs reads ("эеш" so it is said as one word). pace < 1 = slow motion
-type Scene = { secs: number; cap: string; tts: string; voice: 'tem' | 'mom' | 'both'; world?: W; pace?: number; tag?: string }
+type Scene = { id: string; design: number; secs: number; cap: string; tts: string; voice: 'tem' | 'mom' | 'both'; world?: W; pace?: number; tag?: string }
 export const SCENES2: Scene[] = [
-  { secs: 4, cap: "Өмнөх ангид / чи ЭЕШ-дээ унасан. / Найзууд чинь / бүгд тэнцсэн.", tts: "Өмнөх ангид чи эешдээ унасан. Найзууд чинь бүгд тэнцсэн.", voice: 'tem', world: S6, pace: 0.625, tag: "Өмнөх анги" },
-  { secs: 4, cap: "Та нар / А гэж сонголоо. / Тэгэхээр чи / хэлний бэлтгэлд / гадаад явна.", tts: "Та нар А гэж сонголоо. Тэгэхээр чи хэлний бэлтгэлд гадаад явна.", voice: 'tem', world: E2, tag: "2-р анги" },
-  { secs: 6, cap: "Аав чинь / зээл авч, / онгоцны тийз, / сургалтын төлбөрийг / чинь төллөө. / Хүү минь, / хоолоо цагт нь / идээрэй.", tts: "Аав чинь зээл авч, онгоцны тийз, сургалтын төлбөрийг чинь төллөө. | Хүү минь, хоолоо цагт нь идээрэй.", voice: 'both', world: E3, tag: "Улаанбаатар · Нисэх буудал" },
-  { secs: 5, cap: "Арван найман / настай. / Танихгүй хот, / танихгүй хэл. / Нэг ч найзгүй.", tts: "Арван найман настай. Танихгүй хот, танихгүй хэл. Нэг ч найзгүй.", voice: 'tem', world: E4, tag: "Гадаад · 1-р өдөр" },
-  { secs: 5, cap: "Өдөр нь / хэлний сургууль. / Багш юу / яриад байгааг / чи огт / ойлгосонгүй.", tts: "Өдөр нь хэлний сургууль. Багш юу яриад байгааг чи огт ойлгосонгүй.", voice: 'tem', world: E5, tag: "Хэлний сургууль" },
-  { secs: 5, cap: "Шөнө нь / ресторанд / аяга угаана. / Цалин чинь / байрны мөнгөнд / л хүрнэ.", tts: "Шөнө нь ресторанд аяга угаана. Цалин чинь байрны мөнгөнд л хүрнэ.", voice: 'tem', world: E6, tag: "Ресторан · Шөнө" },
-  { secs: 5, cap: "Сар бүр / аавын чинь / мессеж ирнэ. / Зээлийн төлбөрөө / дахиад төллөө гэж.", tts: "Сар бүр аавын чинь мессеж ирнэ. Зээлийн төлбөрөө дахиад төллөө гэж.", voice: 'tem', world: E7, tag: "Дотуур байр" },
-  { secs: 6, cap: "Хүү минь, / гайгүй байна уу? / Хоолоо идэж / байна уу? / Гайгүй ээ, / ээж ээ. / Бүх юм сайхан.", tts: "Хүү минь, гайгүй байна уу? Хоолоо идэж байна уу? | Гайгүй ээ, ээж ээ. Бүх юм сайхан.", voice: 'both', world: E8, tag: "Ээжтэйгээ видео дуудлага" },
-  { secs: 5, cap: "Нэг жил / өнгөрлөө. / Хэл чинь орж, / багш чинь / чамайг магтдаг / боллоо.", tts: "Нэг жил өнгөрлөө. Хэл чинь орж, багш чинь чамайг магтдаг боллоо.", voice: 'tem', world: E9, tag: "1 жилийн дараа" },
-  { secs: 6, cap: "Гэвч орой бүр / найзуудынхаа / стори харна. / Тэд гэртээ, / ээжийнхээ хоолыг / идэж байна.", tts: "Гэвч орой бүр найзуудынхаа стори харна. Тэд гэртээ, ээжийнхээ хоолыг идэж байна.", voice: 'tem', world: E10, tag: "Дотуур байр · Орой" },
-  { secs: 5, cap: "Одоо / сонголт чинь. / Гэртээ / буцах уу? / Энд үлдэж / сурах уу?", tts: "Одоо сонголт чинь. Гэртээ буцах уу? Энд үлдэж сурах уу?", voice: 'tem', world: E11, tag: "Сонголт" },
-  { secs: 7, cap: "А бол / ээжийнхээ хажууд. / Гэхдээ зээл / дуусаагүй. / Б бол / диплом авна. / Гэхдээ / ганцаараа.", tts: "А бол ээжийнхээ хажууд. Гэхдээ зээл дуусаагүй. Б бол диплом авна. Гэхдээ ганцаараа.", voice: 'tem' },
-  { secs: 5, cap: "Ван ин три эм. / Чи бол Тэмүүлэн. / А юу, Б юу? / Коммент бич.", tts: "Ван ин три эм. Чи бол Тэмүүлэн. А юу, Б юу? Коммент бич.", voice: 'tem' },
+  { id: 'recap', secs: 4, design: 3.5, cap: "Өмнөх ангид / чи ЭЕШ-дээ унасан. / Найзууд чинь / бүгд тэнцсэн.", tts: "Өмнөх ангид чи эешдээ унасан. Найзууд чинь бүгд тэнцсэн.", voice: 'tem', world: S6, pace: 0.625, tag: "Өмнөх анги" },
+  { id: 'vote', secs: 4, design: 3, cap: "Та нар / А гэж сонголоо. / Тэгэхээр чи / хэлний бэлтгэлд / гадаад явна.", tts: "Та нар А гэж сонголоо. Тэгэхээр чи хэлний бэлтгэлд гадаад явна.", voice: 'tem', world: E2, tag: "2-р анги" },
+  { id: 'bank', secs: 4.5, design: 4, cap: "Гэхдээ / мөнгө хаанаас? / Аав чинь / банкнаас / зээл авлаа. / Байраа / барьцаалж байж.", tts: "Гэхдээ мөнгө хаанаас? Аав чинь банкнаас зээл авлаа. Байраа барьцаалж байж.", voice: 'tem', world: EBANK, tag: "Улаанбаатар · Банк" },
+  { id: 'airport', secs: 6, design: 4.5, cap: "Онгоцны тийз, / сургалтын төлбөр, / бүгд тэр зээлээр. / Хүү минь, / хоолоо цагт нь / идээрэй.", tts: "Онгоцны тийз, сургалтын төлбөр, бүгд тэр зээлээр. | Хүү минь, хоолоо цагт нь идээрэй.", voice: 'both', world: E3, tag: "Улаанбаатар · Нисэх буудал" },
+  { id: 'plane', secs: 4, design: 4, cap: "Чи анх удаа / онгоцонд суулаа. / Ганцаараа.", tts: "Чи анх удаа онгоцонд суулаа. Ганцаараа.", voice: 'tem', world: EPLANE },
+  { id: 'rain', secs: 5, design: 4.4, cap: "Арван найман / настай. / Танихгүй хот, / танихгүй хэл. / Нэг ч найзгүй.", tts: "Арван найман настай. Танихгүй хот, танихгүй хэл. Нэг ч найзгүй.", voice: 'tem', world: E4, tag: "Гадаад · 1-р өдөр" },
+  { id: 'class', secs: 5, design: 4, cap: "Өдөр нь / хэлний сургууль. / Багш юу / яриад байгааг / чи огт / ойлгосонгүй.", tts: "Өдөр нь хэлний сургууль. Багш юу яриад байгааг чи огт ойлгосонгүй.", voice: 'tem', world: E5, tag: "Хэлний сургууль" },
+  { id: 'kitchen', secs: 5, design: 5, cap: "Шөнө нь / ресторанд / аяга угаана. / Цалин чинь / байрны мөнгөнд / л хүрнэ.", tts: "Шөнө нь ресторанд аяга угаана. Цалин чинь байрны мөнгөнд л хүрнэ.", voice: 'tem', world: E6, tag: "Ресторан · Шөнө" },
+  { id: 'boss', secs: 4.5, design: 4, cap: "Тэгтэл... / Хагарсан / аяганы мөнгийг / эзэн чинь / цалингаас чинь / хаслаа.", tts: "Тэгтэл... Хагарсан аяганы мөнгийг эзэн чинь цалингаас чинь хаслаа.", voice: 'tem', world: EBOSS, tag: "Ресторан · Шөнө" },
+  { id: 'msg', secs: 5, design: 4, cap: "Сар бүр / аавын чинь / мессеж ирнэ. / Зээлийн төлбөрөө / дахиад төллөө гэж.", tts: "Сар бүр аавын чинь мессеж ирнэ. Зээлийн төлбөрөө дахиад төллөө гэж.", voice: 'tem', world: E7, tag: "Дотуур байр" },
+  { id: 'call', secs: 6, design: 5, cap: "Хүү минь, / гайгүй байна уу? / Хоолоо идэж / байна уу? / Гайгүй ээ, / ээж ээ. / Бүх юм сайхан.", tts: "Хүү минь, гайгүй байна уу? Хоолоо идэж байна уу? | Гайгүй ээ, ээж ээ. Бүх юм сайхан.", voice: 'both', world: E8, tag: "Ээжтэйгээ видео дуудлага" },
+  { id: 'year', secs: 5, design: 4, cap: "Нэг жил / өнгөрлөө. / Хэл чинь орж, / багш чинь / чамайг магтдаг / боллоо.", tts: "Нэг жил өнгөрлөө. Хэл чинь орж, багш чинь чамайг магтдаг боллоо.", voice: 'tem', world: E9, tag: "1 жилийн дараа" },
+  { id: 'stories', secs: 5.5, design: 4, cap: "Гэвч орой бүр / найзуудынхаа / стори харна. / Тэд гэртээ, / ээжийнхээ хоолыг / идэж байна.", tts: "Гэвч орой бүр найзуудынхаа стори харна. Тэд гэртээ, ээжийнхээ хоолыг идэж байна.", voice: 'tem', world: E10, tag: "Дотуур байр · Орой" },
+  { id: 'choice', secs: 5, design: 5, cap: "Одоо / сонголт чинь. / Гэртээ / буцах уу? / Энд үлдэж / сурах уу?", tts: "Одоо сонголт чинь. Гэртээ буцах уу? Энд үлдэж сурах уу?", voice: 'tem', world: E11, tag: "Сонголт" },
+  { id: 'split', secs: 6.5, design: 6, cap: "А бол / ээжийнхээ хажууд. / Гэхдээ зээл / дуусаагүй. / Б бол / диплом авна. / Гэхдээ / ганцаараа.", tts: "А бол ээжийнхээ хажууд. Гэхдээ зээл дуусаагүй. Б бол диплом авна. Гэхдээ ганцаараа.", voice: 'tem' },
+  { id: 'end', secs: 5, design: 5, cap: "Ван ин три эм. / Чи бол Тэмүүлэн. / А юу, Б юу? / Коммент бич.", tts: "Ван ин три эм. Чи бол Тэмүүлэн. А юу, Б юу? Коммент бич.", voice: 'tem' },
 ]
 
 // timings.json (real seconds, made by voice2.py): { "3": { "mom": [[s, e]...], "caps": [start of each caption chunk] }, ... }
 type Timing = Record<string, { mom?: number[][]; tem?: number[][]; caps?: number[] }>
 type Props = { durs: number[]; hasVoice: boolean[]; timing: Timing }
 // how long each scene's animation was designed for (v1 timing); it stretches over the real (voice-fitted) length
-const DESIGN = [3.5, 3, 4.5, 4, 4, 5, 4, 5, 4, 4, 5, 6, 5]
 const planned = SCENES2.map((s) => Math.round(s.secs * FPS))
 export const EP2_LEN = planned.reduce((a, b) => a + b, 0)
 export const ep2Defaults: Props = { durs: planned, hasVoice: SCENES2.map(() => false), timing: {} }
@@ -75,6 +77,35 @@ const Place: React.FC<{ text: string }> = ({ text }) => {
   return <div style={{ position: 'absolute', left: 60 + x, top: 1040, opacity: o, padding: '10px 26px', borderRadius: 22, background: 'rgba(17,17,17,.72)', borderLeft: '10px solid #ffc928', fontFamily: FONT, fontWeight: 900, fontSize: 40, color: '#fff' }}>📍 {text}</div>
 }
 
+// impacts: the whole picture shakes on a hit; every scene opens with a quick punch-in
+const HITS: Record<string, number[]> = { bank: [2.3], rain: [2.6], class: [2.2], kitchen: [4.27], boss: [0.15, 1.3] }
+const Impact: React.FC<{ k: number; hits: number[]; children: React.ReactNode }> = ({ k, hits, children }) => {
+  const f = useCurrentFrame(), t = f * k / FPS
+  let dx = 0, dy = 0
+  for (const h of hits) { const u = t - h; if (u > 0 && u < 0.6) { const a = Math.exp(-u * 9) * 26; dx += a * Math.sin(u * 70); dy += a * Math.cos(u * 55) } }
+  const sc = interpolate(f, [0, 7], [1.08, 1], { extrapolateRight: 'clamp' })
+  return <AbsoluteFill style={{ transform: `translate(${dx}px, ${dy}px) scale(${sc})` }}>{children}</AbsoluteFill>
+}
+// bank: the loan contract with the flat as collateral; the stamp lands on it
+const Contract: React.FC<{ k: number }> = ({ k }) => {
+  const t = T(k), y = interpolate(t, [0.3, 0.6], [80, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }), st = 2.3
+  if (t < 0.3) return null
+  return (
+    <div style={{ position: 'absolute', left: 60, top: 250 + y, width: 470, padding: '26px 30px', background: '#fffdf6', borderRadius: 18, border: '5px solid #111', boxShadow: '0 16px 40px rgba(0,0,0,.4)', transform: 'rotate(-3deg)', fontFamily: FONT, fontWeight: 900, color: '#111' }}>
+      <div style={{ fontSize: 44 }}>ЗЭЭЛИЙН ГЭРЭЭ</div>
+      <div style={{ fontSize: 32, color: '#555', marginTop: 10 }}>Зээлдэгч: Аав</div>
+      <div style={{ fontSize: 32, color: '#555' }}>Барьцаа: <span style={{ color: '#c8323c' }}>Байр 🏠</span></div>
+      {t > st && <div style={{ position: 'absolute', right: 20, bottom: 14, padding: '6px 18px', border: '7px solid #c8323c', borderRadius: 14, color: '#c8323c', fontSize: 50, transform: `rotate(-14deg) scale(${popAt(t, st, 0.18)})` }}>БАТЛАВ</div>}
+    </div>
+  )
+}
+// boss: the pay slip gets a red stamp
+const Docked: React.FC<{ k: number }> = ({ k }) => {
+  const t = T(k), st = 2.6
+  if (t < st) return null
+  return <div style={{ position: 'absolute', left: SAFE_CX - 330, width: 660, top: 330, textAlign: 'center', padding: '14px 10px', border: '12px solid #e8392f', borderRadius: 24, background: 'rgba(17,17,17,.35)', ...OUTLINE, color: '#ff4b4b', fontSize: 78, transform: `rotate(-8deg) scale(${popAt(t, st, 0.2)})` }}>ЦАЛИНГААС ХАСАВ</div>
+}
+
 // 2: comment bubbles pile up, almost all "А"
 const Bubbles: React.FC<{ k: number }> = ({ k }) => {
   const t = T(k)
@@ -104,7 +135,7 @@ const Notice: React.FC<{ k: number }> = ({ k }) => {
 
 // 8: mom on the video call, picture in picture; the last second cuts to her face full screen
 const Call: React.FC<{ k: number; dur: number }> = ({ k, dur }) => {
-  const t = T(k), tw = WORDS[8]?.tem, full = t >= (tw ? tw[tw.length - 1][1] + 0.15 : 4.05)
+  const t = T(k), tw = WORDS[11]?.tem, full = t >= (tw ? tw[tw.length - 1][1] + 0.15 : 4.05)
   const style: React.CSSProperties = full ? { position: 'absolute', inset: 0 } : { position: 'absolute', left: 40, top: 250, width: 330, height: 586, borderRadius: 40, overflow: 'hidden', border: '8px solid #111', boxShadow: '0 20px 60px rgba(0,0,0,.5)' }
   return (
     <>
@@ -182,26 +213,30 @@ export const EeshEp2: React.FC<Props> = ({ durs, hasVoice, timing }) => {
     <AbsoluteFill style={{ background: '#000' }}>
       {SCENES2.map((s, i) => {
         const from = at; at += durs[i]
-        const k = (s.pace ?? 1) * (DESIGN[i] * FPS) / durs[i] // animation clock: planned seconds stretched over the real scene length
+        const k = (s.pace ?? 1) * (s.design * FPS) / durs[i] // animation clock: planned seconds stretched over the real scene length
         const tm = timing?.[String(i + 1)]
         if (tm) WORDS[i + 1] = { mom: tm.mom?.map(([a, b]) => [a * k, b * k]), tem: tm.tem?.map(([a, b]) => [a * k, b * k]) }
         const dur = durs[i] / FPS
         return (
           <Sequence key={i} from={from} durationInFrames={durs[i]} name={`${i + 1}. ${s.cap}`}>
-            {i === 11 ? <Split2 dur={dur} k={k} /> : i === 12 ? <EndCard k={k} /> : s.world ? <World world={s.world} dur={dur} k={k} style={{ filter: i === 0 ? 'saturate(0) contrast(1.15)' : i >= 6 && i !== 8 ? 'saturate(.9)' : 'saturate(1.08)' }} /> : null}
-            {i === 0 && <Fail k={k} />}
-            {i === 1 && <Bubbles k={k} />}
-            {i === 3 && <Tag k={k} text="18" />}
-            {i === 5 && <Flash at={(3.6 + 0.69) * FPS} k={k} len={5} />}
-            {i === 6 && <Notice k={k} />}
-            {i === 7 && <Call k={k} dur={dur} />}
-            {i === 8 && <Level k={k} />}
-            {i === 9 && <Stories k={k} />}
-            {i === 10 && <Choice2 k={k} />}
+            <Impact k={k} hits={HITS[s.id] ?? []}>
+              {s.id === 'split' ? <Split2 dur={dur} k={k} /> : s.id === 'end' ? <EndCard k={k} /> : s.world ? <World world={s.world} dur={dur} k={k} style={{ filter: s.id === 'recap' ? 'saturate(0) contrast(1.15)' : i >= 9 && s.id !== 'year' ? 'saturate(.9)' : 'saturate(1.08)' }} /> : null}
+            </Impact>
+            {s.id === 'recap' && <Fail k={k} />}
+            {s.id === 'vote' && <Bubbles k={k} />}
+            {s.id === 'bank' && <Contract k={k} />}
+            {s.id === 'rain' && <Tag k={k} text="18" />}
+            {s.id === 'kitchen' && <Flash at={(3.6 + 0.69) * FPS} k={k} len={5} />}
+            {s.id === 'boss' && <Docked k={k} />}
+            {s.id === 'msg' && <Notice k={k} />}
+            {s.id === 'call' && <Call k={k} dur={dur} />}
+            {s.id === 'year' && <Level k={k} />}
+            {s.id === 'stories' && <Stories k={k} />}
+            {s.id === 'choice' && <Choice2 k={k} />}
             {s.tag && <Place text={s.tag} />}
             <Caption2 text={s.cap} frames={durs[i]} starts={tm?.caps} />
             {hasVoice?.[i] && <Audio src={vfile(i)} />}
-            <Sfx2 i={i} k={k} dur={durs[i]} />
+            <Sfx2 id={s.id} k={k} />
           </Sequence>
         )
       })}
@@ -210,23 +245,26 @@ export const EeshEp2: React.FC<Props> = ({ durs, hasVoice, timing }) => {
   )
 }
 
-const Sfx2: React.FC<{ i: number; k: number; dur: number }> = ({ i, k }) => {
+const Sfx2: React.FC<{ id: string; k: number }> = ({ id, k }) => {
   const f = (planned: number) => planned * FPS / k
-  if (i === 0) return <><At f={0} src={fx('whoosh')} vol={0.5} /><At f={7 / k} src={fx('hit')} vol={0.8} /></>
-  if (i === 1) return <>{Array.from({ length: 12 }, (_, j) => <At key={j} f={f(0.1 + j * 0.13)} src={fx('pop')} vol={0.35} />)}<At f={f(0.2)} src={fx('whoosh')} vol={0.6} /></>
-  if (i === 3) return <At f={f(2.6)} src={fx('hit')} vol={0.35} />
-  if (i === 4) return <>{[1.0, 1.8, 2.6].map((a) => <At key={a} f={f(a)} src={fx('pop')} vol={0.5} />)}</>
-  if (i === 5) return <>{[0, 0.8, 1.6, 2.4].map((a) => <At key={a} f={f(a)} src={fx('tick')} vol={0.6} />)}<At f={f(4.29)} src={fx('hit')} vol={0.9} /></>
-  if (i === 6) return <At f={f(0.35)} src={fx('click')} vol={0.8} />
-  if (i === 8) return <>{[0.8, 1.6, 2.4, 3.2].map((a) => <At key={a} f={f(a)} src={fx('tick')} vol={0.5} />)}</>
-  if (i === 10) return <><At f={6 / k} src={fx('whoosh')} vol={0.5} /><At f={28 / k} src={fx('whoosh')} vol={0.5} /></>
-  if (i === 11) return <At f={0} src={fx('whoosh')} vol={0.5} />
-  if (i === 12) return <At f={0} src={fx('pop')} vol={0.5} />
+  if (id === 'recap') return <><At f={0} src={fx('whoosh')} vol={0.5} /><At f={7 / k} src={fx('hit')} vol={0.8} /></>
+  if (id === 'vote') return <>{Array.from({ length: 12 }, (_, j) => <At key={j} f={f(0.1 + j * 0.13)} src={fx('pop')} vol={0.35} />)}<At f={f(0.2)} src={fx('whoosh')} vol={0.6} /></>
+  if (id === 'bank') return <><At f={f(2.1)} src={fx('whoosh')} vol={0.4} /><At f={f(2.3)} src={fx('hit')} vol={0.9} /></>
+  if (id === 'plane') return <><At f={0} src={fx('whoosh')} vol={0.7} /><At f={f(0.8)} src={fx('whoosh')} vol={0.8} /><At f={f(1.6)} src={fx('whoosh')} vol={0.9} /></>
+  if (id === 'rain') return <><At f={f(2.6)} src={fx('hit')} vol={0.6} /><At f={f(2.75)} src={fx('pop')} vol={0.5} /></>
+  if (id === 'class') return <><At f={f(2.2)} src={fx('hit')} vol={0.8} />{[2.45, 2.9, 3.35].map((a) => <At key={a} f={f(a)} src={fx('pop')} vol={0.5} />)}</>
+  if (id === 'kitchen') return <>{[0, 0.8, 1.6, 2.4].map((a) => <At key={a} f={f(a)} src={fx('tick')} vol={0.6} />)}<At f={f(4.27)} src={fx('hit')} vol={1} />{[4.3, 4.36, 4.45, 4.5, 4.62].map((a) => <At key={a} f={f(a)} src={fx('pop')} vol={0.4} />)}</>
+  if (id === 'boss') return <><At f={f(0.15)} src={fx('hit')} vol={0.5} /><At f={f(2.6)} src={fx('hit')} vol={0.7} /></>
+  if (id === 'msg') return <At f={f(0.35)} src={fx('click')} vol={0.8} />
+  if (id === 'year') return <>{[0.8, 1.6, 2.4, 3.2].map((a) => <At key={a} f={f(a)} src={fx('tick')} vol={0.5} />)}</>
+  if (id === 'choice') return <><At f={6 / k} src={fx('whoosh')} vol={0.5} /><At f={28 / k} src={fx('whoosh')} vol={0.5} /></>
+  if (id === 'split') return <At f={0} src={fx('whoosh')} vol={0.5} />
+  if (id === 'end') return <At f={0} src={fx('pop')} vol={0.5} />
   return null
 }
 // warm music from the recap to the kitchen, the sad theme from dad's message on; the recap opens silent apart from the hit
 const Music2: React.FC<{ durs: number[] }> = ({ durs }) => {
-  const a = durs[0], b = a + durs.slice(1, 6).reduce((x, y) => x + y, 0), end = durs.reduce((x, y) => x + y, 0)
+  const a = durs[0], b = a + durs.slice(1, 8).reduce((x, y) => x + y, 0), end = durs.reduce((x, y) => x + y, 0)
   const fade = (len: number, inn = 10, out = 20) => (f: number) => 0.16 * Math.min(1, f / inn, (len - f) / out)
   return (
     <>
