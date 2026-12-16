@@ -14,9 +14,9 @@ import { S7, S8, S9, S10, S11, S12A, S12B } from './scenes2.js'
 
 export const FPS = 30
 export const SLOW = 1.6 // user: planned times felt 2x too fast, then half speed felt 1.25x too slow
-const FONT = "'EeshFont', sans-serif"
+export const FONT = "'EeshFont', sans-serif"
 // Text stays inside x 0..850 (right 230 px clear) and y 230..1440.
-const SAFE_CX = 425, SAFE_W = 790
+export const SAFE_CX = 425, SAFE_W = 790
 
 type Scene = { secs: number; vo: string; world?: { stage: object; make: (st: unknown, dur: number, k?: number) => (t: number) => void } }
 export const SCENES: Scene[] = [
@@ -51,7 +51,7 @@ export const calcEesh: CalculateMetadataFunction<Props> = async () => {
   return { durationInFrames: durs.reduce((a, b) => a + b, 0), props: { durs, hasVoice: got.map((g) => g[1]) } }
 }
 
-const useFonts = () => {
+export const useFonts = () => {
   const [h] = useState(() => delayRender('fonts'))
   const [ok, setOk] = useState(false)
   useEffect(() => {
@@ -87,8 +87,8 @@ const Inner: React.FC<{ world: NonNullable<Scene['world']>; t: number; dur: numb
   useFrame(() => { r.stage.final.uniforms.seed.value = Math.floor(tRef.current * 30) % 97; setNow(tRef.current, kRef.current); r.draw(tRef.current); r.stage.render() }, 1)
   return null
 }
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
-const World: React.FC<{ world: NonNullable<Scene['world']>; dur: number; k: number; style?: React.CSSProperties }> = ({ world, dur, k, style }) => {
+export const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
+export const World: React.FC<{ world: NonNullable<Scene['world']>; dur: number; k: number; style?: React.CSSProperties }> = ({ world, dur, k, style }) => {
   const f = useCurrentFrame(), n = Math.round(dur * FPS)
   // whip-pan cut: the last 3 frames fly out to the left with a smear, the first 3 fly in from the right
   const out = clamp01((f - (n - 4)) / 3), inn = clamp01(1 - f / 3), sw = out * out - inn * inn
@@ -106,8 +106,8 @@ const chunks = (text: string) => {
   for (const w of text.split(' ')) { const last = out[out.length - 1]; if (last && ((last + ' ' + w).length <= 15 || w.length <= 3) && !/[.?!]$/.test(last)) out[out.length - 1] = last + ' ' + w; else out.push(w) }
   return out
 }
-const OUTLINE: React.CSSProperties = { color: '#fff', WebkitTextStroke: '13px #111', paintOrder: 'stroke fill', fontFamily: FONT, fontWeight: 900 }
-const Caption: React.FC<{ text: string; frames: number }> = ({ text, frames }) => {
+export const OUTLINE: React.CSSProperties = { color: '#fff', WebkitTextStroke: '13px #111', paintOrder: 'stroke fill', fontFamily: FONT, fontWeight: 900 }
+export const Caption: React.FC<{ text: string; frames: number }> = ({ text, frames }) => {
   const f = useCurrentFrame(), cs = chunks(text), w = cs.map((c) => c.length + 4), sum = w.reduce((a, b) => a + b, 0)
   let acc = 0, i = 0
   for (; i < cs.length - 1; i++) { acc += w[i] / sum * frames; if (f < acc) break }
@@ -136,13 +136,13 @@ const StartScreen: React.FC<{ k: number }> = ({ k }) => {
   )
 }
 
-const Flash: React.FC<{ at: number; k: number; len?: number; color?: string }> = ({ at, k, len = 6, color = '#fff' }) => {
+export const Flash: React.FC<{ at: number; k: number; len?: number; color?: string }> = ({ at, k, len = 6, color = '#fff' }) => {
   const f = useCurrentFrame() * k
   const o = interpolate(f, [at, at + 1, at + len], [0, 0.9, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
   return <AbsoluteFill style={{ background: color, opacity: o }} />
 }
 
-const Fail: React.FC<{ k: number }> = ({ k }) => {
+export const Fail: React.FC<{ k: number }> = ({ k }) => {
   const f = useCurrentFrame() * k, hit = 7
   const s = interpolate(f, [hit - 4, hit], [3.2, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.in(Easing.quad) })
   const o = interpolate(f, [hit - 4, hit - 2], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
@@ -187,7 +187,7 @@ const Split: React.FC<{ dur: number; k: number }> = ({ dur, k }) => (
 )
 
 // ------------------------------------------------------------ 13: end card
-const EndCard: React.FC<{ k: number }> = ({ k }) => {
+export const EndCard: React.FC<{ k: number }> = ({ k }) => {
   const f = useCurrentFrame() * k
   const pop = (at: number) => interpolate(f - at, [0, 6, 10], [0.5, 1.08, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
   return (
@@ -258,8 +258,8 @@ export const Eesh: React.FC<Props> = ({ durs, hasVoice }) => {
 }
 
 // ------------------------------------------------------------ sound: original music and SFX made by eesh_audio.py (synthesized, no third-party audio)
-const fx = (name: string) => staticFile(`eesh/${name}.wav`)
-const At: React.FC<{ f: number; src: string; vol?: number }> = ({ f, src, vol = 1 }) => <Sequence from={Math.max(0, Math.round(f))} durationInFrames={90}><Audio src={src} volume={vol} /></Sequence>
+export const fx = (name: string) => staticFile(`eesh/${name}.wav`)
+export const At: React.FC<{ f: number; src: string; vol?: number }> = ({ f, src, vol = 1 }) => <Sequence from={Math.max(0, Math.round(f))} durationInFrames={90}><Audio src={src} volume={vol} /></Sequence>
 const Sfx: React.FC<{ i: number; k: number; dur: number }> = ({ i, k, dur }) => {
   const f = (planned: number) => planned * FPS / k // planned seconds -> frames in this scene
   if (i === 0) return <><At f={0} src={fx('click')} vol={0.8} /><At f={f(0.5)} src={fx('pop')} vol={0.5} /></>
