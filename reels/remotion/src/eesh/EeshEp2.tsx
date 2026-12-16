@@ -51,7 +51,7 @@ export const calcEp2: CalculateMetadataFunction<Props> = async () => {
 }
 
 // ------------------------------------------------------------ captions: the script's own breaks; timed by voice when timings exist, else by length
-const Caption2: React.FC<{ text: string; frames: number; starts?: number[] }> = ({ text, frames, starts }) => {
+export const Caption2: React.FC<{ text: string; frames: number; starts?: number[] }> = ({ text, frames, starts }) => {
   const f = useCurrentFrame(), cs = text.split(' / ')
   let at: number[]
   if (starts && starts.length === cs.length) at = starts.map((s) => s * FPS)
@@ -64,22 +64,22 @@ const Caption2: React.FC<{ text: string; frames: number; starts?: number[] }> = 
     </div>
   )
 }
-const T = (k: number) => useCurrentFrame() * k / FPS // planned seconds inside a scene
-const popAt = (t: number, at: number, len = 0.22) => interpolate(t - at, [0, len * 0.6, len], [0.4, 1.1, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
-const Tag: React.FC<{ k: number; text: string; at?: number; color?: string }> = ({ k, text, at = 0.15, color = '#ffc928' }) => {
+export const T = (k: number) => useCurrentFrame() * k / FPS // planned seconds inside a scene
+export const popAt = (t: number, at: number, len = 0.22) => interpolate(t - at, [0, len * 0.6, len], [0.4, 1.1, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+export const Tag: React.FC<{ k: number; text: string; at?: number; color?: string }> = ({ k, text, at = 0.15, color = '#ffc928' }) => {
   const t = T(k)
   return <div style={{ position: 'absolute', left: 60, top: 260, padding: '10px 30px', borderRadius: 26, background: color, border: '6px solid #111', fontFamily: FONT, fontWeight: 900, fontSize: 64, color: '#111', transform: `scale(${popAt(t, at)}) rotate(-4deg)`, opacity: t > at ? 1 : 0 }}>{text}</div>
 }
 
 // where and when: a small dark label just above the captions
-const Place: React.FC<{ text: string }> = ({ text }) => {
+export const Place: React.FC<{ text: string }> = ({ text }) => {
   const f = useCurrentFrame(), o = interpolate(f, [4, 10], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }), x = interpolate(f, [4, 10], [-40, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
   return <div style={{ position: 'absolute', left: 60 + x, top: 1040, opacity: o, padding: '10px 26px', borderRadius: 22, background: 'rgba(17,17,17,.72)', borderLeft: '10px solid #ffc928', fontFamily: FONT, fontWeight: 900, fontSize: 40, color: '#fff' }}>📍 {text}</div>
 }
 
 // impacts: the whole picture shakes on a hit; every scene opens with a quick punch-in
 const HITS: Record<string, number[]> = { bank: [2.3], rain: [2.6], class: [2.2], kitchen: [4.27], boss: [0.15, 1.3] }
-const Impact: React.FC<{ k: number; hits: number[]; children: React.ReactNode }> = ({ k, hits, children }) => {
+export const Impact: React.FC<{ k: number; hits: number[]; children: React.ReactNode }> = ({ k, hits, children }) => {
   const f = useCurrentFrame(), t = f * k / FPS
   let dx = 0, dy = 0
   for (const h of hits) { const u = t - h; if (u > 0 && u < 0.6) { const a = Math.exp(-u * 9) * 26; dx += a * Math.sin(u * 70); dy += a * Math.cos(u * 55) } }
@@ -107,27 +107,27 @@ const Docked: React.FC<{ k: number }> = ({ k }) => {
 }
 
 // 2: comment bubbles pile up, almost all "А"
-const Bubbles: React.FC<{ k: number }> = ({ k }) => {
+export const Bubbles: React.FC<{ k: number; major?: string; big?: string }> = ({ k, major = 'А', big = 'Гадаад ✈' }) => {
   const t = T(k)
-  const B = [[90, 300, 'А'], [520, 380, 'А'], [260, 520, 'А'], [600, 640, 'Б'], [80, 760, 'А'], [430, 820, 'А'], [210, 980, 'А'], [620, 1000, 'А'], [380, 300, 'А'], [120, 1080, 'Б'], [540, 520, 'А'], [330, 680, 'А']] as const
+  const B = [[90, 300, 'M'], [520, 380, 'M'], [260, 520, 'M'], [600, 640, 'm'], [80, 760, 'M'], [430, 820, 'M'], [210, 980, 'M'], [620, 1000, 'M'], [380, 300, 'M'], [120, 1080, 'm'], [540, 520, 'M'], [330, 680, 'M']].map(([x, y, w]) => [x, y, w === 'M' ? major : major === 'А' ? 'Б' : 'А'] as const)
   return (
     <>
       {B.map(([x, y, l], i) => { const at = 0.1 + i * 0.13, s = popAt(t, at)
         return <div key={i} style={{ position: 'absolute', left: x, top: y, padding: '12px 26px', borderRadius: 30, background: '#fff', border: '5px solid #111', boxShadow: '0 8px 0 rgba(0,0,0,.35)', fontFamily: FONT, fontWeight: 900, fontSize: 58, color: l === 'А' ? '#2f7be0' : '#e8392f', transform: `scale(${s})`, opacity: t > at ? 1 : 0 }}>{l}</div> })}
-      {t > 2 && <div style={{ position: 'absolute', left: SAFE_CX - 300, width: 600, top: 520, textAlign: 'center', ...OUTLINE, fontSize: 120, color: '#ffc928', transform: `scale(${popAt(t, 2)})` }}>Гадаад ✈</div>}
+      {t > 2 && <div style={{ position: 'absolute', left: SAFE_CX - 300, width: 600, top: 520, textAlign: 'center', ...OUTLINE, fontSize: 120, color: '#ffc928', transform: `scale(${popAt(t, 2)})` }}>{big}</div>}
     </>
   )
 }
 
 // 7: dad's message drops in from the top
-const Notice: React.FC<{ k: number }> = ({ k }) => {
+export const Notice: React.FC<{ k: number; who?: string; text?: string; icon?: string }> = ({ k, who = 'Аав', text = 'Энэ сарын зээлийн төлбөрийг төллөө 👍', icon = '💬' }) => {
   const t = T(k), y = interpolate(t, [0.3, 0.55, 0.65], [-220, 20, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
   return (
     <div style={{ position: 'absolute', left: 40, width: 770, top: 250 + y, opacity: t > 0.3 ? 1 : 0, borderRadius: 40, background: 'rgba(245,246,250,.96)', boxShadow: '0 20px 60px rgba(0,0,0,.5)', padding: '26px 30px', display: 'flex', gap: 24, alignItems: 'center' }}>
-      <div style={{ width: 96, height: 96, borderRadius: 24, background: '#22c08b', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 54 }}>💬</div>
+      <div style={{ width: 96, height: 96, borderRadius: 24, background: '#22c08b', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 54 }}>{icon}</div>
       <div style={{ fontFamily: FONT, fontWeight: 900, color: '#111' }}>
-        <div style={{ fontSize: 44 }}>Аав</div>
-        <div style={{ fontSize: 40, color: '#333', lineHeight: 1.15 }}>Энэ сарын зээлийн төлбөрийг төллөө 👍</div>
+        <div style={{ fontSize: 44 }}>{who}</div>
+        <div style={{ fontSize: 40, color: '#333', lineHeight: 1.15 }}>{text}</div>
       </div>
     </div>
   )
@@ -148,20 +148,20 @@ const Call: React.FC<{ k: number; dur: number }> = ({ k, dur }) => {
 }
 
 // 9: language level bar climbs (a generic band, not a named test)
-const Level: React.FC<{ k: number }> = ({ k }) => {
-  const t = T(k), v = interpolate(t, [0.3, 3.2], [4, 6.5], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }), w = (v - 3) / 4
+export const Level: React.FC<{ k: number; label?: string; from?: number; to?: number; lo?: number; hi?: number; fmt?: (v: number) => string }> = ({ k, label = 'Хэлний түвшин', from = 4, to = 6.5, lo = 3, hi = 7, fmt = (v) => v.toFixed(1) }) => {
+  const t = T(k), v = interpolate(t, [0.3, 3.2], [from, to], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }), w = (v - lo) / (hi - lo)
   return (
     <div style={{ position: 'absolute', left: 60, width: 730, top: 260, padding: 24, borderRadius: 30, background: 'rgba(255,255,255,.95)', border: '6px solid #111' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT, fontWeight: 900, fontSize: 46, color: '#111' }}><span>Хэлний түвшин</span><span style={{ color: '#22a06b' }}>{v.toFixed(1)}</span></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT, fontWeight: 900, fontSize: 46, color: '#111' }}><span>{label}</span><span style={{ color: '#22a06b' }}>{fmt(v)}</span></div>
       <div style={{ marginTop: 16, height: 44, borderRadius: 22, background: '#e3e6ec', overflow: 'hidden' }}><div style={{ width: `${w * 100}%`, height: '100%', background: 'linear-gradient(90deg,#ffc928,#22c08b)' }} /></div>
     </div>
   )
 }
 
 // 10: friends' stories at home with their families (only on the phone)
-const Stories: React.FC<{ k: number }> = ({ k }) => {
+export const Stories: React.FC<{ k: number; items?: string[][]; plate?: boolean }> = ({ k, items, plate = true }) => {
   const t = T(k), u = clamp01((t - 0.2) / 3.6), i = Math.min(2, Math.floor(u * 3)), rise = interpolate(t, [0.2, 0.5], [80, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
-  const S = [['Болд', 'Ээжийн бууз', '#ff9a5a', '#c2410c'], ['Сараа', 'Гэртээ ирлээ', '#ff7eb3', '#7c4dff'], ['Тэмүүжин', 'Ээжийн хоол', '#ffc928', '#e8392f']][i]
+  const S = (items ?? [['Болд', 'Ээжийн бууз', '#ff9a5a', '#c2410c'], ['Сараа', 'Гэртээ ирлээ', '#ff7eb3', '#7c4dff'], ['Тэмүүжин', 'Ээжийн хоол', '#ffc928', '#e8392f']])[i]
   if (t < 0.2) return null
   return (
     <div style={{ position: 'absolute', left: SAFE_CX - 170, top: 250 + rise, width: 340, height: 620, borderRadius: 54, background: '#111', padding: 14, boxShadow: '0 30px 80px rgba(0,0,0,.6)' }}>
@@ -172,15 +172,15 @@ const Stories: React.FC<{ k: number }> = ({ k }) => {
         <div style={{ position: 'absolute', top: 40, left: 18, display: 'flex', alignItems: 'center', gap: 12, fontFamily: FONT, fontWeight: 900, fontSize: 30, color: '#fff' }}><div style={{ width: 54, height: 54, borderRadius: 27, background: '#2f7be0', border: '4px solid #fff' }} />{S[0]}</div>
         <div style={{ position: 'absolute', top: 170, width: '100%', textAlign: 'center', fontFamily: FONT, fontWeight: 900, fontSize: 46, color: '#fff', lineHeight: 1.1 }}>{S[1]}</div>
         {/* a table seen from above: a steaming plate of buuz */}
-        <div style={{ position: 'absolute', bottom: 60, left: 40, width: 232, height: 232, borderRadius: 116, background: '#fff', boxShadow: '0 10px 0 rgba(0,0,0,.2)' }}>
+        {plate && <div style={{ position: 'absolute', bottom: 60, left: 40, width: 232, height: 232, borderRadius: 116, background: '#fff', boxShadow: '0 10px 0 rgba(0,0,0,.2)' }}>
           {Array.from({ length: 7 }, (_, j) => { const a = j / 7 * Math.PI * 2, r = j === 6 ? 0 : 66; return <div key={j} style={{ position: 'absolute', left: 116 - 30 + (j === 6 ? 0 : Math.cos(a) * r), top: 116 - 26 + (j === 6 ? 0 : Math.sin(a) * r), width: 60, height: 52, borderRadius: '50% 50% 44% 44%', background: '#f6ead2', border: '3px solid #d9c49c' }} /> })}
-        </div>
+        </div>}
       </div>
     </div>
   )
 }
 
-const Choice2: React.FC<{ k: number }> = ({ k }) => {
+export const Choice2: React.FC<{ k: number; a?: string; b?: string }> = ({ k, a = 'Гэртээ буцах 🏠', b = 'Энд үлдэх ✈' }) => {
   const t = T(k) * FPS
   const card = (i: number, letter: string, text: string, color: string) => {
     const at = 6 + i * 22, s = interpolate(t - at, [0, 6, 10], [0.6, 1.06, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }), pick = Math.sin(t / 30 * 2.2) * (i ? -1 : 1) > 0.3
@@ -191,13 +191,13 @@ const Choice2: React.FC<{ k: number }> = ({ k }) => {
       </div>
     )
   }
-  return <>{card(0, 'А', 'Гэртээ буцах 🏠', '#2f7be0')}{card(1, 'Б', 'Энд үлдэх ✈', '#e8392f')}</>
+  return <>{card(0, 'А', a, '#2f7be0')}{card(1, 'Б', b, '#e8392f')}</>
 }
 
-const Split2: React.FC<{ dur: number; k: number }> = ({ dur, k }) => (
+export const Split2: React.FC<{ dur: number; k: number; wa?: unknown; wb?: unknown }> = ({ dur, k, wa = E12A, wb = E12B }) => (
   <>
-    <World world={E12A} dur={dur} k={k} style={{ position: 'absolute', inset: 0, clipPath: 'inset(0 50% 0 0)', filter: 'saturate(1.08)' }} />
-    <World world={E12B} dur={dur} k={k} style={{ position: 'absolute', inset: 0, clipPath: 'inset(0 0 0 50%)', filter: 'saturate(1.08)' }} />
+    <World world={wa as never} dur={dur} k={k} style={{ position: 'absolute', inset: 0, clipPath: 'inset(0 50% 0 0)', filter: 'saturate(1.08)' }} />
+    <World world={wb as never} dur={dur} k={k} style={{ position: 'absolute', inset: 0, clipPath: 'inset(0 0 0 50%)', filter: 'saturate(1.08)' }} />
     <div style={{ position: 'absolute', left: 536, top: 0, width: 8, height: 1920, background: '#fff', boxShadow: '0 0 30px rgba(0,0,0,.6)' }} />
     {(['А', 'Б'] as const).map((l, i) => (
       <div key={l} style={{ position: 'absolute', top: 260, left: i ? 570 : 380, width: 130, height: 130, borderRadius: 30, background: i ? '#e8392f' : '#2f7be0', border: '6px solid #111', color: '#fff', fontFamily: FONT, fontWeight: 900, fontSize: 90, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{l}</div>

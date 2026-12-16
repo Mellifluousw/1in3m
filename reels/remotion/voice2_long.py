@@ -2,7 +2,9 @@
 # So each speaker's lines are read in ONE long take, then cut into per-scene clips by the character timestamps.
 # Usage: EL_TEM=<voice id> EL_MOM=<voice id> python3 voice2_long.py
 import json, os, subprocess, base64, urllib.request
-from voice2 import LINES, GAP, OUT, dur
+import voice2
+from voice2 import GAP, OUT, dur
+LINES = voice2.LINES_B if os.environ.get('EL_SET') == 'b' else voice2.LINES
 
 MOM_EXTRA = 'Ээж нь чамайг их санаж байна шүү, миний хүү.'  # extra context so the voice stays in Mongolian; cut away
 
