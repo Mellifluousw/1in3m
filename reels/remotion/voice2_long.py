@@ -4,7 +4,7 @@
 import json, os, subprocess, base64, urllib.request
 import voice2
 from voice2 import GAP, OUT, dur
-LINES = voice2.LINES_B if os.environ.get('EL_SET') == 'b' else voice2.LINES
+LINES = {'b': voice2.LINES_B, '3': voice2.LINES_3}.get(os.environ.get('EL_SET', ''), voice2.LINES)
 
 MOM_EXTRA = 'Ээж нь чамайг их санаж байна шүү, миний хүү.'  # extra context so the voice stays in Mongolian; cut away
 

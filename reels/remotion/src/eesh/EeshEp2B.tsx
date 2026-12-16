@@ -56,7 +56,7 @@ export const calcEp2B: CalculateMetadataFunction<Props> = async () => {
 
 // ------------------------------------------------------------ shout-out: the best comment on the last reel
 const COMMENT = { user: 'i_dont_have_enemiesv', text: 'Butel buten bairaa zeelend taivaad chadna geed yavuulj bhad yuuun butsahve' }
-const Shout: React.FC<{ k: number; thanks: number }> = ({ k, thanks }) => {
+export const Shout: React.FC<{ k: number; thanks: number }> = ({ k, thanks }) => {
   const t = T(k), rise = interpolate(t, [0.5, 0.85], [140, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
   const liked = t > 1.6, heart = popAt(t, 1.6, 0.3)
   const R = (i: number) => ((Math.sin(i * 91.7) + 1) * 43758.5) % 1
@@ -85,7 +85,7 @@ const Shout: React.FC<{ k: number; thanks: number }> = ({ k, thanks }) => {
 }
 
 // ------------------------------------------------------------ like and follow at the very end
-const Cta: React.FC<{ k: number }> = ({ k }) => {
+export const Cta: React.FC<{ k: number }> = ({ k }) => {
   const t = T(k), liked = t > 0.75, followed = t > 1.75
   const hand = t < 0.75 ? [interpolate(t, [0.1, 0.65], [900, 470]), interpolate(t, [0.1, 0.65], [1100, 700])] : t < 1.75 ? [interpolate(t, [0.85, 1.6], [470, 600]), interpolate(t, [0.85, 1.6], [700, 930])] : [interpolate(t, [1.85, 2.3], [600, 1000], { extrapolateRight: 'clamp' }), 930]
   const tap = (at: number) => interpolate(t - at, [-0.12, 0, 0.12], [1, 0.82, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
@@ -113,13 +113,13 @@ const Score: React.FC<{ k: number }> = ({ k }) => {
   )
 }
 // 12: the result loads on his phone, then turns green
-const Result: React.FC<{ k: number; yes: number }> = ({ k, yes }) => {
+export const Result: React.FC<{ k: number; yes: number; label?: string }> = ({ k, yes, label = "ЭЕШ-ийн хариу" }) => {
   const t = T(k)
   if (t > yes + 1.6) return null
   const ok = t >= yes
   return (
     <div style={{ position: 'absolute', left: SAFE_CX - 300, width: 600, top: 290, padding: '30px 20px', borderRadius: 34, background: ok ? '#22c08b' : '#f5f6fa', border: '7px solid #111', boxShadow: '0 12px 0 #111', textAlign: 'center', fontFamily: FONT, fontWeight: 900, color: ok ? '#fff' : '#111', transform: `scale(${ok ? popAt(t, yes, 0.25) : 1})` }}>
-      <div style={{ fontSize: 44 }}>ЭЕШ-ийн хариу</div>
+      <div style={{ fontSize: 44 }}>{label}</div>
       <div style={{ fontSize: ok ? 104 : 64, lineHeight: 1.1, marginTop: 8 }}>{ok ? '✔ ТЭНЦЛЭЭ' : ['⏳ .', '⏳ . .', '⏳ . . .'][Math.floor(t * 4) % 3]}</div>
     </div>
   )

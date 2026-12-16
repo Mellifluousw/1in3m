@@ -7,6 +7,7 @@ import { BrickReel, BRICK_LEN } from './brick/BrickReel'
 import { Eesh, FPS as EFPS, calcEesh } from './eesh/Eesh'
 import { EeshEp2, EP2_LEN, ep2Defaults, calcEp2 } from './eesh/EeshEp2'
 import { EeshEp2B, EP2B_LEN, ep2bDefaults, calcEp2B } from './eesh/EeshEp2B'
+import { EeshEp3, EP3_LEN, ep3Defaults, calcEp3 } from './eesh/EeshEp3'
 
 const Root: React.FC = () => (
   <>
@@ -16,6 +17,7 @@ const Root: React.FC = () => (
     <Composition id="Eesh" component={Eesh} width={1080} height={1920} fps={EFPS} durationInFrames={1680} defaultProps={{ durs: [96, 72, 72, 96, 72, 72, 96, 144, 144, 240, 240, 192, 144], hasVoice: [false, false, false, false, false, false, false, false, false, false, false, false, false] }} calculateMetadata={calcEesh} />
     <Composition id="EeshEp2" component={EeshEp2} width={1080} height={1920} fps={EFPS} durationInFrames={EP2_LEN} defaultProps={ep2Defaults} calculateMetadata={calcEp2} />
     <Composition id="EeshEp2B" component={EeshEp2B} width={1080} height={1920} fps={EFPS} durationInFrames={EP2B_LEN} defaultProps={ep2bDefaults} calculateMetadata={calcEp2B} />
+    <Composition id="EeshEp3" component={EeshEp3} width={1080} height={1920} fps={EFPS} durationInFrames={EP3_LEN} defaultProps={ep3Defaults} calculateMetadata={calcEp3} />
   </>
 )
 

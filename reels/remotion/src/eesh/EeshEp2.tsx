@@ -134,7 +134,7 @@ export const Notice: React.FC<{ k: number; who?: string; text?: string; icon?: s
 }
 
 // 8: mom on the video call, picture in picture; the last second cuts to her face full screen
-const Call: React.FC<{ k: number; dur: number }> = ({ k, dur }) => {
+export const Call: React.FC<{ k: number; dur: number }> = ({ k, dur }) => {
   const t = T(k), tw = WORDS[11]?.tem, full = t >= (tw ? tw[tw.length - 1][1] + 0.15 : 4.05)
   const style: React.CSSProperties = full ? { position: 'absolute', inset: 0 } : { position: 'absolute', left: 40, top: 250, width: 330, height: 586, borderRadius: 40, overflow: 'hidden', border: '8px solid #111', boxShadow: '0 20px 60px rgba(0,0,0,.5)' }
   return (
