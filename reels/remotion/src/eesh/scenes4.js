@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { D, clamp, lerp, smooth, easeOut, back, wobble, rng, block, ball, tube, add, group, glowing, makeKid, POSES, PROPS, makeRoom } from './kit.js'
 import { temuulen, mom, dad, lamp, face, look, sign, pose, go, seatY, paper } from './scenes.js'
 import { camKeys, speak } from './acting.js'
-import { WORDS, E12A, E12B } from './scenes3.js'
+import { WORDS, E10, E12A, E12B } from './scenes3.js'
 
 const spans = (n, who, fallback) => (WORDS[n] && WORDS[n][who]) || fallback
 const even = (a, b, n) => Array.from({ length: n }, (_, i) => [a + (b - a) * i / n, a + (b - a) * (i + 0.8) / n])
@@ -137,3 +137,68 @@ export const GHEAL = { stage: { sky: '#2b2a3a', sun: 1.0 }, make(stage) {
 const recam = (W, cam) => ({ stage: W.stage, make(st, ...a) { const r = W.make(st, ...a); return (t) => { r(t); look(st.camera, cam) } } })
 export const G15A = recam(E12B, [2.6, 6.2, 12, 2.6, 4, -6])
 export const G15B = recam(E12A, [-4.2, 6.2, 17, -4.2, 4.4, -3.4])
+
+// ------------------------------------------------------------ v2 brief: noodles on the bed while he scrolls the stories (wraps Ep2's E10)
+const withProps = (W, fn) => ({ stage: W.stage, make(st, ...a) { const extra = fn(st.scene); const r = W.make(st, ...a); return (t) => { r(t); extra && extra(t) } } })
+export const GNOODLE = withProps(E10, (scene) => {
+  const cup = group(scene, -1.9, 1.85, -0.9); add(cup, tube(0.42, 0.75, { top: 0.5 }), '#ffffff', 0, 0.37, 0); add(cup, tube(0.43, 0.22), '#e8392f', 0, 0.5, 0); add(cup, tube(0.47, 0.02), '#f2d28a', 0, 0.75, 0)
+  add(cup, tube(0.03, 1.1), '#d8b48a', 0.12, 1.0, 0, 0, 0, 12); add(cup, tube(0.03, 1.1), '#d8b48a', 0.22, 1.0, 0, 0, 0, 16)
+  const steam = [0, 1, 2].map((i) => add(cup, ball(0.16), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false }), 0, 1, 0))
+  return (t) => steam.forEach((s, i) => { const u = (t * 0.6 + i / 3) % 1; s.position.set(0.15 * Math.sin(u * 7 + i), 0.9 + u * 1.6, 0); s.scale.setScalar(0.6 + u * 1.4); s.material.opacity = 0.5 * (1 - u) })
+})
+
+// ------------------------------------------------------------ graduation: classmates in caps, the professor hands him the diploma, he lifts it high, caps fly
+export const GGRAD = { stage: { sky: '#1a1430', sun: 0.8, hemi: 0.8 }, make(stage) {
+  const { scene, camera } = stage
+  makeRoom(scene, { back: -12, w: 30, d: 34, wall: '#3a2f5a', floor: '#6b4a34', lamps: 0 })
+  add(scene, block(16, 1.4, 6, { r: 0.1 }), '#8a5a3a', 0, 0.7, -8)
+  for (const x of [-7.5, 7.5]) add(scene, block(3, 11, 0.4, { r: 0.1 }), '#8c1f2f', x, 6.4, -11.5)
+  sign(scene, 'ТӨГСӨЛТИЙН БАЯР', 0, 9.4, -11.8, 9, 1.4, '#ffc928', '#1a1430')
+  const spot = new THREE.SpotLight('#fff1d6', 180, 30, 0.4, 0.5, 1.4); spot.position.set(0, 16, 2); spot.target.position.set(0, 1.4, -8); scene.add(spot, spot.target)
+  const hemi = new THREE.PointLight('#ffd9a0', 40, 40, 1.6); hemi.position.set(0, 9, 6); scene.add(hemi)
+  const capOn = (K, c = '#1a1a22') => { const g = group(K.head, 0, 0.95, 0); add(g, block(1.9, 0.12, 1.9, { r: 0.03 }), c, 0, 0.12, 0); add(g, block(1.4, 0.4, 1.4, { r: 0.1 }), c); add(g, tube(0.03, 0.9), '#ffc928', 0.8, -0.3, 0.6); return g }
+  const shirts = ['#ff8c1a', '#22c08b', '#8d55ff', '#e84a5f', '#2aa7a0', '#f6b73c']
+  const mates = Array.from({ length: 6 }, (_, i) => { const K = makeKid({ skin: ['#f2c8a4', '#d9a078', '#e6ad84'][i % 3], shirt: shirts[i], pants: '#2e3240', hair: [i % 2 ? 'bob' : 'short', '#2a1d1a'] }); scene.add(K.root); capOn(K); PROPS.chair(scene, -6.25 + i * 2.5, 1.6, 180, '#4a3a5a'); return K })
+  const prof = makeKid({ ...ADULT, shirt: '#4a2f6a', collar: '#ffc928', hair: ['short', '#c9c9c9'], glasses: '#222' }); scene.add(prof.root)
+  const T = temuulen(17); scene.add(T.root); const tcap = capOn(T)
+  const dip = group(scene); add(dip, tube(0.16, 1.3), '#f6f1e4', 0, 0, 0, 0, 0, 90); add(dip, tube(0.17, 0.2), '#c8323c', 0, 0, 0, 0, 0, 90)
+  const flying = mates.map((K) => { const g = group(scene); add(g, block(1.9, 0.12, 1.9, { r: 0.03 }), '#1a1a22'); g.visible = false; return g })
+  return (t) => {
+    const tw = spans(17, 'tem', null), give = tw && tw[5] ? tw[5][0] : 1.6, toss = give + 1.0
+    mates.forEach((K, i) => { const up = t > toss; pose(K, up ? { ...POSES.cheer(t, i), x: -6.25 + i * 2.5, z: 1.4, yaw: 180, face: 'happy' } : { ...POSES.sit(t, i), x: -6.25 + i * 2.5, z: 1.45, y: seatY(), yaw: 180, armL: [60, 4, 30], armR: [60, 4, 30], face: face('smile', t, i) })
+      K.head.children[K.head.children.length - 1].visible = !up
+      const f = flying[i], u = t - toss; f.visible = up; if (up) { f.position.set(-6.25 + i * 2.5 + Math.sin(i) * u, 6.2 + 12 * u - 9 * u * u, 1.4); f.rotation.set(u * 4 + i, u * 3, u * 2) } })
+    pose(prof, { ...POSES.stand(t), x: 1.6, y: 1.4, z: -8.6, yaw: -70, armR: [t < give ? lerp(10, 80, smooth(give - 0.6, give - 0.2, t)) : 20, 6, 20], face: 'smile' })
+    const walk = smooth(0, give - 0.3, t)
+    if (t < give) pose(T, { ...go(walk, [-5, -8.2], [-0.2, -8.2]), y: 1.4 })
+    else pose(T, { ...POSES.stand(t), x: -0.2, y: 1.4 + (t > give + 0.2 && t < give + 0.6 ? 0.6 * Math.sin((t - give - 0.2) / 0.4 * Math.PI) : 0), z: -8.2, yaw: 20, armR: [lerp(70, 170, smooth(give + 0.1, give + 0.35, t)), 14, 20], armL: [t > toss ? 160 : 10, 14, 20], head: [-8, 0, 0], face: 'happy' })
+    T.root.updateMatrixWorld(true); prof.root.updateMatrixWorld(true)
+    dip.position.copy((t < give ? prof.elbowR : T.elbowR).localToWorld(new THREE.Vector3(0, -1.05, 0.45)))
+    look(camera, shake(camKeys(t, [[0, [-1.5, 7.5, 16, -1, 3.6, -6]], [give - 0.2, [-1, 6.8, 12, -0.4, 4, -7], 'ease'], [give, [0.8, 5.0, -2.2, -0.2, 5.6, -8.2], 'cut'], [toss, [0.8, 5.0, -2.8, -0.2, 5.6, -8.2], 'lin'], [toss, [0, 5.2, 9.5, 0, 6.5, -2], 'cut'], [toss + 2, [0, 5.0, 8.5, 0, 7.5, -2], 'lin']]), t, give, 0.2))
+  } } }
+
+// ------------------------------------------------------------ split 15: his first day at work. А in Seoul, Б in Ulaanbaatar; same office kit, same welcome, so neither looks "right"
+function office(stage, { city, wall, view, flag, side }) {
+  const { scene, camera } = stage
+  makeRoom(scene, { back: -9, w: 24, d: 26, wall, floor: '#8a8f96', lamps: 2 })
+  const win = group(scene, 0, 5.6, -8.85); add(win, block(10, 4.6, 0.12, { r: 0.04 }), '#e8e8e8'); add(win, block(9.6, 4.2, 0.14, { r: 0.03 }), glowing(view, 1.1), 0, 0, 0.02)
+  for (let i = 0; i < 7; i++) add(win, block(0.9 + (i % 3) * 0.3, 1.2 + ((i * 37) % 5) * 0.5, 0.05, { r: 0.02, shade: 0 }), '#5a6a80', -4.2 + i * 1.4, -2.1 + (1.2 + ((i * 37) % 5) * 0.5) / 2, 0.1)
+  sign(scene, city, side * 3.6, 9.4, -8.8, city.length > 6 ? 6.4 : 3.6, 1.3, '#111', '#ffffff')
+  flag(group(scene, side * 3.6, 7.6, -8.8))
+  PROPS.desk(scene, side * 2.4, -2.6, 0, { paper: false }); PROPS.chair(scene, side * 2.4, -4.4, 0, '#3a4250')
+  const mon = group(scene, side * 2.4, 1.9, -3.4); add(mon, block(2.2, 1.4, 0.15, { r: 0.05 }), '#222', 0, 1.0, 0); add(mon, block(2.0, 1.2, 0.02, { r: 0.02, shade: 0 }), glowing('#8fd0ff', 1.2), 0, 1.0, 0.09); add(mon, tube(0.08, 0.4), '#444', 0, 0.2, 0)
+  const T = temuulen(17), boss = makeKid({ ...ADULT, shirt: '#ffffff', collar: '#2a3a5a', hair: ['short', '#2a1d1a'] }); scene.add(T.root, boss.root)
+  const badge = add(T.trunk, block(0.5, 0.65, 0.05, { r: 0.04 }), '#ffffff', 0.45, 0.6, 0.6); add(T.trunk, tube(0.03, 1.4), '#2f7be0', 0.45, 1.3, 0.58, 0, 0, 0)
+  return (t) => {
+    const shake2 = smooth(0.8, 1.0, t) - smooth(2.0, 2.2, t), sit = t > 2.6
+    badge.visible = t > 1.2
+    pose(boss, { ...POSES.stand(t, 1), x: side * 4.6, z: -1.2, yaw: side * -100, armR: [lerp(10, 80, shake2) + (shake2 > 0.5 ? 6 * Math.sin(t * 18) : 0), 6, 20], face: 'smile' })
+    if (!sit) pose(T, { ...POSES.stand(t), x: side * 2.6, z: -1.0, yaw: side * 80, armR: [lerp(10, 80, shake2) + (shake2 > 0.5 ? 6 * Math.sin(t * 18) : 0), 6, 20], face: face('grin', t) })
+    else pose(T, { ...POSES.sit(t), x: side * 2.4, z: -4.3, y: seatY(), yaw: 0, armL: [61, 3, 30], armR: [61 + 3 * Math.sin(t * 13), 3, 30], head: [8, 0, 0], face: face('smile', t) })
+    look(camera, [side * -0.6, 6.4, 12, side * -0.6, 4.6, -2.6])
+  }
+}
+const korea = (g) => { add(g, block(2.4, 1.6, 0.1, { r: 0.03 }), '#ffffff'); add(g, tube(0.42, 0.04, { seg: 32 }), '#d0312d', 0, 0.12, 0.06, 90, 0, 0); add(g, tube(0.42, 0.03, { seg: 32 }), '#0047a0', 0, -0.12, 0.06, 90, 0, 0) }
+const mongolia = (g) => { add(g, block(0.8, 1.6, 0.1, { r: 0.02 }), '#c4272f', -0.8, 0, 0); add(g, block(0.8, 1.6, 0.1, { r: 0.02 }), '#015197', 0, 0, 0); add(g, block(0.8, 1.6, 0.1, { r: 0.02 }), '#c4272f', 0.8, 0, 0); add(g, block(0.3, 0.9, 0.05, { r: 0.02 }), '#f9cf02', -0.8, 0, 0.07) }
+export const GJOBA = { stage: { sky: '#cfe2f0', sun: 1.1 }, make: (st) => office(st, { city: 'СЕУЛ', wall: '#dfe5ea', view: '#9cc8f0', flag: korea, side: -1 }) }
+export const GJOBB = { stage: { sky: '#cfe2f0', sun: 1.1 }, make: (st) => office(st, { city: 'УЛААНБААТАР', wall: '#e8e0d2', view: '#a8d4f5', flag: mongolia, side: 1 }) }
