@@ -1,5 +1,30 @@
 @import "tailwindcss";
 
+/* Fallback faces sized to match the web fonts, so text does not jump when Google Fonts arrives
+   (it was the main layout shift on the landing page). Measured on Cyrillic + Latin body text. */
+@font-face {
+  font-family: "Alegreya Sans Fallback";
+  src: local("Arial"), local("Helvetica"), local("Roboto"), local("Liberation Sans");
+  size-adjust: 85.2%; ascent-override: 94%; descent-override: 23.5%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alegreya Fallback";
+  font-weight: 100 599;
+  src: local("Times New Roman"), local("Times"), local("Noto Serif"), local("Liberation Serif");
+  size-adjust: 100.7%; ascent-override: 101.2%; descent-override: 34.7%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Alegreya Fallback";
+  font-weight: 600 900;
+  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Times-Bold"), local("Noto Serif Bold"), local("Liberation Serif Bold");
+  size-adjust: 96.4%; ascent-override: 105.8%; descent-override: 36.3%; line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Caveat Fallback";
+  src: local("Arial"), local("Helvetica"), local("Roboto"), local("Liberation Sans");
+  size-adjust: 77.3%; ascent-override: 124%; descent-override: 38.8%; line-gap-override: 0%;
+}
+
 /* 1in3M design tokens. Colours are the brand palette; never add new hues ad hoc. */
 @theme static {
   /* Notebook (default): a Mongolian school exercise book. Pale grid page, pasted-in paper,
@@ -21,9 +46,9 @@
   --color-mind: #1c7487;
   --color-bond: #b53d66;
 
-  --font-sans: "Alegreya Sans", "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
-  --font-serif: "Alegreya", Georgia, "Times New Roman", serif;
-  --font-hand: "Caveat", "Segoe Print", "Comic Sans MS", cursive;
+  --font-sans: "Alegreya Sans", "Alegreya Sans Fallback", "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Alegreya", "Alegreya Fallback", Georgia, "Times New Roman", serif;
+  --font-hand: "Caveat", "Caveat Fallback", "Segoe Print", "Comic Sans MS", cursive;
 
   /* Four type sizes plus a display size for the hero. */
   --text-label: 0.875rem;

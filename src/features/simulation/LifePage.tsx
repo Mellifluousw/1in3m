@@ -1,4 +1,4 @@
-import { Suspense, lazy, useDeferredValue, useEffect, useLayoutEffect, useState } from 'react'
+import { Suspense, lazy, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useI18n } from '../../app/i18n'
 import { Button, LinkButton } from '../../components/ui/Button'
 import { countryByIso } from '../../data/countries/countries'
@@ -37,6 +37,9 @@ export default function LifePage() {
   const [filmFor, setFilmForRaw] = useState(() => { try { return sessionStorage.getItem('1in3m.film.v1') ?? '' } catch { return '' } })
   const setFilmFor = (v: string) => { setFilmForRaw(v); try { sessionStorage.setItem('1in3m.film.v1', v) } catch { /* private mode */ } }
   const [tab, setTab] = useState<(typeof TABS)[number]>('now')
+  // The tab lights up on the tap; its heavier panel (charts, timeline) renders right after, without blocking it.
+  const shownTab = useDeferredValue(tab)
+  const panelRef = useRef<HTMLDivElement>(null)
   const { life, error, stale, playing, setPlaying, speed, setSpeed, step, choose, start, act, ask, setAsk, reflect, setReflect, reflectAt, dismissReflect } = useLife()
   const [begun, setBegun] = useState(() => !!life && life.records.length > 0)
   // Heavy panels follow the life a beat behind so autoplay stays smooth.
@@ -132,7 +135,7 @@ export default function LifePage() {
   const pickTab = (k: (typeof TABS)[number]) => {
     setTab(k)
     // From the bottom bar, show the chosen section from its start.
-    if (phone) requestAnimationFrame(() => document.getElementById(`panel-${k}`)?.scrollIntoView({ block: 'start', behavior: 'instant' }))
+    if (phone) requestAnimationFrame(() => panelRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' }))
   }
   // Phone: a row in the bottom bar that scrolls sideways when big text needs more room (labels never break mid-word).
   // Tablet: the same four tabs in the page, as before.
@@ -219,11 +222,11 @@ export default function LifePage() {
         <div className="wrap-wide mt-4 space-y-4">
           {scene}
           {!phone && tabList}
-          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="scroll-mt-40 space-y-4">
-            {tab === 'now' && <><div className="flex flex-wrap items-center gap-x-4 gap-y-2"><AskPicker ask={ask} setAsk={setAsk} /><ReflectToggle on={reflect} set={setReflect} /></div><ThisYearCard life={life} />{actions}<StatusCard life={life} /><ProfileCard life={life} /></>}
-            {tab === 'money' && <><MoneyCard life={life} />{career}<HomeCard life={life} />{details}</>}
-            {tab === 'family' && <FamilyPanel life={life} />}
-            {tab === 'story' && <><Timeline life={life} /><LifeMapCard life={life} /></>}
+          <div ref={panelRef} role="tabpanel" id={`panel-${shownTab}`} aria-labelledby={`tab-${shownTab}`} className="scroll-mt-40 space-y-4">
+            {shownTab === 'now' && <><div className="flex flex-wrap items-center gap-x-4 gap-y-2"><AskPicker ask={ask} setAsk={setAsk} /><ReflectToggle on={reflect} set={setReflect} /></div><ThisYearCard life={life} />{actions}<StatusCard life={life} /><ProfileCard life={life} /></>}
+            {shownTab === 'money' && <><MoneyCard life={life} />{career}<HomeCard life={life} />{details}</>}
+            {shownTab === 'family' && <FamilyPanel life={life} />}
+            {shownTab === 'story' && <><Timeline life={life} /><LifeMapCard life={life} /></>}
           </div>
         </div>
       )}

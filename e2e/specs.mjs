@@ -311,7 +311,8 @@ export const specs = {
       for (const [tab, heading] of [['Мөнгө', '#moneycard-h'], ['Гэр бүл', '#fam-h'], ['Одоо', '#status-h'], ['Түүх', '#tl-h']]) {
         while (await p.locator('[role=dialog]').count()) { await p.locator('[role=dialog] button:not([data-film-sound])').first().click(); await p.waitForTimeout(150) }
         await p.click(`[role=tab]:has-text("${tab}")`)
-        expect(await p.locator(heading).isVisible(), `${tab} tab does not show ${heading}`)
+        // The panel renders a frame after the tab lights up (deferred), so wait for it briefly.
+        expect(await p.locator(heading).waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false), `${tab} tab does not show ${heading}`)
       }
       expect((await p.locator('section[aria-labelledby=tl-h] > ol > li').count()) >= 2, 'timeline is not split into chapters')
       const barBox = await bar.boundingBox()
