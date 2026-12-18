@@ -2,9 +2,19 @@ export type Lang = 'mn' | 'en'
 
 const locale = (l: Lang) => (l === 'mn' ? 'mn-MN' : 'en-GB')
 
+// Building an Intl.NumberFormat is slow (it was the top cost of every year step on the life page),
+// so each language and digit count gets one formatter, made once and reused.
+const formatters = new Map<string, Intl.NumberFormat>()
+const formatter = (lang: Lang, digits: number) => {
+  const key = `${lang}:${digits}`
+  let f = formatters.get(key)
+  if (!f) formatters.set(key, (f = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: digits, minimumFractionDigits: digits })))
+  return f
+}
+
 export function formatNumber(n: number, lang: Lang, digits = 0): string {
   try {
-    return new Intl.NumberFormat(locale(lang), { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(n)
+    return formatter(lang, digits).format(n)
   } catch {
     return n.toFixed(digits)
   }

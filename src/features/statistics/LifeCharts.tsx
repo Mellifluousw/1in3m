@@ -19,6 +19,11 @@ function LifeChartsInner({ life }: { life: Life }) {
   const tip = { contentStyle: { background: P.coal, border: `1px solid ${P.line}`, borderRadius: 12, color: P.paper, fontSize: 13 }, labelStyle: { color: P.mist } }
   const data = life.records.map((r) => ({ age: r.age, income: r.incomeMonthly, net: r.netWorth, health: r.health, happiness: r.happiness, education: r.education, relationships: r.relationships, career: r.career }))
   const m = life.character.money
+  // Fixed ticks with interval 0: Recharts otherwise measures every tick label in the DOM on each new year.
+  const last = data.length ? data[data.length - 1].age : 0
+  const every = last > 40 ? 10 : 5
+  const ageTicks = data.filter((d) => d.age % every === 0).map((d) => d.age)
+  const xAxis = { dataKey: 'age', ticks: ageTicks, interval: 0, ...axis } as const
   const short = (v: number) => formatMoney(v, m, lang).replace(/ (сая|million)/, 'M').replace(/ (тэрбум|billion)/, 'B').replace(/ (их наяд|trillion)/, 'T')
 
   return (
@@ -46,9 +51,9 @@ function LifeChartsInner({ life }: { life: Life }) {
                 </linearGradient>
               </defs>
               <CartesianGrid stroke={P.line} vertical={false} />
-              <XAxis dataKey="age" {...axis} />
-              <YAxis yAxisId="n" {...axis} width={64} tickFormatter={short} />
-              <YAxis yAxisId="i" orientation="right" {...axis} width={64} tickFormatter={short} />
+              <XAxis {...xAxis} />
+              <YAxis yAxisId="n" {...axis} interval={0} width={64} tickFormatter={short} />
+              <YAxis yAxisId="i" orientation="right" {...axis} interval={0} width={64} tickFormatter={short} />
               <Tooltip {...tip} formatter={(v, name) => [formatMoney(Number(v), m, lang), name === 'net' ? l.netWorth : l.monthlyIncome]} labelFormatter={(a) => `${l.age} ${a}`} />
               <Area yAxisId="n" type="monotone" dataKey="net" stroke={P.ember} fill="url(#nw)" strokeWidth={2} isAnimationActive={false} />
               <Area yAxisId="i" type="monotone" dataKey="income" stroke={P.paper} fill="transparent" strokeWidth={1.5} isAnimationActive={false} />
@@ -58,8 +63,8 @@ function LifeChartsInner({ life }: { life: Life }) {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
               <CartesianGrid stroke={P.line} vertical={false} />
-              <XAxis dataKey="age" {...axis} />
-              <YAxis domain={[0, 100]} {...axis} />
+              <XAxis {...xAxis} />
+              <YAxis domain={[0, 100]} {...axis} interval={0} />
               <Tooltip {...tip} labelFormatter={(a) => `${l.age} ${a}`} />
               {ATTRS.map((k) => (
                 <Line key={k} type="monotone" dataKey={k} name={l.stats[k]} stroke={P[ATTR_COLOR[k]]} strokeWidth={1.8} dot={false} isAnimationActive={false} />
