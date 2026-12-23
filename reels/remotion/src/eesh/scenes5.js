@@ -37,7 +37,7 @@ export const GINTERVIEW = { stage: { sky: '#cfe2f0', sun: 1.1 }, make(stage) {
     panel.forEach((K, i) => pose(K, { ...POSES.sit(t, i), x: -2.8 + i * 2.8, z: -5.8, y: seatY(), yaw: 0, armL: [70, 4, 60], armR: [70 + (i === 1 ? 5 * Math.sin(t * 9) : 0), 4, 60], head: [t > 3 ? 8 * Math.sin((t - 3) * 9) : 6, (i - 1) * -10, 0], face: face(t > 3 ? 'smile' : 'focus', t, i) }))
     const tr = 3 * Math.sin(t * 40)
     pose(T, { ...POSES.sit(t), x: 0, z: 1.2, y: seatY(), yaw: 180, armL: [62 + tr, 4, 36], armR: [62 - tr, 4, 36], head: [4, 4 * Math.sin(t * 5), 0], face: face('worry', t) })
-    look(camera, camKeys(t, [[0, [-5.5, 7.4, 9.5, 0, 3.6, -3]], [1.8, [-4.6, 7.0, 8.4, 0, 3.6, -3], 'lin'], [1.8, [1.6, 5.0, -3.0, 0, 4.4, 1.4], 'cut'], [2.9, [1.3, 4.9, -2.4, 0, 4.5, 1.4], 'lin'], [2.9, [2.6, 5.4, -4.0, 0, 2.5, 0.2], 'cut'], [5, [2.2, 5.0, -3.4, 0, 2.5, 0.2], 'lin']]))
+    look(camera, camKeys(t, [[0, [-5.5, 7.4, 9.5, 0, 3.6, -3]], [1.8, [-4.6, 7.0, 8.4, 0, 3.6, -3], 'lin'], [1.8, [1.1, 4.6, -2.6, 0, 3.0, 1.4], 'cut'], [2.9, [0.9, 4.4, -1.9, 0, 3.1, 1.4], 'lin'], [2.9, [2.6, 5.4, -4.0, 0, 2.5, 0.2], 'cut'], [5, [2.2, 5.0, -3.4, 0, 2.5, 0.2], 'lin']]))
   } } }
 
 // ------------------------------------------------------------ 4. hired: first day, handshake and badge (Ep3's Seoul office, framed in the middle)
@@ -80,7 +80,7 @@ function deskScene(stage, mode) {
       pile.forEach((p, i) => { const on = t >= slam; p.position.set(on ? 1.0 + 0.05 * Math.sin(i * 5) : h.x, (on ? 1.95 : h.y) + 0.12 + i * 0.23, on ? -1.6 : h.z); p.rotation.y = 0.15 * Math.sin(i * 3) })
       const tired = smooth(2.8, 4.2, t)
       pose(T, { ...POSES.sit(t), x: 0, z: -3.3, y: seatY() + jolt, armL: [61, 3, 30], armR: [61 + 3 * Math.sin(t * 13), 3, 30], lean: lerp(4, 12, tired), head: [lerp(6, 24, tired), t > 1.2 && t < 2.8 ? 26 : 0, 0], face: face(t > slam && t < slam + 0.7 ? 'scared' : t > 2.8 ? 'tired' : 'focus', t) })
-      look(camera, shake(camKeys(t, [[0, [-4.6, 6.6, 8.4, 0.4, 3.6, -3]], [slam - 0.1, [-3.0, 6.0, 5.8, 0.8, 3.6, -2.4], 'ease'], [slam + 0.05, [-1.4, 4.8, 3.6, 0.8, 3.2, -2.0], 'snap'], [2.8, [-1.4, 4.8, 3.4, 0.7, 3.3, -2.2], 'lin'], [2.8, [3.4, 6.2, 5.6, 0.2, 3.8, -3.2], 'cut'], [5, [2.8, 5.8, 4.4, 0.1, 3.8, -3.2], 'lin']]), t, slam, 0.28))
+      look(camera, shake(camKeys(t, [[0, [-4.6, 6.6, 8.4, 0.4, 3.6, -3]], [slam - 0.1, [-3.0, 6.0, 5.8, 0.8, 3.6, -2.4], 'ease'], [slam + 0.05, [-1.4, 4.8, 3.6, 0.8, 3.2, -2.0], 'snap'], [2.8, [-1.4, 4.8, 3.4, 0.7, 3.3, -2.2], 'lin'], [2.8, [-3.8, 5.8, 6.6, 1.5, 4.9, -3.2], 'cut'], [5, [-3.2, 5.5, 5.2, 1.7, 5.0, -3.2], 'lin']]), t, slam, 0.28))
     } else if (mode === 'scold') {
       const start = 1.4, on = t > start
       mates.forEach((K, i) => pose(K, { ...POSES.stand(t, i), x: [-6.6, -4.2, 6.4][i], z: [-3.0, -4.6, -3.6][i], yaw: [70, 50, -70][i], head: [0, 0, 0], face: face(on ? 'worry' : 'smile', t, i) }))

@@ -159,15 +159,16 @@ export const Level: React.FC<{ k: number; label?: string; from?: number; to?: nu
 }
 
 // 10: friends' stories at home with their families (only on the phone)
-export const Stories: React.FC<{ k: number; items?: string[][]; plate?: boolean }> = ({ k, items, plate = true }) => {
-  const t = T(k), u = clamp01((t - 0.2) / 3.6), i = Math.min(2, Math.floor(u * 3)), rise = interpolate(t, [0.2, 0.5], [80, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+// at: when each story opens, in design seconds
+export const Stories: React.FC<{ k: number; items?: string[][]; plate?: boolean; at?: number[] }> = ({ k, items, plate = true, at = [0.2, 1.4, 2.6] }) => {
+  const t = T(k), i = t >= at[2] ? 2 : t >= at[1] ? 1 : 0, rise = interpolate(t, [0.2, 0.5], [80, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
   const S = (items ?? [['Болд', 'Ээжийн бууз', '#ff9a5a', '#c2410c'], ['Сараа', 'Гэртээ ирлээ', '#ff7eb3', '#7c4dff'], ['Тэмүүжин', 'Ээжийн хоол', '#ffc928', '#e8392f']])[i]
   if (t < 0.2) return null
   return (
     <div style={{ position: 'absolute', left: SAFE_CX - 170, top: 250 + rise, width: 340, height: 620, borderRadius: 54, background: '#111', padding: 14, boxShadow: '0 30px 80px rgba(0,0,0,.6)' }}>
       <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: 42, overflow: 'hidden', background: `linear-gradient(170deg, ${S[2]} 0%, ${S[3]} 100%)` }}>
         <div style={{ position: 'absolute', top: 18, left: 16, right: 16, display: 'flex', gap: 6 }}>
-          {[0, 1, 2].map((j) => <div key={j} style={{ flex: 1, height: 6, borderRadius: 3, background: 'rgba(255,255,255,.35)' }}><div style={{ width: `${clamp01(u * 3 - j) * 100}%`, height: 6, borderRadius: 3, background: '#fff' }} /></div>)}
+          {[0, 1, 2].map((j) => <div key={j} style={{ flex: 1, height: 6, borderRadius: 3, background: 'rgba(255,255,255,.35)' }}><div style={{ width: `${(j < i ? 1 : clamp01((t - at[j]) / 1.2)) * 100}%`, height: 6, borderRadius: 3, background: '#fff' }} /></div>)}
         </div>
         <div style={{ position: 'absolute', top: 40, left: 18, display: 'flex', alignItems: 'center', gap: 12, fontFamily: FONT, fontWeight: 900, fontSize: 30, color: '#fff' }}><div style={{ width: 54, height: 54, borderRadius: 27, background: '#2f7be0', border: '4px solid #fff' }} />{S[0]}</div>
         <div style={{ position: 'absolute', top: 170, width: '100%', textAlign: 'center', fontFamily: FONT, fontWeight: 900, fontSize: 46, color: '#fff', lineHeight: 1.1 }}>{S[1]}</div>

@@ -118,7 +118,8 @@ export const EeshEp4: React.FC<Props> = ({ durs, hasVoice, timing }) => {
         const k = cueSec ? s.cue![1] / cueSec : (s.design * FPS) / durs[i]
         const sc = (v?: number[][]) => v?.map(([a, b]) => [a * k, b * k])
         if (s.words) WORDS[s.words] = tm ? { mom: sc(tm.mom), tem: sc(tm.tem) } : undefined
-        const dur = durs[i] / FPS, pick = tm?.caps ? tm.caps[4] * k : 3.2
+        const dur = durs[i] / FPS, friends = s.id === 'friends'
+        const pick = tm?.caps ? tm.caps[friends ? 5 : 4] * k : friends ? 2.6 : 3.2 // recap: the А stamp; friends: the third story opens on its words
         const hits = s.id === 'recap' ? [pick] : s.id === 'hired' ? [1.0] : s.id === 'promo' ? [1.6] : s.hits ?? []
         return (
           <Sequence key={i} from={from} durationInFrames={durs[i]} name={`${i + 1}. ${s.id}`}>
@@ -136,7 +137,7 @@ export const EeshEp4: React.FC<Props> = ({ durs, hasVoice, timing }) => {
             {s.id === 'scold' && <ScoldMark k={k} />}
             {s.id === 'call' && <Call k={k} dur={dur} />}
             {s.id === 'promo' && <><PromoStamp k={k} /><Flash at={1.6 * FPS} k={k} len={6} /></>}
-            {s.id === 'friends' && <Stories k={k} items={LIVES} plate={false} />}
+            {s.id === 'friends' && <Stories k={k} items={LIVES} plate={false} at={[0.2, 1.4, pick]} />}
             {s.id === 'offer' && <Offer k={k} />}
             {s.id === 'choice' && <Choice2 k={k} a="Солонгост үлдэж, дэвших 🇰🇷" b="Монголдоо очиж, шинээр эхлэх 🇲🇳" />}
             {s.tag && <Place text={s.tag} />}
@@ -155,28 +156,28 @@ const PromoStamp: React.FC<{ k: number }> = ({ k }) => <Stamp t={T(k)} at={1.6} 
 
 const Sfx4: React.FC<{ id: string; k: number; pick: number }> = ({ id, k, pick }) => {
   const S = (list: [number, string, number][]) => <>{list.map(([p, n, v], i) => <At key={i} f={p * FPS / k} src={fx(n as never)} vol={v} />)}</>
-  if (id === 'recap') return S([[0, 'whoosh', 0.5], [pick, 'hit', 0.8]])
-  if (id === 'shout') return S([[0.1, 'whoosh', 0.6], [0.6, 'pop', 0.6], [1.6, 'pop', 0.7]])
-  if (id === 'hunt') return S([[0.15, 'pop', 0.5], [0.4, 'pop', 0.5], [0.65, 'pop', 0.5], [1.2, 'hit', 0.7], [1.9, 'hit', 0.8], [3, 'hit', 1]])
-  if (id === 'interview') return S([[0, 'whoosh', 0.5], [1.8, 'hit', 0.4], [2.9, 'hit', 0.4], [3.1, 'tick', 0.6], [3.3, 'tick', 0.6], [3.5, 'tick', 0.6]])
-  if (id === 'hired') return S([[0.2, 'tick', 0.6], [0.5, 'tick', 0.6], [1.0, 'hit', 1], [1.1, 'pop', 0.5], [1.25, 'pop', 0.5]])
-  if (id === 'loan') return S([[0.1, 'pop', 0.6], [0.6, 'tick', 0.5], [0.9, 'tick', 0.5], [1.2, 'tick', 0.5], [1.5, 'hit', 0.6]])
-  if (id === 'night') return S([[1.6, 'whoosh', 0.6], [1.9, 'hit', 1], [2.0, 'pop', 0.5], [3.0, 'tick', 0.7]])
-  if (id === 'scold') return S([[0.5, 'pop', 0.6], [1.1, 'whoosh', 0.6], [1.4, 'hit', 0.9], [2.0, 'hit', 0.7]])
-  if (id === 'promo') return S([[0, 'whoosh', 0.4], [1.6, 'hit', 1], [1.7, 'pop', 0.5], [1.85, 'pop', 0.5]])
-  if (id === 'friends') return S([[0.2, 'click', 0.6], [1.4, 'click', 0.6], [2.6, 'click', 0.6]])
-  if (id === 'offer') return S([[1.2, 'hit', 0.6]])
-  if (id === 'choice') return S([[0.2, 'whoosh', 0.5], [0.93, 'whoosh', 0.5]])
-  if (id === 'split') return S([[0, 'whoosh', 0.5]])
-  if (id === 'end') return S([[0, 'pop', 0.5]])
-  if (id === 'cta') return S([[0.75, 'pop', 0.8], [1.75, 'click', 0.8], [2.6, 'pop', 0.6]])
+  if (id === 'recap') return S([[0, 'whoosh', 0.23], [pick, 'hit', 0.64]])
+  if (id === 'shout') return S([[0.1, 'whoosh', 0.27], [0.6, 'pop', 0.18], [1.6, 'pop', 0.21]])
+  if (id === 'hunt') return S([[0.15, 'pop', 0.15], [0.4, 'pop', 0.15], [0.65, 'pop', 0.15], [1.2, 'hit', 0.56], [1.9, 'hit', 0.64], [3, 'hit', 0.8]])
+  if (id === 'interview') return S([[0, 'whoosh', 0.23], [1.8, 'hit', 0.32], [2.9, 'hit', 0.32], [3.1, 'tick', 0.3], [3.3, 'tick', 0.3], [3.5, 'tick', 0.3]])
+  if (id === 'hired') return S([[0.2, 'tick', 0.3], [0.5, 'tick', 0.3], [1.0, 'hit', 0.8], [1.1, 'pop', 0.1], [1.25, 'pop', 0.1]])
+  if (id === 'loan') return S([[0.1, 'pop', 0.18], [0.6, 'tick', 0.25], [0.9, 'tick', 0.25], [1.2, 'tick', 0.25], [1.5, 'hit', 0.48]])
+  if (id === 'night') return S([[1.6, 'whoosh', 0.27], [1.9, 'hit', 0.8], [2.0, 'pop', 0.15], [3.0, 'tick', 0.35]])
+  if (id === 'scold') return S([[0.5, 'pop', 0.18], [1.1, 'whoosh', 0.27], [1.4, 'hit', 0.72], [2.0, 'hit', 0.56]])
+  if (id === 'promo') return S([[0, 'whoosh', 0.18], [1.6, 'hit', 0.8], [1.7, 'pop', 0.1], [1.85, 'pop', 0.1]])
+  if (id === 'friends') return S([[0.2, 'click', 0.27], [1.4, 'click', 0.27], [pick, 'click', 0.27]])
+  if (id === 'offer') return S([[1.2, 'hit', 0.48]])
+  if (id === 'choice') return S([[0.2, 'whoosh', 0.23], [0.93, 'whoosh', 0.23]])
+  if (id === 'split') return S([[0, 'whoosh', 0.23]])
+  if (id === 'end') return S([[0, 'pop', 0.15]])
+  if (id === 'cta') return S([[0.75, 'pop', 0.24], [1.75, 'click', 0.36], [2.6, 'pop', 0.18]])
   return null
 }
 // warm music until the first-salary scene, the sad theme for overtime, scolding and mom's call, warm again from the promotion on
 const Music4: React.FC<{ durs: number[] }> = ({ durs }) => {
   const at = (id: string) => durs.slice(0, SCENES4.findIndex((s) => s.id === id)).reduce((x, y) => x + y, 0), end = durs.reduce((x, y) => x + y, 0)
   const part = (a: number, b: number, src: 'music1_synth' | 'music2_synth', out: number) => (
-    <Sequence key={a} from={a} durationInFrames={b - a} name={src}><Audio loop src={fx(src)} volume={(f) => 0.16 * Math.max(0, Math.min(1, f / 12, (b - a - f) / out))} /></Sequence>
+    <Sequence key={a} from={a} durationInFrames={b - a} name={src}><Audio loop src={fx(src)} volume={(f) => 0.08 * Math.max(0, Math.min(1, f / 12, (b - a - f) / out))} /></Sequence>
   )
   return <>{part(durs[0], at('night'), 'music1_synth', 15)}{part(at('night'), at('promo'), 'music2_synth', 15)}{part(at('promo'), at('friends'), 'music1_synth', 15)}{part(at('friends'), end, 'music2_synth', 45)}</>
 }
