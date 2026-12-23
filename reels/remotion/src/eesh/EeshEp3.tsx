@@ -54,7 +54,7 @@ export const calcEp3: CalculateMetadataFunction<Props> = async () => {
 }
 
 // ------------------------------------------------------------ overlays
-const Card: React.FC<{ t: number; at: number; top?: number; rot?: number; children: React.ReactNode }> = ({ t, at, top = 280, rot = -3, children }) =>
+export const Card: React.FC<{ t: number; at: number; top?: number; rot?: number; children: React.ReactNode }> = ({ t, at, top = 280, rot = -3, children }) =>
   t < at ? null : <div style={{ position: 'absolute', left: SAFE_CX - 330, width: 660, top, padding: '24px 28px', borderRadius: 30, background: '#fffdf6', border: '6px solid #111', boxShadow: '0 12px 0 #111', fontFamily: FONT, fontWeight: 900, color: '#111', transform: `rotate(${rot}deg) scale(${popAt(t, at)})` }}>{children}</div>
 
 // recap: Ep2's split in grey, then the Б side lights up
@@ -154,7 +154,7 @@ export const EeshEp3: React.FC<Props> = ({ durs, hasVoice, timing }) => {
             <Impact k={k} hits={s.id === 'grad' ? [give, give + 1] : hits}>
               {s.id === 'recap' ? <AbsoluteFill style={{ filter: 'saturate(0) contrast(1.1)' }}><Split2 dur={dur} k={k} wa={E12A} wb={E12B} /></AbsoluteFill>
                 : s.id === 'split' ? <Split2 dur={dur} k={k} wa={GJOBA} wb={GJOBB} />
-                : s.id === 'end' ? <EndCard k={k} /> : s.id === 'cta' ? <Cta k={k} />
+                : s.id === 'end' ? <EndCard k={k} /> : s.id === 'cta' ? <Cta k={k} next={4} />
                 : s.world ? <World world={s.world} dur={dur} k={k} style={{ filter: s.id === 'shout' ? 'blur(10px) brightness(.7)' : 'saturate(1.08)' }} /> : null}
             </Impact>
             {s.id === 'recap' && <RecapPick k={k} at={pick} />}

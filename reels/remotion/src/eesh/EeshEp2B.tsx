@@ -56,7 +56,7 @@ export const calcEp2B: CalculateMetadataFunction<Props> = async () => {
 
 // ------------------------------------------------------------ shout-out: the best comment on the last reel
 const COMMENT = { user: 'i_dont_have_enemiesv', text: 'Butel buten bairaa zeelend taivaad chadna geed yavuulj bhad yuuun butsahve' }
-export const Shout: React.FC<{ k: number; thanks: number }> = ({ k, thanks }) => {
+export const Shout: React.FC<{ k: number; thanks: number; comment?: { user: string; text: string }; avatar?: string }> = ({ k, thanks, comment = COMMENT, avatar = 'eesh/shout_avatar.png' }) => {
   const t = T(k), rise = interpolate(t, [0.5, 0.85], [140, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
   const liked = t > 1.6, heart = popAt(t, 1.6, 0.3)
   const R = (i: number) => ((Math.sin(i * 91.7) + 1) * 43758.5) % 1
@@ -65,14 +65,14 @@ export const Shout: React.FC<{ k: number; thanks: number }> = ({ k, thanks }) =>
       <AbsoluteFill style={{ background: 'rgba(10,10,20,.55)' }} />
       <div style={{ position: 'absolute', left: SAFE_CX - 380, width: 760, top: 250, textAlign: 'center', ...OUTLINE, color: '#ffc928', fontSize: 70, lineHeight: 1.05, transform: `scale(${popAt(t, 0.1, 0.3)})`, opacity: t > 0.1 ? 1 : 0 }}>🏆 ШИЛДЭГ<br />КОММЕНТ</div>
       <div style={{ position: 'absolute', left: 40, width: 770, top: 520 + rise, opacity: t > 0.5 ? 1 : 0, borderRadius: 40, background: '#fff', border: '7px solid #111', boxShadow: '0 14px 0 #111, 0 30px 80px rgba(0,0,0,.5)', padding: '30px 32px', display: 'flex', gap: 24 }}>
-        <Img src={staticFile('eesh/shout_avatar.png')} style={{ width: 120, height: 120, borderRadius: 60, border: '5px solid #111', flexShrink: 0 }} />
+        <Img src={staticFile(avatar)} style={{ width: 120, height: 120, borderRadius: 60, border: '5px solid #111', flexShrink: 0 }} />
         <div style={{ fontFamily: FONT, fontWeight: 900, color: '#111', flex: 1 }}>
-          <div style={{ fontSize: 38 }}>@{COMMENT.user}</div>
-          <div style={{ fontSize: 40, fontWeight: 700, color: '#222', lineHeight: 1.2, marginTop: 8 }}>{COMMENT.text}</div>
+          <div style={{ fontSize: 38 }}>@{comment.user}</div>
+          <div style={{ fontSize: 40, fontWeight: 700, color: '#222', lineHeight: 1.2, marginTop: 8 }}>{comment.text}</div>
         </div>
         <div style={{ fontSize: 56, alignSelf: 'center', transform: `scale(${liked ? heart : 1})`, filter: liked ? 'none' : 'grayscale(1) brightness(1.6)' }}>{liked ? '❤️' : '🤍'}</div>
       </div>
-      {t > thanks && <div style={{ position: 'absolute', left: SAFE_CX - 330, width: 660, top: 900, textAlign: 'center', ...OUTLINE, color: '#4be08f', fontSize: 84, transform: `rotate(-5deg) scale(${popAt(t, thanks, 0.25)})` }}>БАЯРЛАЛАА 🙏</div>}
+      {t > thanks && <div style={{ position: 'absolute', left: SAFE_CX - 400, width: 800, top: 900, textAlign: 'center', whiteSpace: 'nowrap', ...OUTLINE, color: '#4be08f', fontSize: 84, transform: `rotate(-5deg) scale(${popAt(t, thanks, 0.25)})` }}>БАЯРЛАЛАА 🙏</div>}
       {/* confetti from the top once the card lands */}
       {Array.from({ length: 36 }, (_, i) => {
         const t0 = 0.8 + R(i) * 0.5, u = t - t0
@@ -85,7 +85,7 @@ export const Shout: React.FC<{ k: number; thanks: number }> = ({ k, thanks }) =>
 }
 
 // ------------------------------------------------------------ like and follow at the very end
-export const Cta: React.FC<{ k: number }> = ({ k }) => {
+export const Cta: React.FC<{ k: number; next?: number }> = ({ k, next = 3 }) => {
   const t = T(k), liked = t > 0.75, followed = t > 1.75
   const hand = t < 0.75 ? [interpolate(t, [0.1, 0.65], [900, 470]), interpolate(t, [0.1, 0.65], [1100, 700])] : t < 1.75 ? [interpolate(t, [0.85, 1.6], [470, 600]), interpolate(t, [0.85, 1.6], [700, 930])] : [interpolate(t, [1.85, 2.3], [600, 1000], { extrapolateRight: 'clamp' }), 930]
   const tap = (at: number) => interpolate(t - at, [-0.12, 0, 0.12], [1, 0.82, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
@@ -96,7 +96,7 @@ export const Cta: React.FC<{ k: number }> = ({ k }) => {
         return <div key={i} style={{ position: 'absolute', left: SAFE_CX - 14 + Math.cos(a) * (120 + 160 * u), top: 516 + Math.sin(a) * (120 + 160 * u), width: 28, height: 28, borderRadius: 14, background: '#ff4b4b', opacity: 1 - u }} /> })}
       <div style={{ position: 'absolute', left: SAFE_CX - 260, width: 520, top: 840, height: 140, borderRadius: 34, background: followed ? '#2b2f3d' : '#2f7be0', border: '6px solid #111', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, fontWeight: 900, fontSize: 66, color: '#fff', transform: `scale(${followed ? popAt(t, 1.75, 0.25) : tap(1.75)})`, opacity: t > 0.9 ? 1 : 0 }}>{followed ? 'Following ✓' : 'Follow ➕'}</div>
       <div style={{ position: 'absolute', left: hand[0], top: hand[1], fontSize: 120, opacity: t > 0.1 && t < 2.3 ? 1 : 0 }}>👆</div>
-      {t > 2.6 && <div style={{ position: 'absolute', left: 60, top: 260, padding: '10px 30px', borderRadius: 26, background: '#ffc928', border: '6px solid #111', fontFamily: FONT, fontWeight: 900, fontSize: 54, color: '#111', transform: `scale(${popAt(t, 2.6)}) rotate(-4deg)` }}>3-р анги удахгүй</div>}
+      {t > 2.6 && <div style={{ position: 'absolute', left: 60, top: 260, padding: '10px 30px', borderRadius: 26, background: '#ffc928', border: '6px solid #111', fontFamily: FONT, fontWeight: 900, fontSize: 54, color: '#111', transform: `scale(${popAt(t, 2.6)}) rotate(-4deg)` }}>{next}-р анги удахгүй</div>}
     </AbsoluteFill>
   )
 }
@@ -113,14 +113,14 @@ const Score: React.FC<{ k: number }> = ({ k }) => {
   )
 }
 // 12: the result loads on his phone, then turns green
-export const Result: React.FC<{ k: number; yes: number; label?: string }> = ({ k, yes, label = "ЭЕШ-ийн хариу" }) => {
+export const Result: React.FC<{ k: number; yes: number; label?: string; okText?: string }> = ({ k, yes, label = "ЭЕШ-ийн хариу", okText = "ТЭНЦЛЭЭ" }) => {
   const t = T(k)
   if (t > yes + 1.6) return null
   const ok = t >= yes
   return (
     <div style={{ position: 'absolute', left: SAFE_CX - 300, width: 600, top: 290, padding: '30px 20px', borderRadius: 34, background: ok ? '#22c08b' : '#f5f6fa', border: '7px solid #111', boxShadow: '0 12px 0 #111', textAlign: 'center', fontFamily: FONT, fontWeight: 900, color: ok ? '#fff' : '#111', transform: `scale(${ok ? popAt(t, yes, 0.25) : 1})` }}>
       <div style={{ fontSize: 44 }}>{label}</div>
-      <div style={{ fontSize: ok ? 104 : 64, lineHeight: 1.1, marginTop: 8 }}>{ok ? '✔ ТЭНЦЛЭЭ' : ['⏳ .', '⏳ . .', '⏳ . . .'][Math.floor(t * 4) % 3]}</div>
+      <div style={{ fontSize: ok ? 104 : 64, lineHeight: 1.1, marginTop: 8 }}>{ok ? `✔ ${okText}` : ['⏳ .', '⏳ . .', '⏳ . . .'][Math.floor(t * 4) % 3]}</div>
     </div>
   )
 }
